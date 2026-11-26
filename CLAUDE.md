@@ -55,15 +55,19 @@ File `EhpRiGZ5eJnBb132X9zewg` — "Sprout Design (Prod)". Pages:
 
 | Page | nodeId | What |
 |---|---|---|
-| 🎨 ・ Design (Prod) | `0:1` | live iOS/Android screens, ~333 frames, 21 numbered feature areas |
+| 🎨 ・ Design (Prod) | `0:1` | 341 baseline frames, 34 flow families, 40 fitted flow sections in 23 feature rows; approval varies by source |
 | Landing Page | `252:13655` | marketing site, 3 pages × 3 breakpoints |
 | ↪︎ Style (Color and Text) | `2:6771` | text + effect styles |
 | ↪︎ Components | `2:6772` | component library |
 | ↪︎ Icon | `2:6773` | partial Phosphor mirror |
 
-**Never port from:** `🗑️ Archive` (`2:6776`), `Exploration Page` (`142:8499`),
-`Generated Components` (`1899:68024` — a stale AI artifact, generated twice),
-Summer Camp V.1/V.2 (`9730:123008`, `9730:124457` — unresolved parallel explorations).
+**Source authority (updated 15 Nov 2026):** read `DESIGN-LABELS.md` and the
+screen registry before choosing a source. Specific approved nodes now live on
+Exploration (`142:8499`); use their dated decisions, never the page name as approval.
+Do not port from `🗑️ Archive` (`2:6776`), `Generated Components` (`1899:68024`,
+a stale AI artifact), or unresolved Summer Camp V.1/V.2 (`9730:123008`, `9730:124457`)
+without a later explicit source decision. Prod's old “Current” labels have been
+replaced by review actions; those actions do not certify design approval or release.
 
 ## Konvensi & Preferensi Kerja
 
@@ -91,7 +95,7 @@ Summer Camp V.1/V.2 (`9730:123008`, `9730:124457` — unresolved parallel explor
   of it. We don't need it. Why are we even asking for a name?" *Why:* Sprout onboarding
   asks for the name anyway, so the web asked twice; the flow should match request-to-join
   on joinsprout (number → code → in → download Sprout). *How to apply:* a new number joins
-  the class with no name ("You're in."), and the name comes from Sprout onboarding. Don't
+  the class with no name ("You're registered" since 29 Oct, never "You're in"), and the name comes from Sprout onboarding. Don't
   add a name, email, or child field back to this page without Tony.
 - **2026-09-28 — Web group chat join gate reversed same-day: any OTP-verified number
   can join, not just ones on the class roster.** Shipped 24 Sep requiring the phone

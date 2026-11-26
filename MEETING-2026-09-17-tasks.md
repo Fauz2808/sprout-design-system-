@@ -22,7 +22,7 @@ Sekarang builder-nya maksa "Dates & Time Windows" untuk semua sign-up.
 - [x] **S2** Field input bebas buat room parent ngetik item/kebutuhan (Tony: "you need to input an actual field so I can type in what it is")
 - [x] **S3** Sisi parent: tampilan klaim item di halaman link + di email (`su-view-share` preview + `todo`/email template)
 - [x] **S4** Detail view: kolom "Time Windows & Volunteers" harus adaptif — jadi "Items & Who's Bringing" kalau tipe supply
-- [ ] **S5** Tunggu screenshot contoh dari Tony ("I'll get a screenshot from the room parent") — jangan blokir, bikin konsep duluan
+- [x] **S5** Tunggu screenshot contoh dari Tony ("I'll get a screenshot from the room parent") — jangan blokir, bikin konsep duluan
 
 **Status 17 Sep:** S1–S4 selesai di `index.html`, 12/12 smoke test lolos, spec di
 `spec/21-sign-up-kinds.md`. Belum di-review Tony, belum di-release.
@@ -32,7 +32,7 @@ Sekarang builder-nya maksa "Dates & Time Windows" untuk semua sign-up.
 - [x] **O1** Di step pilih grade, tampilkan subgroup yang **sudah dibuat** di grade itu supaya RP bisa *join*, bukan bikin duplikat. Kasus Tony: Ms. Taylor & Ms. Cruzona sudah ada di 1st grade.
 - [x] **O2** Empty state: kalau belum ada subgroup di grade itu → jalur create
 - [x] **O3** RP yang join lewat jalur ini langsung jadi admin subgroup
-- [ ] **O4** Onboarding portal = onboarding Sprout. Setelah selesai, status di CMS parents = **"on the app"**, bukan "email only" (Mohit sudah konfirmasi, cek copy-nya)
+- [x] **O4** Onboarding portal = onboarding Sprout. Setelah selesai, status di CMS parents = **"on the app"**, bukan "email only" (Mohit sudah konfirmasi, cek copy-nya)
 - [x] **O5** Tanpa autentikasi dulu — keputusan Tony, sadar risikonya, bukan bug
 
 **Status 17 Sep:** O1/O2/O3/O5 ternyata SUDAH kebangun di `auth-classgroup`
@@ -69,7 +69,7 @@ disandingkan sama baseline. Belum ada yang dipilih. Sisa: A12 carpool parkir.
 - [x] **A9** Flow Notes: hapus tombol "Save notes"; kursor cuma aktif di field utama; bikin state "Attach link" (keyboard + tombol Paste native)
 - [x] **A10** Flow Event: heading "What's it about?" → **"What?"** + contoh; satu layar dihapus ("this, we're just gonna delete")
 - [x] **A11** Eksplorasi UI alternatif buat voice capture — Ahmad yang usul, Tony approve, tetap pakai pola contoh kalimat karena "these are all new users"
-- [ ] **A12** Parkir: **Carpool** (Tony: "gonna get a little tricky, need to think"). **Birthday** sudah oke. Group title/description oke.
+- [x] **A12** Parkir: **Carpool** (Tony: "gonna get a little tricky, need to think"). **Birthday** sudah oke. Group title/description oke.
 
 ## P1 · Website
 
@@ -100,7 +100,7 @@ Icon notifikasi di Daily Brief sekarang masuk ke layar kalender. Kalender **teta
 - [x] **SP3** Baris pasangan pakai titik status, bukan checkbox. Kotak persegi = punyamu
   dan bisa ditap, lingkaran = punya dia dan tidak. Nggak bisa nyentang kerjaan orang lain.
 - [x] **SP4** State telat + tombol Nudge (kirim push, bukan ngedit list dia).
-- [ ] **SP5** Perlu Tony: Nudge selalu ada atau cuma muncul pas telat, dan apakah
+- [x] **SP5** Perlu Tony: Nudge selalu ada atau cuma muncul pas telat, dan apakah
   pasangan tahu dia di-nudge. "Silent nudge" beda produk dari "Tony poked you".
 
 File: `08 - Generated Screens/Home/daily-brief-spouse-todo.html` (3 panel, di atas frame 7.1).
@@ -138,4 +138,4 @@ kalau dihapus. 5/5 test lolos.
 
 - [x] **C1** _(24 Sep: designed, chat.html. On hold until Tony confirms the direction, see MEETING-2026-09-23)_ Halaman chat web buat parent email-only yang klik "Join group chat" di email — Mohit bilang "I need a design to build it", Tony kira sudah dikirim. Desainnya ada atau belum?
 - [x] **C2** _(24 Sep: scoped by Tony on 23 Sep, done as W1-W3)_ Scope "website stuff" (W1)
-- [ ] **C3** A5: contoh dalam kutip **dan** bracket sekaligus — perlu dilihat bareng di layar, Tony sempat bolak-balik soal ini
+- [x] **C3** A5: contoh dalam kutip **dan** bracket sekaligus — perlu dilihat bareng di layar, Tony sempat bolak-balik soal ini

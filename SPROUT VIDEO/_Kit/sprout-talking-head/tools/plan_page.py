@@ -7,7 +7,8 @@ Reads a word-level transcript (canonical words.json, ElevenLabs Scribe JSON, or 
 canonical <project>/words.json, splits it into script lines, and writes <project>/planning.html. Open that page
 in Chrome, choose a scene type per line, mark the words for styled phrases, write the plan, then
 "Save plan.json" into the project folder. An existing <project>/plan.json is loaded into the page, so the page
-can be rebuilt at any time without losing the plan.
+can be rebuilt at any time without losing the plan. The project preset (preset.json, else the kit default) sets
+how lines are split, the default style of a new plan, and the rhythm the page measures against.
 """
 import argparse
 import hashlib
@@ -18,7 +19,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import KIT, load_words, segment_lines  # noqa: E402
+from common import KIT, load_preset, load_words, segment_lines  # noqa: E402
 
 
 def duration_of(path):
@@ -89,8 +90,14 @@ def main():
         plan = json.loads((project / "plan.json").read_text())
 
     key = hashlib.sha1(json.dumps([(w["id"], w["start"]) for w in words]).encode()).hexdigest()[:12]
+    # storyboard.py spec frames (storyboard/thumbs/<line id>.jpg) turn the page into a storyboard; the query string
+    # keeps a re-rendered frame from showing the browser's cached copy
+    thumbs = {j.stem: f"{j.relative_to(project)}?v={int(j.stat().st_mtime)}"
+              for j in sorted((project / "storyboard/thumbs").glob("L*.jpg"))}
+    preset = load_preset(project)
     data = {"title": a.title or project.name, "footage": footage, "wordsFile": "words.json", "duration": duration,
-            "key": key, "words": words, "lines": segment_lines(words), "plan": plan}
+            "key": key, "words": words, "lines": segment_lines(words, **preset["lines"]), "plan": plan, "thumbs": thumbs,
+            "preset": {k: preset[k] for k in ("name", "version", "style", "rhythm", "motion")}}
     html = (KIT / "templates/planning.html").read_text()
     html = html.replace("__TITLE__", data["title"].replace("<", "&lt;"))
     html = html.replace("__FOOTAGE__", footage.replace('"', "&quot;"))
@@ -98,7 +105,8 @@ def main():
     copy_fonts(project)
     (project / "planning.html").write_text(html)
     print(json.dumps({"page": str(project / "planning.html"), "lines": len(data["lines"]), "words": len(words),
-                      "duration": duration, "existing_plan": plan is not None}))
+                      "duration": duration, "existing_plan": plan is not None,
+                      "preset": f"{preset['name']} v{preset['version']}"}))
 
 
 if __name__ == "__main__":

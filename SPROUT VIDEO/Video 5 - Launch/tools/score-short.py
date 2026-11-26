@@ -190,16 +190,44 @@ for c in CUES:
         place(sfx, t, click(0.07, 2600)); place(sfx, t + 0.02, mallet(midi(81), 0.4, 0.025, 10))
     elif k == "photo": place(sfx, t, whoosh(0.6, 0.045, 300, 5000, 0.5))
 
-mix = music + sfx
+# ── voice-over: every "vo" cue plays vo/<key>.wav; music and effects duck under it ──
+voice = np.zeros(N)
+talk = np.zeros(N)
+for c in CUES:
+    if c["type"] != "vo":
+        continue
+    f = ROOT / "vo" / f"{c['key']}.wav"
+    if not f.exists():
+        continue
+    with wave.open(str(f)) as w:
+        v = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64) / 32768
+        if w.getframerate() != SR:
+            v = np.interp(np.arange(int(len(v) * SR / w.getframerate())) * w.getframerate() / SR, np.arange(len(v)), v)
+    v = v / (np.max(np.abs(v)) + 1e-9) * 0.9
+    s0 = int(c["t"] * SR); s1 = min(N, s0 + len(v))
+    if s0 >= N:
+        continue
+    voice[s0:s1] += v[: s1 - s0]
+    talk[max(0, s0 - int(0.15 * SR)):min(N, s1 + int(0.25 * SR))] = 1
+# smooth the duck so it breathes rather than pumps
+k = int(0.18 * SR)
+talk = np.convolve(talk, np.ones(k) / k, mode="same")
+
+bed = music * (1 - 0.62 * talk)[:, None] + sfx * (1 - 0.35 * talk)[:, None]
 ir_t = ts(2.0)
 ir = np.stack([lp(rng.standard_normal(len(ir_t)) * np.exp(-3.1 * ir_t), 5000) for _ in range(2)], 1)
 ir /= np.abs(ir).sum(0) ** 0.5 * 12
-wet = np.stack([fftconvolve(mix[:, i], ir[:, i])[:N] for i in range(2)], 1)
-out = hp((mix * 0.85 + wet * 0.35).T, 30).T
-out /= np.max(np.abs(out)) + 1e-9
-out = np.tanh(out * 1.4) / np.tanh(1.4)
+wet = np.stack([fftconvolve(bed[:, i], ir[:, i])[:N] for i in range(2)], 1)
+bed = hp((bed * 0.85 + wet * 0.35).T, 30).T
+bed /= np.max(np.abs(bed)) + 1e-9
+# the voice sits dry and centred, clearly on top; the bed peaks well under it
+vox = hp(voice, 80)
+has_voice = np.max(np.abs(vox)) > 0
+out = bed * (0.42 if has_voice else 0.9) + np.stack([vox, vox], 1) * 0.72
+out = np.tanh(out * 1.15) / np.tanh(1.15)
 fi, fo = int(0.1 * SR), int(1.2 * SR)
 out[:fi] *= np.linspace(0, 1, fi)[:, None]; out[-fo:] *= np.linspace(1, 0, fo)[:, None] ** 1.5
+out /= np.max(np.abs(out)) + 1e-9
 out *= 0.89
 dest = ROOT / "out" / f"score-ep{EP}.wav"
 with wave.open(str(dest), "wb") as w:

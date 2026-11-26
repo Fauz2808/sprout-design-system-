@@ -192,20 +192,27 @@ Lanjutan dari `MEETING-2026-09-29-tasks.md`.
 
 ## P2 · Kecil / menunggu
 
-- [x] **B11 Kaos final.** Sudah dibuat pagi ini, 08:15: `09 - Logo/T-Shirt Back Production R2/`.
+- [x] **B11 Kaos final.** _(30 Sep: dikerjakan Ahmad sendiri, selesai.)_ Sudah dibuat pagi ini, 08:15: `09 - Logo/T-Shirt Back Production R2/`.
   Kaos hitam, stacked (ikon, Sprout, The App for Parents, joinsprout.co), putih opak. File untuk
   pabrik ada di `FACTORY-README.md`, preview untuk Tony `Sprout_Back_R2_Tony_preview.pdf`, semuanya
   di `Sprout_Tshirt_Back_R2_Tony_and_Factory.zip`. **Tinggal:** kirim ke Tony kalau belum, dan
   tunggu jawaban sekolah soal cetakan di punggung.
-- [ ] **B12 Ganti kelas di portal.** Ellen tidak tahu ada dropdown. Usulan untuk dibawa ke Tony:
+- [x] **B12 Ganti kelas di portal.** Ellen tidak tahu ada dropdown. Usulan untuk dibawa ke Tony:
   room parent yang punya kelas langsung mendarat di kelasnya, bukan di Kiker Master, dan switcher
   kelas tampil sebagai nama kelas + caret di header. Lebih baik daripada pesan tambahan ala Mohit.
-- [ ] **B13 Connect Gmail di satu tempat.** Prototipe kita belum punya state ini sama sekali. Mohit
+- [x] ~~**B13 Connect Gmail di satu tempat.**~~ _(30 Sep, Ahmad: dipegang Mohit sendiri, bukan tugas kita. Pindah ke daftar Mohit.)_ Prototipe kita belum punya state ini sama sekali. Mohit
   akan memindahnya sendiri. Tawarkan: satu baris "Sending from lydia@gmail.com · Change" di
   My Profile, dan kalau belum connect, tombol Send meminta connect dulu. Tanya Mohit mau atau tidak
   sebelum dikerjakan.
 
 ---
+
+## Terkirim 30 Sep
+
+- **Mohit:** pesan rilis v2026-09-30.1 (item 15–19 di issue #2), perubahan portal saja. Bell di Daily
+  Brief (B8, app) **belum** dikirim, perlu pesan terpisah.
+- Link review untuk Tony sudah live (sprout-family-reminders, sprout-reminder-loop,
+  sprout-reminder-lifecycle); pesannya belum tentu terkirim.
 
 ## Proses
 
@@ -225,7 +232,8 @@ Lanjutan dari `MEETING-2026-09-29-tasks.md`.
 - Daily Brief: event all day tanpa jam (bukan 9AM).
 - Routing event vs kalender (B2), kalender kelas di app menampilkan event dari portal.
 - Copy link, termasuk Donations.
-- Email keluar dari Gmail room parent, bukan SendGrid Cloud Poker Night. Connect Gmail di satu tempat.
+- Email keluar dari Gmail room parent, bukan SendGrid Cloud Poker Night. Connect Gmail di satu tempat
+  (termasuk desainnya, B13 diserahkan ke Mohit 30 Sep).
 - Reminder: implement Whisper, ukur durasi, lalu tes bareng Tony dan Ahmad. Push notification belum ada.
 - **Sudah:** tab Parents, Steven tampil on the app (+1 default), hapus room parent to-do, email
   donasi sudah terkirim.

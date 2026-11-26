@@ -26,6 +26,9 @@ header{position:sticky;top:0;z-index:20;background:rgba(244,241,234,.94);backdro
 .btn.primary{background:var(--ink);color:var(--paper)}
 .btn.primary:hover{background:var(--green)}
 .strip-wrap{max-width:1440px;margin:0 auto;padding:0 24px 12px}
+.conflict{max-width:1440px;margin:0 auto 12px;padding:10px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13.5px;color:var(--ink)}
+.conflict[hidden]{display:none}
+.conflict span{background:var(--sage);border:1px solid var(--mint);border-radius:8px;padding:6px 12px}
 .strip{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--shade)}
 .strip button{height:100%;border-right:1px solid var(--paper);min-width:2px}
 .strip button:hover{filter:brightness(1.12)}
@@ -37,6 +40,21 @@ main{max-width:1440px;margin:0 auto;padding:20px 24px 80px;display:grid;grid-tem
 .rows{display:flex;flex-direction:column;gap:10px}
 .row{display:grid;grid-template-columns:64px minmax(0,1.25fr) minmax(0,1fr);gap:14px;background:var(--white);border:1px solid var(--mint);border-radius:14px;padding:14px 16px;scroll-margin-top:130px}
 .row.active{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.row.framed{grid-template-columns:64px 150px minmax(0,1.25fr) minmax(0,1fr)}
+.frame{width:150px;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:var(--deep);padding:0;cursor:zoom-in}
+.frame img{width:100%;height:100%;object-fit:cover;display:block}
+.frame:hover{box-shadow:0 0 0 2px var(--green)}
+.lightbox{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;gap:32px;padding:24px;background:rgba(30,62,43,.95)}
+.lightbox[hidden]{display:none}
+.lightbox img{height:min(90vh,960px);aspect-ratio:9/16;border-radius:16px;background:var(--deep);box-shadow:0 24px 64px rgba(0,0,0,.35)}
+.lb-info{width:min(360px,32vw);color:var(--paper);display:flex;flex-direction:column;gap:14px}
+.lb-id{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;font-variant-numeric:tabular-nums}
+.lb-line{font-family:Playfair,serif;font-size:28px;line-height:1.2}
+.lb-plan{font-size:14.5px;line-height:1.55;opacity:.85;white-space:pre-wrap}
+.lb-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.lb-nav button{border:1px solid rgba(244,241,234,.5);border-radius:999px;padding:8px 16px;color:var(--paper)}
+.lb-nav button.go{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.lb-hint{font-size:12px;opacity:.6}
 .time{display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--muted)}
 .play{width:34px;height:34px;border-radius:50%;background:var(--sage);display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .play:hover{background:var(--mint)}
@@ -82,8 +100,8 @@ input[type=text]{width:100%;border:1px solid var(--deep);border-radius:9px;paddi
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:1}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:12px}
-@media (max-width:1100px){main{grid-template-columns:minmax(0,1fr) 260px;gap:18px}.row{grid-template-columns:52px 1fr}.plan{grid-column:1/-1}.video{height:min(40vh,400px)}}
-@media (max-width:720px){main{grid-template-columns:1fr}aside{position:static;order:-1}}
+@media (max-width:1100px){main{grid-template-columns:minmax(0,1fr) 260px;gap:18px}.row{grid-template-columns:52px 1fr}.row.framed{grid-template-columns:52px 120px minmax(0,1fr)}.frame{width:120px}.plan{grid-column:1/-1}.video{height:min(40vh,400px)}}
+@media (max-width:720px){main{grid-template-columns:1fr}aside{position:static;order:-1}.lightbox{flex-direction:column;overflow:auto}.lightbox img{height:68vh}.lb-info{width:100%}}
 </style>
 </head>
 <body>
@@ -97,6 +115,7 @@ input[type=text]{width:100%;border:1px solid var(--deep);border-radius:9px;paddi
   <button class="btn primary" id="export">Save plan.json</button>
   <input type="file" id="file" accept="application/json,.json" hidden>
  </div>
+ <div class="conflict" id="conflict" hidden><span>plan.json changed on disk after you started editing in this browser.</span><button class="btn primary" id="useDisk">Load plan.json</button><button class="btn" id="keepLocal">Keep my edits</button></div>
  <div class="strip-wrap"><div class="strip" id="strip" aria-label="Rhythm of scene types over time"></div><div class="stats" id="stats"></div></div>
 </header>
 
@@ -123,21 +142,33 @@ input[type=text]{width:100%;border:1px solid var(--deep);border-radius:9px;paddi
    <div class="label">Speaker label</div>
    <input type="text" id="speaker" placeholder="e.g. ARTHUR BROOKS (empty = none)">
    <div class="label">Opening</div>
-   <label class="opts"><input type="checkbox" id="zoom"> Opening zoom (100 → 118 → 112%)</label>
+   <label class="opts"><input type="checkbox" id="zoom"> Opening zoom (<span id="zoomPct">100 → 118 → 112%</span>)</label>
    <div class="label">Notes for Claude</div>
    <textarea id="notes" placeholder="Overall direction, references, assets you will supply"></textarea>
   </div>
  </aside>
 </main>
 <div class="toast" id="toast"></div>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Storyboard frame">
+  <img id="lbImg" alt="">
+  <div class="lb-info">
+    <div class="lb-id" id="lbId"></div>
+    <p class="lb-line" id="lbLine"></p>
+    <p class="lb-plan" id="lbPlan"></p>
+    <div class="lb-nav"><button id="lbPrev">&larr; Prev</button><button id="lbPlay" class="go">Play line</button><button id="lbNext">Next &rarr;</button><button id="lbClose">Close</button></div>
+    <p class="lb-hint">Esc closes · arrow keys step through the frames</p>
+  </div>
+</div>
 
 <script>
 const DATA = __DATA__;
+const PRESET = DATA.preset || {name:'talking-head-ugc', version:1, rhythm:{captions:[40,60], 'captions-ui':[10,25], half:[10,25], full:[15,30], full_max_s:7},
+  style:{speaker_label:'', opening_zoom:true, emphasis_plate:'sage', cutaway_bg:'paper'}, motion:{opening_zoom:[1.18,1.12]}};
 const TYPES = [
-  {id:'captions', name:'Captions', range:[40,60]},
-  {id:'captions-ui', name:'Captions + UI', range:[10,25]},
-  {id:'half', name:'Half', range:[10,25]},
-  {id:'full', name:'Full', range:[15,30]},
+  {id:'captions', name:'Captions', range:PRESET.rhythm.captions},
+  {id:'captions-ui', name:'Captions + UI', range:PRESET.rhythm['captions-ui']},
+  {id:'half', name:'Half', range:PRESET.rhythm.half},
+  {id:'full', name:'Full', range:PRESET.rhythm.full},
 ];
 const COLOR = {captions:'var(--t-captions)','captions-ui':'var(--t-captions-ui)',half:'var(--t-half)',full:'var(--t-full)'};
 const W = Object.fromEntries(DATA.words.map(w => [w.id, w]));
@@ -155,7 +186,8 @@ function makeLine(ids, base){
 function fresh(){
   return {schema:'sprout-talking-head/plan@1',
     source:{footage: DATA.footage, words: DATA.wordsFile, duration: DATA.duration},
-    style:{speaker_label:'', opening_zoom:true, emphasis_plate:'sage', cutaway_bg:'paper', face:{x:.5, y:.35}},
+    style:{speaker_label:PRESET.style.speaker_label || '', opening_zoom:PRESET.style.opening_zoom !== false,
+      emphasis_plate:PRESET.style.emphasis_plate || 'sage', cutaway_bg:PRESET.style.cutaway_bg || 'paper', face:{x:.5, y:.35}},
     notes:'', lines: DATA.lines.map(l => makeLine(l.word_ids))};
 }
 function valid(p){
@@ -164,14 +196,32 @@ function valid(p){
     return p.schema === 'sprout-talking-head/plan@1' && ids.length === DATA.words.length && ids.every((id, i) => id === DATA.words[i].id);
   }catch(e){ return false; }
 }
+// Unsaved edits live in localStorage with the plan.json they started from (its "saved" stamp). When plan.json
+// on disk is newer (Claude drafted or changed it, or a Figma sync wrote it) the page loads it, unless this
+// browser holds different edits: then it keeps them and asks, so neither side is overwritten silently.
+const DISK = DATA.plan && valid(DATA.plan) ? DATA.plan : null;
+const DISK_STAMP = DISK ? (DISK.saved || '') : null;
 function load(){
-  try{ const p = JSON.parse(localStorage.getItem(KEY)); if (p && valid(p)) return p; }catch(e){}
+  try{
+    const o = JSON.parse(localStorage.getItem(KEY));
+    const local = o && o.plan ? o : (o ? {plan: o, base: null} : null);  // older pages stored the bare plan
+    if (local && valid(local.plan)) return local;
+  }catch(e){}
   return null;
 }
-let state = load() || (DATA.plan && valid(DATA.plan) ? DATA.plan : fresh());
+function comparable(p){
+  return JSON.stringify([p.style, (p.notes || '').trim(), p.lines.map(l => [l.id, l.word_ids, l.scene, l.emphasis,
+    (l.scene === 'half' || l.scene === 'full') ? (l.bg || p.style.cutaway_bg) : null, l.scene === 'full' && !!l.pip, (l.plan || '').trim()])]);
+}
+const local = load();
+let base = DISK_STAMP, conflict = false, state;
+if (!local) state = DISK || fresh();
+else if (!DISK || local.base === DISK_STAMP) { state = local.plan; base = local.base ?? DISK_STAMP; }
+else if (comparable(local.plan) === comparable(DISK)) state = DISK;
+else { state = local.plan; base = local.base; conflict = true; }
 state.lines = state.lines.map(l => makeLine(l.word_ids, l));
 state.source = {footage: DATA.footage, words: DATA.wordsFile, duration: DATA.duration};
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({base, plan: state})); }catch(e){} }
 
 function fmt(t){ const m = Math.floor(t / 60), s = (t - m * 60).toFixed(1); return m + ':' + (s < 10 ? '0' : '') + s; }
 function spans(){
@@ -185,12 +235,15 @@ function renderRows(){
   const box = $('#rows'); box.innerHTML = '';
   state.lines.forEach((l, idx) => {
     const row = document.createElement('article'); row.className = 'row'; row.id = 'row-' + l.id;
+    const thumb = (DATA.thumbs || {})[l.id];  // storyboard frame from storyboard.py spec, when this line still has one
+    if (thumb) row.classList.add('framed');
     const em = new Set(l.emphasis);
     const toks = l.word_ids.map((id, k) => `<button class="tok${em.has(id) ? ' em' : ''}${k ? ' split-hint' : ''}" data-w="${id}">${esc(W[id].text)}</button>`).join(' ');
     const cut = l.scene === 'half' || l.scene === 'full';
     const bg = l.bg || state.style.cutaway_bg;
     row.innerHTML = `
       <div class="time"><button class="play" title="Play this line" aria-label="Play ${l.id}">${PLAY}</button><span>${fmt(l.start)}</span><span class="lid">${l.id}</span></div>
+      ${thumb ? `<button class="frame" title="Open the storyboard frame"><img src="${esc(thumb)}" alt="Storyboard frame ${l.id}" loading="lazy"></button>` : ''}
       <div><div class="script">${toks}</div>
         <div class="rowtools">${idx < state.lines.length - 1 ? '<button data-act="merge">Merge with next line</button>' : ''}${l.emphasis.length ? '<button data-act="clear">Clear marked words</button>' : ''}</div></div>
       <div class="plan">
@@ -202,6 +255,7 @@ function renderRows(){
         <textarea data-plan placeholder="${esc(placeholder(l.scene))}">${esc(l.plan)}</textarea>
       </div>`;
     row.querySelector('.play').onclick = () => playLine(l);
+    const fr = row.querySelector('.frame'); if (fr) fr.onclick = () => openFrame(l.id);
     row.querySelectorAll('.tok').forEach(b => b.onclick = e => {
       const id = b.dataset.w;
       if (e.shiftKey){ split(l, id); return; }
@@ -256,7 +310,7 @@ function rhythmNotes(sp){
   const notes = [];
   if (sp.length && sp[0].l.scene !== 'captions') notes.push('Open on the face');
   if (sp.length && sp[sp.length - 1].l.scene !== 'captions') notes.push('Close on the face');
-  sp.forEach((x, i) => { if (x.l.scene === 'full' && x.b - x.a > 7) notes.push(x.l.id + ' full > 7 s'); });
+  sp.forEach((x, i) => { if (x.l.scene === 'full' && x.b - x.a > PRESET.rhythm.full_max_s) notes.push(x.l.id + ' full > ' + PRESET.rhythm.full_max_s + ' s'); });
   return notes.length ? `<span class="warn"><b>Check:</b> ${notes.join(' · ')}</span>` : '';
 }
 function focusRow(id){
@@ -284,6 +338,7 @@ function renderStyle(){
   $('#speaker').value = s.speaker_label; $('#zoom').checked = s.opening_zoom; $('#notes').value = state.notes || '';
   const f = $('#face'); f.style.left = (s.face.x * 100) + '%'; f.style.top = (s.face.y * 100) + '%';
 }
+$('#zoomPct').textContent = '100 → ' + PRESET.motion.opening_zoom.map(z => Math.round(z * 100)).join(' → ') + '%';
 $('#speaker').oninput = e => { state.style.speaker_label = e.target.value; commit(false); };
 $('#zoom').onchange = e => { state.style.opening_zoom = e.target.checked; commit(false); };
 $('#notes').oninput = e => { state.notes = e.target.value; commit(false); };
@@ -298,10 +353,11 @@ function output(){
   return JSON.stringify(Object.assign({}, state, {saved: new Date().toISOString().slice(0, 19)}, {
     lines: state.lines.map(l => ({id:l.id, start:l.start, end:l.end, text:l.text, word_ids:l.word_ids, scene:l.scene,
       emphasis:l.emphasis, bg:(l.scene === 'half' || l.scene === 'full') ? (l.bg || state.style.cutaway_bg) : null,
-      pip:l.scene === 'full' && !!l.pip, plan:l.plan.trim()}))}), null, 2) + '\n';
+      pip:l.scene === 'full' && !!l.pip, plan:l.plan.trim(), visual:l.visual}))}), null, 2) + '\n';
 }
 $('#export').onclick = async () => {
   const text = output();
+  base = JSON.parse(text).saved; save();  // the file on disk will carry this stamp, so a rebuilt page knows it
   if (window.showSaveFilePicker){
     try{
       const h = await showSaveFilePicker({suggestedName:'plan.json', types:[{description:'Plan', accept:{'application/json':['.json']}}]});
@@ -322,7 +378,30 @@ $('#file').onchange = async e => {
   }catch(err){ toast('Not a plan.json file'); }
   e.target.value = '';
 };
-$('#meta').textContent = DATA.title + ' · ' + fmt(DATA.duration) + ' · ' + DATA.words.length + ' words';
+// Storyboard lightbox: the frames large, one at a time, in script order
+let lbAt = -1;
+const framed = () => state.lines.filter(l => (DATA.thumbs || {})[l.id]);
+function showFrame(){
+  const l = framed()[lbAt]; if (!l) return;
+  $('#lbImg').src = DATA.thumbs[l.id]; $('#lbImg').alt = 'Storyboard frame ' + l.id;
+  $('#lbId').textContent = l.id + ' · ' + TYPES.find(t => t.id === l.scene).name + ' · ' + fmt(l.start) + ' · ' + (lbAt + 1) + ' of ' + framed().length;
+  $('#lbLine').textContent = l.word_ids.map(id => W[id].text).join(' ');
+  $('#lbPlan').textContent = l.plan || '';
+}
+function openFrame(id){ lbAt = framed().findIndex(l => l.id === id); showFrame(); $('#lightbox').hidden = false; }
+function stepFrame(d){ const n = framed().length; lbAt = (lbAt + d + n) % n; showFrame(); }
+function closeFrame(){ $('#lightbox').hidden = true; }
+$('#lbPrev').onclick = () => stepFrame(-1); $('#lbNext').onclick = () => stepFrame(1); $('#lbClose').onclick = closeFrame;
+$('#lbPlay').onclick = () => { const l = framed()[lbAt]; closeFrame(); playLine(l); };
+$('#lightbox').onclick = e => { if (e.target.id === 'lightbox') closeFrame(); };
+document.addEventListener('keydown', e => {
+  if ($('#lightbox').hidden) return;
+  if (e.key === 'Escape') closeFrame(); else if (e.key === 'ArrowLeft') stepFrame(-1); else if (e.key === 'ArrowRight') stepFrame(1);
+});
+if (conflict) $('#conflict').hidden = false;
+$('#useDisk').onclick = () => { state = DISK; state.lines = state.lines.map(l => makeLine(l.word_ids, l)); base = DISK_STAMP; $('#conflict').hidden = true; commit(true); toast('Loaded plan.json'); };
+$('#keepLocal').onclick = () => { base = DISK_STAMP; save(); $('#conflict').hidden = true; toast('Kept your edits: Save plan.json to write them'); };
+$('#meta').textContent = DATA.title + ' · ' + fmt(DATA.duration) + ' · ' + DATA.words.length + ' words · preset ' + PRESET.name + ' v' + PRESET.version;
 renderRows(); renderStyle(); renderStrip();
 window.__plan = () => JSON.parse(output());
 </script>

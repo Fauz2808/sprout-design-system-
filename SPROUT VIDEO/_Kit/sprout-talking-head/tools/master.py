@@ -3,6 +3,9 @@
 
     python3 master.py <video.mp4> [--out mastered.mp4] [--lufs -14] [--tp -1.5]
 
+Targets come from the project preset ("master": lufs, true_peak; the project is the folder above the video);
+--lufs and --tp override it.
+
 60 Hz high-pass, then two-pass ffmpeg loudnorm (measure, then apply in linear mode), then a small trim if the
 true peak still lands above the ceiling. The video stream is copied, never re-encoded. Prints the measured
 result. Use it for dialogue-only deliveries; a full mix with music and SFX goes through the mix.py pattern.
@@ -12,6 +15,9 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import find_project, load_preset  # noqa: E402
 
 
 def measure(path, extra=""):
@@ -30,9 +36,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("video", type=Path)
     ap.add_argument("--out", type=Path)
-    ap.add_argument("--lufs", type=float, default=-14.0)
-    ap.add_argument("--tp", type=float, default=-1.5)
+    ap.add_argument("--lufs", type=float)
+    ap.add_argument("--tp", type=float)
     a = ap.parse_args()
+    target = load_preset(find_project(a.video))["master"]
+    a.lufs = target["lufs"] if a.lufs is None else a.lufs
+    a.tp = target["true_peak"] if a.tp is None else a.tp
     out = a.out or a.video
     tmp = out.with_name(out.stem + ".mastering.mp4")
 

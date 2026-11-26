@@ -11,7 +11,10 @@ Writes, inside <project>:
                     fragment may also be added by hand for a captions line (an overlay on the face).
   captions.srt      The caption phrases.
   cues.json         Every on-screen event with a suggested sound (see references/sound-guide.md).
-  scaffold-report.json  Counts, unbuilt placeholders, fragments whose line no longer exists.
+  scaffold-report.json  Counts, unbuilt placeholders, fragments whose line no longer exists, the preset used.
+
+The project preset (preset.json, else the kit default) supplies caption phrase sizes, the opening zoom and punch-in
+scales, the style defaults plan.json leaves out, and the recipes listed in each new placeholder's brief.
   package.json, hyperframes.json, meta.json (only when missing), assets/ (GSAP and fonts).
 
 Scene fragment format (scenes/L021.html):
@@ -21,19 +24,26 @@ Scene fragment format (scenes/L021.html):
                                                 DUR (s), root (the scene element), q(sel), qa(sel),
                                                 word(id) -> {text,start,end}
   <!-- cue +0.40 tap Card lands -->             sound cue at T0 + 0.40 s (or "cue w31 pop ..." at a word)
+
+Native effect videos marked data-sprout-fx-media are hoisted out of the timed scene into
+the root composition. Their scene-relative start is resolved to numeric time because
+HyperFrames 0.8.163 does not resolve that media reference. Their static ID/timing remains available before
+scene scripts reparent the registered video into its crop. Unmarked videos stay in place.
 """
 import argparse
 import html
 import json
+import math
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from html.parser import HTMLParser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import KIT, SCENE_TYPES, WEAK_END, _bare, chunk_phrases, load_words, word_index  # noqa: E402
+from common import KIT, PRESETS, SCENE_TYPES, WEAK_END, _bare, chunk_phrases, load_preset, load_words, word_index  # noqa: E402
 
 W, H = 1080, 1920
 HF_VERSION = "0.8.163"
@@ -92,11 +102,70 @@ FRAG_STYLE = re.compile(r"<style[^>]*>(.*?)</style>", re.S)
 FRAG_SCRIPT = re.compile(r"<script\s+type=[\"']text/scene[\"'][^>]*>(.*?)</script>", re.S)
 FRAG_CUE = re.compile(r"<!--\s*cue\s+(\+?[\d.]+|w\w+)\s+([\w-]+)\s*(.*?)-->", re.S)
 COMMENT = re.compile(r"<!--.*?-->", re.S)
+FRAG_VIDEO = re.compile(r"<video\b[^>]*>.*?</video\s*>", re.I | re.S)
 
 
-def placeholder(ln, a, b, kind):
+class NativeMediaTag(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.marked = False
+        self.video_attrs = None
+        self.start_tag = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "video" and self.video_attrs is None:
+            self.video_attrs = attrs
+            self.start_tag = self.get_starttag_text()
+            self.marked = any(name == "data-sprout-fx-media" for name, _ in attrs)
+
+
+def resolve_native_media(markup, scene_id, scene_start, scene_end):
+    """Resolve opt-in media against its owning scene; HF 0.8.163 needs numeric starts."""
+    number = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+    relative = re.compile(rf"{re.escape(scene_id)}(?:\s*\+\s*({number}))?\Z")
+
+    def resolve(match):
+        parser = NativeMediaTag()
+        parser.feed(match.group())
+        if not parser.marked:
+            return match.group()
+        attrs = dict(parser.video_attrs)
+        starts = [value for name, value in parser.video_attrs if name == "data-start"]
+        if len(starts) != 1 or not isinstance(starts[0], str):
+            raise ValueError(f"{scene_id}: native media needs exactly one data-start value")
+        value = starts[0].strip()
+        expression = relative.fullmatch(value)
+        if expression:
+            start = scene_start + float(expression.group(1) or 0)
+        elif re.fullmatch(number, value):
+            start = float(value)
+        else:
+            raise ValueError(f"{scene_id}: invalid native media start {value!r}; use this scene ID plus a nonnegative offset")
+        try:
+            duration = float(attrs["data-duration"])
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError(f"{scene_id}: native media needs a numeric data-duration") from error
+        if (not math.isfinite(start) or not math.isfinite(duration) or duration <= 0 or
+                start < scene_start - 0.000001 or start + duration > scene_end + 0.000001):
+            raise ValueError(f"{scene_id}: native media window must fit inside its owning scene")
+        literal = format(start, ".9f").rstrip("0").rstrip(".") or "0"
+        resolved_attrs = [(name, literal if name == "data-start" else value) for name, value in parser.video_attrs]
+        opening = "<video" + "".join(
+            f" {name}" if value is None else f' {name}="{html.escape(value, quote=True)}"'
+            for name, value in resolved_attrs) + ">"
+        return match.group().replace(parser.start_tag, opening, 1)
+
+    return FRAG_VIDEO.sub(resolve, markup)
+
+
+def placeholder(ln, a, b, kind, preset):
     plan = ln["plan"] or "No plan written yet."
     sketch = f"\n     Sketch: {ln['sketch']} (Ahmad's layout from the Figma storyboard: follow it)" if ln.get("sketch") else ""
+    recipes = [r for r in preset.get("recipes", []) if r["scene"] == ln["scene"]]
+    if recipes:  # approved scenes baked into the preset: start from the closest one instead of from nothing
+        where = PRESETS / preset["name"] / "recipes"
+        sketch += f"\n     Recipes ({preset['name']}, {where}):" + "".join(
+            f"\n       {r['file']}: {r['title']} (from {r['from']})" for r in recipes)
     return f"""<!-- {ln['id']} · {kind} · {a:.2f}–{b:.2f} s
      Line: {ln['text']}
      Plan: {plan}{sketch}
@@ -119,7 +188,20 @@ def parse_fragment(text):
     styles = "\n".join(FRAG_STYLE.findall(text))
     scripts = "\n".join(FRAG_SCRIPT.findall(text))
     body = FRAG_SCRIPT.sub("", FRAG_STYLE.sub("", text)).strip()
-    return {"styles": styles, "script": scripts, "body": body, "cues": cues, "placeholder": "data-placeholder" in text}
+    native_media = []
+
+    def hoist(match):
+        parser = NativeMediaTag()
+        parser.feed(match.group())
+        if not parser.marked:
+            return match.group()
+        native_media.append(match.group())
+        return ""
+
+    # Only opted-in native media moves; its static ID must survive compilation for frame seeking.
+    body = FRAG_VIDEO.sub(hoist, body).strip()
+    return {"styles": styles, "script": scripts, "body": body, "native_media": "\n".join(native_media),
+            "cues": cues, "placeholder": "data-placeholder" in text}
 
 
 # ---------------------------------------------------------------- captions
@@ -127,7 +209,7 @@ def fit_size(chars, width, em_per_char, lo, hi):
     return max(lo, min(hi, int(width / max(chars, 1) / em_per_char)))
 
 
-def build_captions(plan, words, spans):
+def build_captions(plan, words, spans, caps):
     wix = word_index(words)
     groups, styled = [], []
     for ln, (a, b) in zip(plan["lines"], spans):
@@ -159,7 +241,7 @@ def build_captions(plan, words, spans):
         else:
             plain = [ws]
         for run in plain:
-            for ph in chunk_phrases(run):
+            for ph in chunk_phrases(run, **caps):
                 groups.append({"id": f"cap-{ph[0]['id']}", "line": ln["id"], "scene": ln["scene"], "on_ink": on_ink,
                                "y": CAPTION_Y[ln["scene"]], "words": ph,
                                "em": [w["id"] for w in ph if w["id"] in em and ln["scene"] != "captions"]})
@@ -339,7 +421,8 @@ def main():
     project = a.project.resolve()
     words = load_words(project / "words.json")
     plan = load_plan(project, a.plan or project / "plan.json", words)
-    style, lines = plan["style"], plan["lines"]
+    preset = load_preset(project)
+    style, lines = {**preset["style"], **plan["style"]}, plan["lines"]  # plan.json wins; the preset fills gaps
     duration = float(plan["source"]["duration"])
     footage = plan["source"]["footage"]
     edit = Path(footage).with_name(Path(footage).stem + "-edit.mp4")
@@ -370,17 +453,19 @@ def main():
     write_if_missing(project / "meta.json", json.dumps({"name": project.name, "id": slug}, indent=2) + "\n")
     (project / "scenes").mkdir(exist_ok=True)
 
-    groups, styled = build_captions(plan, words, spans)
+    groups, styled = build_captions(plan, words, spans, preset["captions"])
 
     # scenes
-    head_css, body, js, cues, report = [CSS], [], [], [], {"scenes": [], "placeholders": [], "orphans": []}
+    head_css, body, js, cues, report = [CSS], [], [], [], {"scenes": [], "placeholders": [], "orphans": [],
+                                                          "preset": f"{preset['name']} v{preset['version']}"}
     kind_name = {"captions": "captions", "captions-ui": "captions + UI", "half": "half screen", "full": "full screen"}
     track = 3
     if style.get("opening_zoom", True):
-        js.append("tl.to('#camera',{scale:1.18,duration:.22,ease:'power2.out'},.10);\n"
-                  "tl.to('#camera',{scale:1.12,duration:1.03,ease:'sine.inOut'},.32);")
+        peak, settle = preset["motion"]["opening_zoom"]
+        js.append(f"tl.to('#camera',{{scale:{peak:g},duration:.22,ease:'power2.out'}},.10);\n"
+                  f"tl.to('#camera',{{scale:{settle:g},duration:1.03,ease:'sine.inOut'}},.32);")
         cues.append({"t": 0.08, "sound": "whoosh-short", "level": "low", "event": "opening zoom"})
-    # jump cuts made by cut.py: alternate a 7% punch-in at each join that lands on the face, so the cut reads
+    # jump cuts made by cut.py: alternate a punch-in (preset motion.punch_in, 7% by default) at each join that lands on the face, so the cut reads
     # as a second camera instead of a skip. Off with style.punch_in_cuts = false.
     report["jump_cuts"] = 0
     cut_report = project / "cut/report.json"
@@ -393,7 +478,7 @@ def main():
                 if k is None or t < 1.4 or lines[k]["scene"] not in ("captions", "captions-ui"):
                     continue  # the opening zoom owns the first beat; panels hide the face anyway
                 punched = not punched
-                js.append(f"tl.set('#punch',{{scale:{1.07 if punched else 1}}},{r3(t)});")
+                js.append(f"tl.set('#punch',{{scale:{preset['motion']['punch_in'] if punched else 1:g}}},{r3(t)});")
                 report["jump_cuts"] += 1
     live_ids = {ln["id"] for ln in lines}
     for f in sorted((project / "scenes").glob("*.html")):
@@ -404,7 +489,7 @@ def main():
         sid, scene = ln["id"], ln["scene"]
         frag_path = project / "scenes" / f"{sid}.html"
         if scene != "captions":
-            write_if_missing(frag_path, placeholder(ln, s0, s1, kind_name[scene]))
+            write_if_missing(frag_path, placeholder(ln, s0, s1, kind_name[scene], preset))
         if not frag_path.exists():
             continue
         frag = parse_fragment(frag_path.read_text())
@@ -416,6 +501,8 @@ def main():
         classes = f"clip scene scene-{scene}" + (f" bg-{bg}" if scene in ("half", "full") else "")
         panel = '<div class="panel">' if scene == "half" else ('<div class="panel"></div>' if scene == "full" else "")
         close_panel = "</div>" if scene == "half" else ""
+        if frag["native_media"]:
+            body.append(resolve_native_media(frag["native_media"], sid, s0, s1))
         body.append(f'<section id="{sid}" class="{classes}" data-start="{s0}" data-duration="{dur}" '
                     f'data-track-index="{track}">{panel}<div class="slot" style="{slot_css}">{frag["body"]}</div>'
                     f'{close_panel}</section>')

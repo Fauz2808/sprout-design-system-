@@ -401,9 +401,11 @@ function addSitter(){
 }
 
 /* ---------- who to ask (E2, 17 Nov): one compact list, every sitter visible at once; tick one or all ---------- */
-function whoCard(p, list, { hours, line, add = true, askClass, onReady }){
+function whoCard(p, list, { w, kids, line, add = true, askClass, onReady }){
+  const hours = (w.to - w.from) / 60;
   return new Promise(res => {
     const c = p.block(`<div class="card"><div class="ctop">${clay('two-people')}<div><div class="eyebrow">Pick one or more</div><div class="ttl">Who should I ask?</div></div></div>
+      <div class="fact"><i class="ph ph-calendar-blank" aria-hidden="true"></i><span>${w.day.day} · ${range(w.from, w.to)}${w.to >= 1440 ? ' next day' : ''} · ${joinNames(kids.map(k => k.n))}</span></div>
       <div class="sl">${list.map((s, i) => rowHtml(s, i)).join('')}
         ${add ? '<button class="sl-add" data-add><i class="ph ph-plus"></i>Add a sitter</button>' : ''}</div>
       <div class="sl-foot"><button class="textbtn" data-all></button><span data-est></span></div>
@@ -973,7 +975,7 @@ async function classGroup(p, w, kids, opt){
     if (i === 1) { await p.say('Okay. Start again anytime from Book a sitter.', 600); p.set('Request cancelled', { when:w.day.short, done:true }); return; }
     const a = await addSitter();
     if (!a) { await p.say('No problem. Start again anytime from Book a sitter.', 600); p.set('Request cancelled', { when:w.day.short, done:true }); return; }
-    const who = await whoCard(p, [{ ...a, added:true }], { hours:(w.to - w.from) / 60, line:x => x.phone });
+    const who = await whoCard(p, [{ ...a, added:true }], { w, kids, line:x => x.phone });
     return sendAndBook(p, who.map(x => MY.find(m => m.n === x.n) || x), w, kids, opt);
   }
 
@@ -983,7 +985,7 @@ async function classGroup(p, w, kids, opt){
     await p.say(`Saved ${a.n}. I’m still asking ${where}, so anyone parents share shows up here too. Tap × on the request to stop it.`, 900);
     replies.then(() => { if (live) { live = false; shareIn(); } });
     wc.querySelector('[data-x]').onclick = () => { if (!live) return; live = false; setWait('Class request cancelled', `${where} · parents can’t reply to it now`, 'ph-x-circle'); closeLive('cancel'); toast('Class request cancelled'); };
-    const who = await whoCard(p, [{ ...a, added:true }], { hours:(w.to - w.from) / 60, line:x => x.phone, onReady:api => list = api });
+    const who = await whoCard(p, [{ ...a, added:true }], { w, kids, line:x => x.phone, onReady:api => list = api });
     if (live) { live = false; setWait('Class request closed', `You picked ${joinNames(who.map(x => x.n))}, so I stopped asking ${where}`, 'ph-check-circle'); closeLive('found'); }
     return sendAndBook(p, who.map(x => MY.find(m => m.n === x.n) || x), w, kids, opt);
   }
@@ -998,19 +1000,19 @@ async function classGroup(p, w, kids, opt){
     ${LEADS.map(l => `<div class="lead">${face(l, 44)}<div><div class="v">${l.n} · ${l.phone}</div><div class="fs">${l.pimg ? `<i class="ucp" style="background-image:url(${A}${l.pimg})"></i>` : ''}From ${l.parent}, ${l.rel || l.kid + '’s mom'}</div>${l.note ? `<q>${playdateEscape(l.note)}</q>` : ''}</div></div>`).join('')}
     <div class="foot ok"><i class="ph ph-check-circle"></i>Saved to your sitters</div></div>`);
   await p.say('Who should I ask?', 600);
-  const who = await whoCard(p, LEADS.map(s => ({ ...MY.find(m => m.n === s.n) })), { hours:(w.to - w.from) / 60, line:s => s.phone, onReady:api => list = api });   /* G4: Add a sitter here too */
+  const who = await whoCard(p, LEADS.map(s => ({ ...MY.find(m => m.n === s.n) })), { w, kids, line:s => s.phone, onReady:api => list = api });   /* G4: Add a sitter here too */
   return sendAndBook(p, who, w, kids, opt);
 }
 
 /* ---------- who to ask (F1, 17 Nov): your saved sitters if you have any; otherwise add one or ask a class group ---------- */
 async function chooseAndSend(p, w, kids, opt = {}){
-  const classes = `${joinNames(kids.map(k => k.n + '’s'))} class${kids.length > 1 ? 'es' : ''}`, H = (w.to - w.from) / 60;
+  const classes = `${joinNames(kids.map(k => k.n + '’s'))} class${kids.length > 1 ? 'es' : ''}`;
   if (STATE === 'class') {   /* review route: other parents already shared their sitters */
     await p.say(`You don’t have any sitters saved yet. Add one you know, or use a sitter parents in ${classes} have shared.`, 1000);
     const i = await p.chips(['See class parents’ sitters', 'Add a sitter']);
     if (i === 1) { const s = await addSitter(); if (s) return sendAndBook(p, [s], w, kids, opt); }
     await p.say('3 parents in your kids’ classes shared their sitter. I send the request, so their number stays private until they reply.', 1100);
-    const who = await whoCard(p, CLASS_SITTERS.map(s => ({ ...s })), { hours:H, line:s => `${s.kid}’s mom · ${s.cls}` });
+    const who = await whoCard(p, CLASS_SITTERS.map(s => ({ ...s })), { w, kids, line:s => `${s.kid}’s mom · ${s.cls}` });
     return sendAndBook(p, who, w, kids, opt);
   }
   if (!MY.length) {
@@ -1023,7 +1025,7 @@ async function chooseAndSend(p, w, kids, opt = {}){
       await p.say('No problem. Add someone, or ask a class group.', 600);
     }
   } else await p.say('Who should I ask? These are your sitters.', 700);
-  const r = await whoCard(p, MY.map(x => ({ ...x })), { hours:H, line:s => s.times || s.by, askClass:true });
+  const r = await whoCard(p, MY.map(x => ({ ...x })), { w, kids, line:s => s.times || s.by, askClass:true });
   if (r.extra === 1) return classGroup(p, w, kids, opt);
   return sendAndBook(p, r.map(x => MY.find(m => m.n === x.n) || x), w, kids, opt);
 }

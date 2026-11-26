@@ -67,22 +67,27 @@ account) or a locally composed bed (Video 10 `compose_audio.py`). Never a commer
 
 ## Library
 
-`assets/sfx/` holds the current library (ElevenLabs SFX, generated on Sprout's account, from Video 9).
+`assets/sfx/` holds the current library: the `.mp3` files are ElevenLabs SFX generated on Sprout's account (Video 9);
+the `.wav` files were added on 24 October 2026 from Reel Kit 1.0.0 (CC0, synthesized from scratch, no samples; source
+notes in `REEL-KIT-SFX-SOURCE.md`). Every `.wav` peaks near -3 dBFS: apply the gain below to land in the level table.
 
 | Need (checklist) | Have | File |
 |---|---|---|
-| Whoosh, short | yes | `whoosh.mp3` (pitch up 1.05–1.2 for shorter) |
-| Whoosh, long | missing | |
-| Whoosh, textured paper | missing | |
-| Tap / soft click | yes | `tap.mp3` |
+| Whoosh, short | yes | `whoosh.mp3` (pitch up 1.05–1.2 for shorter); `whoosh-soft.wav` at -15 dB, lighter, for cutting back to the face |
+| Whoosh, long | yes | `whoosh-long.wav` at -15 dB (3.0 s, peak at 2.41 s: line the peak up with the move) |
+| Whoosh, textured paper | yes, listening pending | `paper-whoosh-short.wav` and `paper-slide-long.wav` at -16 dB |
+| Tap / soft click | yes | `tap.mp3`; `click.wav` at -16 dB for a crisp UI button tap |
 | Pop | yes | `pop.mp3` (rate 1.3 for a tick) |
-| Paper touch / card land | missing | (`msg.mp3` at rate 0.95 works as a stand-in) |
-| UI tick / success | yes | `msg.mp3` at rate 1.2, `ding.mp3` |
+| Paper touch / card land | yes, listening pending | `paper-touch.wav` at -18 dB; `card-land-soft.wav` at -17 dB |
+| UI tick / success | yes | `tick.wav` at -16 dB (one per check or counter step), `msg.mp3` at rate 1.2, `ding.mp3` |
+| UI typing | yes | `key.wav` at -16 dB (one key or return), `typing.wav` at -15.5 dB (trim to the on-screen text) |
+| Camera / screenshot | yes | `shutter.wav` at -16 dB |
 | UI send | yes | `send.mp3` |
-| UI fail (soft) | missing | |
-| Soft riser × 2 | missing | |
-| Soft hit × 2 | missing | |
+| UI fail (soft) | yes, listening pending | `ui-fail-soft.wav` at -18 dB, only on a real UI failure |
+| Soft riser × 2 | two sources, new one listening pending | `riser.wav` at -15 dB; `riser-soft-2.wav` at -16 dB, ends on the reveal |
+| Soft hit × 2 | yes, listening pending | `hit-soft-1.wav` at -15.5 dB; `hit-soft-2.wav` at -16 dB |
 | Gather / end card | yes | `gather.mp3` |
 
-Fill the gaps with ElevenLabs SFX (`tools/el.py` from Video 9) once the API key cap is raised, then add each file
-here with what it is for. Name files by use, not by mood (`whoosh-long.mp3`, `riser-soft-1.mp3`).
+The eight additions on 25 October 2026 were synthesized locally with fixed seeds; no paid generation or borrowed reference audio was used. Rebuild/check them with `assets/sfx/make-sprout-sfx.py --check`. Source recipes, safe gains, event alignment and hashes are in `assets/sfx/SPROUT-SFX-SOURCE.md` and `sprout-sfx-manifest.json`. Preview sequence: `assets/sfx/previews/sprout-sfx-preview.wav`. Technical validation passed; listening review is still pending.
+
+The shared `tools/mix_sfx.py` resolves WAV and MP3 cues into a separate SFX stem using the manifest gains and alignment. The older Video 9 mixer remains video-specific and is not a shared WAV resolver. Review cue placement against speech before mastering the full mix.

@@ -40,6 +40,7 @@ every word of `words.json`, in order, exactly once (the scaffold refuses anythin
 | `style.opening_zoom` | 100 → 118 → 112% push in the first 1.35 s. |
 | `style.emphasis_plate` | Plate behind the serif line of a styled phrase: `sage`, `cream` (reversed), `ink`. |
 | `style.cutaway_bg` | Default panel for half and full scenes: `paper` or `ink`. |
+| `style.punch_in_cuts` | Alternate a punch-in at each cut.py jump cut. Any `style` key a plan leaves out falls back to the project preset. |
 | `style.face` | Face centre as a fraction of the frame. Reframes half-screen footage and the speaker circle; also the zoom origin. |
 | `lines[].id` | `L` + the first word's number. Stable when other lines are merged or split; names the scene fragment `scenes/<id>.html`. |
 | `lines[].scene` | `captions`, `captions-ui`, `half`, `full` (see visual-guide.md §3). |
@@ -52,3 +53,6 @@ every word of `words.json`, in order, exactly once (the scaffold refuses anythin
 
 A line's scene runs from its first word (time 0 for the first line) until 80 ms before the next line starts, so a
 pause after a sentence keeps that sentence's picture.
+
+`plan.draft.json` (optional) is a copy of a plan Claude drafted, saved before the human pass. `tools/bake.py`
+compares it with the final `plan.json` to report which scene types and styled words the human changed.

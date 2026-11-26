@@ -75,7 +75,7 @@ Folder: `01 - Website/sprout-reach-scene-iteration/home-v2.html`. Review: https:
   halaman Privacy/Terms yang sudah ada di `01 - Website/`).
   - **Siap 8 Okt:** https://sprout-reach-scene-iteration.vercel.app/handoff.html (+ `legal/privacy-policy.html`,
     `legal/terms-and-conditions.html`). Belum dikirim ke Syed: Ahmad yang kirim.
-- [ ] **W5 Video hero baru (AI):** sekolah, anak dan orang tua bergandengan jalan ke sekolah. Tidak memblokir Syed: cukup
+- [x] **W5 Video hero baru (AI):** sekolah, anak dan orang tua bergandengan jalan ke sekolah. Tidak memblokir Syed: cukup
   ganti file video nanti.
 
 - [x] **W6 Revisi UI (Ahmad, 8 Okt sore), dari `ui-options-1008.html`:** A1 morning = 4 notifikasi dengan ikon 3D Sprout;

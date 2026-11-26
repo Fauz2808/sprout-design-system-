@@ -2,11 +2,15 @@
 """Word-level transcript of a clip (step 1 of the kit workflow).
 
     python3 transcribe.py <media> [--out transcript.json] [--engine whisper|scribe] [--model small]
+                                  [--vocab "Claude Code, Daily Brief, Sprout"]
 
 whisper (default, free, local): whisper.cpp `whisper-cli` with DTW token timing and a verbatim prompt so fillers
 ("um", "uh") and restarts are kept, which cut.py needs to find bad takes. Models live in ~/.cache/whisper/
 (ggml-small.bin, ggml-base.bin). Word ends are refined from the audio: DTW marks where a word starts, the
 envelope shows where it actually stops, so pauses are not swallowed into the previous word.
+--vocab puts product names in front of the verbatim prompt. Without it whisper hears "Claude Code" as "CodeCard" and
+"Daily Brief" as "Delibiff" (Video 13). Vocab goes first: placed after the verbatim prompt it made whisper drop "uh".
+The project preset's "transcribe.vocab" (names that recur across videos) always goes in; --vocab adds this clip's.
 scribe: ElevenLabs Scribe (verbatim, best timing; spends API credits; needs ELEVENLABS_API_KEY in a .env.local
 next to the project or in the environment).
 
@@ -25,12 +29,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audio  # noqa: E402
+from common import find_project, load_preset  # noqa: E402
 
 MODELS = Path.home() / ".cache/whisper"
 VERBATIM = "Umm, so, uh, I was like, I mean, I mean the, the thing is... hmm. Okay, so here's what I, like, think."
 
 
-def whisper_words(media, model):
+def whisper_words(media, model, vocab=""):
     bin_path = MODELS / f"ggml-{model}.bin"
     if not bin_path.exists():
         sys.exit(f"missing {bin_path}: download a ggml model from huggingface.co/ggerganov/whisper.cpp")
@@ -40,7 +45,8 @@ def whisper_words(media, model):
                        check=True)
         # -nfa: DTW token timing is silently skipped while flash attention is on
         subprocess.run(["whisper-cli", "-m", str(bin_path), "-f", str(wav), "-l", "en", "-ojf", "-dtw", model, "-nfa",
-                        "-np", "-sow", "--prompt", VERBATIM, "-of", str(out)], check=True, capture_output=True)
+                        "-np", "-sow", "--prompt", f"{vocab.strip().rstrip('.')}. {VERBATIM}" if vocab.strip() else VERBATIM,
+                        "-of", str(out)], check=True, capture_output=True)
         data = json.loads((Path(tmp) / "t.json").read_text())
     words = []
     for seg in data["transcription"]:
@@ -121,9 +127,12 @@ def main():
     ap.add_argument("--out", type=Path)
     ap.add_argument("--engine", choices=["whisper", "scribe"], default="whisper")
     ap.add_argument("--model", default="small")
+    ap.add_argument("--vocab", default="", help="comma-separated names whisper should spell right (whisper only)")
     a = ap.parse_args()
     if a.engine == "whisper":
-        words = refine_ends(whisper_words(a.media, a.model), audio.envelope(a.media))
+        names = load_preset(find_project(a.media)).get("transcribe", {}).get("vocab", "").split(",") + a.vocab.split(",")
+        vocab = ", ".join(dict.fromkeys(n.strip() for n in names if n.strip()))
+        words = refine_ends(whisper_words(a.media, a.model, vocab), audio.envelope(a.media))
     else:
         words = scribe_words(a.media)
     for i, w in enumerate(words):

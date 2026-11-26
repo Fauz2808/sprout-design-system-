@@ -201,6 +201,9 @@
 </style>
 </head>
 <body>
+<div style="position:sticky;top:0;z-index:99;background:#fff4d6;border-bottom:1px solid #e6cf8f;padding:10px 16px;font:500 14px/1.45 Inter,system-ui,sans-serif;color:#5a4410">
+  <b>Superseded 23 Oct 2026.</b> This 9 Oct concept assumed the link drops a friend straight into the inviter's class (deferred deep link). That was never built: the link goes to joinsprout.co. In-phone copy that promised it was removed. Current invite design = Figma Rewards frames (section 13644:200138). Referral tracking path (unique link, "Invited by" web page, OTP) agreed 23 Oct, not designed yet.
+</div>
   <header class="page-head">
     <h1>Inviting friends to Sprout</h1>
     <p>Tony, 9 Oct: "For the parent that's super connected at a school, how do we allow them to invite their friends, even friends from other schools?" R1 (7 Oct) already decided <i>where</i> share lives: a card at the end of the brief, and once after the spouse connects. These are about <i>when</i> to ask and <i>why</i> a parent would. Decided 9 Oct: A, B and C together, as one loop.</p>
@@ -296,7 +299,7 @@
           <div class="inv-card hot">
             <div class="r"><b>Who else should be here?</b><i class="ph ph-hand-heart" style="font-size:22px;color:var(--green)"></i></div>
             <div class="seats"><i class="used">SB</i><i class="used">EC</i></div>
-            <p>Sarah and Emily joined from your link. Send it to the parents you trade pickups with; it brings them straight into your class.</p>
+            <p>Sarah and Emily joined from your link. Send Sprout to the parents you trade pickups with.</p>
             <div class="btn"><i class="ph ph-user-plus"></i>Invite a parent</div>
           </div>
         </div>
@@ -312,7 +315,7 @@
         <div class="sb"><span>9:41</span><i class="ph-fill ph-cell-signal-full"></i></div>
         <div class="scr-h"><span class="back"><i class="ph ph-caret-left"></i></span><b>Invite a parent</b></div>
         <div class="body">
-          <p class="sub">Your link brings friends straight into your class. Share it as often as you like.</p>
+          <p class="sub">Send Sprout to the parents you trade pickups with. Share it as often as you like.</p>
           <div class="mylink"><i class="ph ph-link" style="font-size:20px;color:var(--green)"></i><span>joinsprout.co/i/tony</span><em>Copy</em></div>
           <p class="h" style="margin-top:4px">From your contacts</p>
           <div>
@@ -479,7 +482,7 @@
         <div class="sb"><span>9:41</span><i class="ph-fill ph-cell-signal-full"></i></div>
         <div class="scr-h"><span class="back"><i class="ph ph-caret-left"></i></span><b>Members</b></div>
         <div class="body">
-          <div class="mem-top hot"><span class="plus"><i class="ph ph-user-plus"></i></span><div><b>Invite a parent to Miss Taylor's Class</b><small>Your link brings them straight into this class</small></div><i class="ph ph-caret-right" style="color:var(--muted)"></i></div>
+          <div class="mem-top hot"><span class="plus"><i class="ph ph-user-plus"></i></span><div><b>Invite a parent to Miss Taylor's Class</b><small>Send Sprout to a parent from this class</small></div><i class="ph ph-caret-right" style="color:var(--muted)"></i></div>
           <div class="here"><span class="bar"><i></i></span><small>24 of 34 parents are here</small></div>
           <p class="h" style="margin-top:2px">In this class</p>
           <div>
@@ -529,5 +532,48 @@
     </ol>
   </div>
 
+<!-- docked-nav:start · Tony-approved docked tab bar (14 Nov 2026, Figma Navigation Bar (Docked) 16121:176380).
+     Injected by tools/apply-docked-nav.py. Turns every old tab bar (.nav / .tabbar containing "Daily Brief") into the
+     docked, notched bar with the knitted-clover Sprout Assist button. Keeps each screen's active tab; scales to the phone width. -->
+<style>
+  .dnav { left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-start; z-index: 3; overflow: visible; box-sizing: border-box; }
+  .dnav .notch { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; overflow: visible; filter: drop-shadow(0 -4px 14px rgba(14,14,16,.07)); }
+  .dnav .dtab { display: flex; flex-direction: column; align-items: center; color: #7d715e; position: relative; font-family: Inter, system-ui, sans-serif; }
+  .dnav .dtab.on { color: #1e3e2b; }
+  .dnav .dtab b { position: absolute; border-radius: 50%; background: #186338; color: #fff; text-align: center; font-weight: 500; }
+  .dnav .dhero { position: absolute; left: 50%; border-radius: 50%; background: #e2e9e3; border: 0; padding: 0; display: grid; place-items: center; }
+  .dnav .dhero img { display: block; }
+  .dnav .dhero i { position: absolute; border-radius: 50%; background: #eae6db; border: 1.5px solid #186338; color: #186338; font: 600 normal 10px/1 Inter, sans-serif; display: grid; place-items: center; }
+</style>
+<script>
+(function () {
+  const IMG = './assets/assist-clover-knit.png';
+  const TABS = [['Daily Brief', 'sun-horizon'], ['Events', 'compass'], null, ['Chat', 'chat-circle-dots'], ['Clubs', 'users']];
+  function notch(W, H, k) { const cx = W / 2, R = (32 + 6) * k, f = 10 * k, d = Math.sqrt((R + f) ** 2 - f * f), q = R / (R + f), lx = cx - d, rx = cx + d, tx = d * q, ty = f * q;
+    const top = y => `M0,${y} L${lx},${y} A${f},${f} 0 0 1 ${cx - tx},${ty + y} A${R},${R} 0 0 0 ${cx + tx},${ty + y} A${f},${f} 0 0 1 ${rx},${y} L${W},${y}`;
+    return { fill: top(0) + ` L${W},${H} L0,${H} Z`, edge: top(.5) }; }
+  function apply() {
+    document.querySelectorAll('.nav, .tabbar').forEach(nav => {
+      if (nav.classList.contains('dnav') || !/Daily Brief/.test(nav.textContent)) return;
+      const on = nav.querySelector('.on'); const active = on ? on.textContent.replace(/\d+/g, '').trim() : 'Daily Brief';
+      const chat = (nav.textContent.match(/Chat\s*(\d+)/) || [])[1];
+      const abs = getComputedStyle(nav).position === 'absolute';
+      const W = (nav.parentElement && nav.parentElement.clientWidth) || 393, k = W / 393, H = Math.round(86 * k);
+      nav.className = 'dnav'; nav.removeAttribute('style');
+      Object.assign(nav.style, abs ? { position: 'absolute', height: H + 'px' } : { position: 'relative', height: H + 'px', flex: '0 0 auto', width: '100%' });
+      nav.style.padding = `${9 * k}px ${22 * k}px 0`;
+      const n = notch(W, H, k);
+      const tabs = TABS.map(t => t ? `<span class="dtab${active === t[0] ? ' on' : ''}" style="gap:${4 * k}px;font-size:${11 * k}px;min-width:${52 * k}px"><i class="${active === t[0] ? 'ph-fill' : 'ph'} ph-${t[1]}" style="font-size:${24 * k}px;line-height:${24 * k}px"></i>${t[0]}${t[0] === 'Chat' && chat ? `<b style="top:${-4 * k}px;left:${30 * k}px;width:${16 * k}px;height:${16 * k}px;font-size:${10 * k}px;line-height:${16 * k}px">${chat}</b>` : ''}</span>` : `<span style="width:${72 * k}px"></span>`).join('');
+      const ring = active === 'Sprout Assist' ? `inset 0 0 0 ${3 * k}px #186338` : `inset 0 0 0 ${4 * k}px #eae6db`;
+      nav.innerHTML = `<svg class="notch" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${n.fill}" fill="#f4f1ea"/><path d="${n.edge}" fill="none" stroke="#e6e7ea" stroke-width="1"/></svg>${tabs}` +
+        `<span class="dhero" aria-label="Sprout Assist" style="top:${-32 * k}px;width:${64 * k}px;height:${64 * k}px;margin-left:${-32 * k}px;box-shadow:${ring},0 ${6 * k}px ${16 * k}px rgba(24,99,56,.18),0 2px 4px rgba(0,0,0,.06)"><img src="${IMG}" alt="" style="width:${50 * k}px;height:${50 * k}px">` +
+        (active === 'Sprout Assist' ? '' : `<i style="right:${-2 * k}px;top:${-2 * k}px;width:${20 * k}px;height:${20 * k}px;font-size:${10 * k}px">1</i>`) + `</span>`;
+    });
+    document.body.dataset.dockedNav = '1';
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+})();
+</script>
+<!-- docked-nav:end -->
 </body>
 </html>

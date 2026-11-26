@@ -14,7 +14,7 @@ apply    renders <project>/assets/<raw>-cut.mp4 (keyframe every second, 30 fps, 
 
 The proposals are rules, not taste. The rules: a filler ("um", "uh") goes; a doubled small word ("and, and")
 loses its first copy; a take that restarts after a pause loses the earlier attempt and keeps the last one; a
-pause longer than --max-pause shrinks to a natural beat. Which take sounds better is a human (or Claude) call:
+pause longer than the preset's max_pause shrinks to a natural beat. Which take sounds better is a human (or Claude) call:
 review before apply.
 """
 import argparse
@@ -27,12 +27,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audio  # noqa: E402
-from common import JOINERS, KIT, WEAK_END, _bare  # noqa: E402
+from common import JOINERS, KIT, WEAK_END, _bare, load_preset  # noqa: E402
 
 FILLERS = {"um", "umm", "uh", "uhh", "uhm", "er", "erm", "ah", "ahh", "hmm", "hm", "mm", "mhm", "eh"}
 SMALL = WEAK_END | JOINERS | {"i'm", "it", "we're", "you're", "there", "this", "like"}
 SENT_END = re.compile(r"[.?!]['\")\]]*$")
-DEFAULTS = {"pad_in": 0.10, "pad_out": 0.14, "max_pause": 0.45, "retake_window": 25.0}
+# pad_in, pad_out, max_pause, retake_window: from the project preset (preset.json "cut")
 
 
 def norm(t):
@@ -52,7 +52,7 @@ def duration_of(path):
 
 
 # ---------------------------------------------------------------- proposals
-def propose(words):
+def propose(words, settings):
     """Mark words to drop. Returns {word id: (reason, group)}."""
     drop = {}
     toks = [norm(w["text"]) for w in words]
@@ -87,7 +87,7 @@ def propose(words):
         best = None
         for pi in range(qi - 1, -1, -1):
             p = content[pi]
-            if words[q]["start"] - words[p]["start"] > DEFAULTS["retake_window"]:
+            if words[q]["start"] - words[p]["start"] > settings["retake_window"]:
                 break
             if not phrase_start(p) or any(words[k]["id"] in drop for k in range(p, q) if drop.get(words[k]["id"], ("",))[0] == "retake"):
                 continue
@@ -162,7 +162,8 @@ def analyze(project, raw, words_path):
     words = json.loads(words_path.read_text())
     env = audio.envelope(raw)
     floor, speech, thresh = audio.levels(env)
-    drop = propose(words)
+    settings = dict(load_preset(project)["cut"])
+    drop = propose(words, settings)
     out = project / "cut"
     out.mkdir(exist_ok=True)
     fonts = project / "assets/fonts"
@@ -171,14 +172,14 @@ def analyze(project, raw, words_path):
         if not (fonts / f.name).exists():
             (fonts / f.name).write_bytes(f.read_bytes())
     edl = {"schema": "sprout-talking-head/edl@1", "raw": str(raw.relative_to(project)), "transcript": str(words_path.relative_to(project)),
-           "duration": round(duration_of(raw), 3), "fps": str(fps_of(raw)), "settings": DEFAULTS,
+           "duration": round(duration_of(raw), 3), "fps": str(fps_of(raw)), "settings": settings,
            "levels": {"floor": round(floor, 1), "speech": round(speech, 1), "silence": round(thresh, 1)},
            "words": [dict(w, keep=w["id"] not in drop, reason=drop.get(w["id"], (None, None))[0],
                           group=drop.get(w["id"], (None, None))[1]) for w in words]}
     (out / "edl.json").write_text(json.dumps(edl, indent=1) + "\n")
     write_review(project, edl)
     keep = {w["id"]: w["keep"] for w in edl["words"]}
-    spans = segments(words, keep, env, edl["fps"], DEFAULTS, edl["duration"])
+    spans = segments(words, keep, env, Fraction(edl["fps"]), settings, edl["duration"])
     reasons = {}
     for w in edl["words"]:
         if w["reason"]:
@@ -196,7 +197,7 @@ def write_review(project, edl):
 
 
 # ---------------------------------------------------------------- render
-def render(raw, spans, dst, graph):
+def render(raw, spans, dst, graph, encoder_preset="slow"):
     """Concatenate the spans of raw into dst. Picture and sound are trimmed at the same timestamps (frame-aligned
     by segments()), each sound piece gets an 8 ms fade at both ends so joins never click, and the result has a
     keyframe every 30 frames at 30 fps, ready for HyperFrames."""
@@ -212,7 +213,7 @@ def render(raw, spans, dst, graph):
     parts.append("[cv]fps=30,format=yuv420p[ov]")
     graph.write_text(";\n".join(parts))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-/filter_complex", str(graph), "-map", "[ov]",
-                    "-map", "[ca]", "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-g", "30", "-keyint_min", "30",
+                    "-map", "[ca]", "-c:v", "libx264", "-preset", encoder_preset, "-crf", "14", "-g", "30", "-keyint_min", "30",
                     "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", str(dst)], check=True)
 
 
@@ -229,7 +230,7 @@ def apply(project):
     spans = segments(words, keep, env, fps, edl["settings"], edl["duration"])
 
     dst = raw.with_name(raw.stem + "-cut.mp4")
-    render(raw, spans, dst, project / "cut/filter.txt")
+    render(raw, spans, dst, project / "cut/filter.txt", edl["settings"].get("encoder_preset", "slow"))
 
     # retime the kept words onto the cut timeline
     out_words, segs, t = [], [], 0.0

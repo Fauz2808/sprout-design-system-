@@ -1,31 +1,16 @@
-/* Website v3, option B (25 Nov, Ahmad): the three Assist happy paths (Playdate, Babysitter, Carpool) told by scrolling,
-   three key steps each. Layout "tiles as chapters": the clay tiles are the chapter picker, one big line says the
-   current step, the phone on the right runs the real Assist prototype (vendor/assist-story/runtime.html).
-   Scroll-locked, nothing plays on its own:
-   - every tap sits at a fixed point of the scroll; crossing it taps the prototype's own button (fast pace, so the
-     reply is there at once), scrolling back above it rebuilds the flow up to that point;
-   - between taps, the chat inside the phone scrolls in proportion to the page scroll, from where it is to the next
-     button, so the phone moves exactly as much as the visitor scrolls;
-   - the noise Ahmad flagged is hidden in this copy only: the "Texted… / Posted…" status lines and the long outgoing
-     message previews. The replies people send back stay.
-   Reduced motion: no pin, every flow shows its finished state. */
+/* Option B runs the existing Carpool happy path inside the phone while it is visible. */
 (() => {
-  const sec = document.querySelector("[data-scrolly]");
-  if (!sec) return;
-  const pin = sec.querySelector(".sly-pin"), film = sec.querySelector(".film");
-  const tiles = [...sec.querySelectorAll("[data-flow]")];
-  const cap = sec.querySelector("[data-step-cap]"), dots = [...sec.querySelectorAll("[data-step-dots] i")];
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const clamp01 = (v) => Math.min(1, Math.max(0, v));
-
-  /* Ahmad, 25 Nov: all three tiles stay on screen, but only the carpool plays for now (Playdate and Babysitter are
-     kept below, ready to switch back on by adding them to FLOWS with their tile index). */
-  const FLOWS = [
-    { tile: 2, kind: "carpool", echo: "Set up a carpool", steps: [
-      { cap: "One ride, Saturday at 9:30.", taps: [["button", "^One time$"], ["button", "^Next$"]] },
-      { cap: "From home to soccer, one way.", taps: [['[data-k="home"]', ""], ['[data-k="soccer"]', ""], [".ua-row", "^One way"]] },
-      { cap: "Ask Jake’s team. Priya said yes.", taps: [["button", "^Post in "]], result: [".card", "drives Jake"] }] },
+  const section = document.querySelector("[data-scrolly]");
+  if (!section) return;
+  const film = section.querySelector(".film");
+  const caption = section.querySelector("[data-step-cap]");
+  const dots = [...section.querySelectorAll("[data-step-dots] i")];
+  const carpool = section.querySelector(".sly-tile.on");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const steps = [
+    { cap: "One ride, Saturday at 9:30.", taps: [["button", "^One time$"], ["button", "^Next$"]] },
+    { cap: "From home to soccer, one way.", taps: [['[data-k="home"]', ""], ['[data-k="soccer"]', ""], [".ua-row", "^One way"]] },
+    { cap: "Ask Jake’s team. Priya said yes.", taps: [["button", "^Post in "]] },
   ];
   /* parked: { tile: 0, kind: "playdate", echo: "Plan a playdate", steps: [
        { cap: "Maya, Saturday 2–4 PM, at our place.", taps: [["button", "^Next$"]] },
@@ -35,141 +20,229 @@
        { cap: "Tonight, 6–10 PM, for Maya and Jake.", taps: [["button", "^Next$"], ["button", "^Next ·"], ["button", "^Looks right"]] },
        { cap: "Sprout texts your sitters. Alex and Sam can do it.", taps: [["button", "^Ask Alex"]] },
        { cap: "Book Alex. Sam gets a thank-you.", taps: [["button", "^Book Alex"]], result: [".card", "Alex is booked"] }] } */
-  // the timeline: each step owns an equal stretch of the scroll; its taps are spread evenly across it
-  const STEPS = FLOWS.flatMap((f, fi) => f.steps.map((s, si) => ({ ...s, fi, si })));
-  const N = STEPS.length;
-  FLOWS.forEach((f, fi) => {
-    f.taps = [];
-    STEPS.forEach((s, k) => { if (s.fi !== fi) return; s.taps.forEach((t, j) => f.taps.push({ sel: t[0], re: t[1], at: (k + 0.08 + (j + 1) / (s.taps.length + 1) * 0.84) / N })); });
-    f.start = STEPS.findIndex((s) => s.fi === fi) / N;
-    f.end = (STEPS.findLastIndex((s) => s.fi === fi) + 1) / N;
-    f.result = f.steps[f.steps.length - 1].result;
-  });
-
+  const cues = steps.flatMap((step, index) => step.taps.map(([selector, text]) => ({
+    step: index, selector, pattern: new RegExp(text, "i")
+  })));
+  cues.push({ step: 2, selector: ".card", pattern: /drives Jake/i, result: true });
   const ring = document.createElement("span");
   ring.className = "sly-tap";
-  film.appendChild(ring);
-  const fit = () => film.style.setProperty("--app-scale", String(film.clientWidth / 393));
-  new ResizeObserver(fit).observe(film);
-  fit();
+  film.append(ring);
 
-  /* one live prototype per flow, made when needed */
-  const S = FLOWS.map(() => ({ iframe: null, plan: null, applied: 0, want: 0, busy: false, base: 0, gen: 0 }));
-  const control = (plan, sel, re) => {
-    const r = re && new RegExp(re, "i");
-    return [...plan.chat.querySelectorAll(sel)].reverse().find((el) => !el.disabled && el.style.pointerEvents !== "none" && !el.closest("[hidden]") &&
-      el.getBoundingClientRect().height > 0 && (!r || r.test(el.textContent.trim())));
-  };
-  const appear = async (st, gen, sel, re) => {
-    for (let n = 0; n < 160; n++) { if (st.gen !== gen) return null; const el = st.plan && control(st.plan, sel, re); if (el) return el; await wait(25); }
-    return null;
-  };
-  function open(fi) {
-    const st = S[fi], f = FLOWS[fi], gen = ++st.gen;
-    st.iframe?.remove();
-    st.plan = null; st.applied = 0;
-    const iframe = document.createElement("iframe");
-    iframe.title = `Sprout Assist: ${f.echo}`;
-    iframe.tabIndex = -1; iframe.inert = true;
-    iframe.style.visibility = "hidden";
-    if (fi !== active) iframe.style.display = "none";
-    iframe.src = "./vendor/assist-story/runtime.html";
-    film.insertBefore(iframe, ring);
-    st.iframe = iframe;
-    iframe.onload = () => {
-      if (st.gen !== gen) return;
-      const win = iframe.contentWindow, app = win.Sprout;
-      if (!app?.flows?.[f.kind]) { console.error("Assist story: runtime unavailable"); return; }
+  let iframe, plan, target, cueIndex, elapsed, lastTick, timer, confirmed = false;
+  /* Option C (data-hold-end): the demo stops on Priya's yes instead of looping, so the Live Activity beside it can play
+     the whole ride; the Carpool tile replays it. */
+  const holdEnd = section.hasAttribute("data-hold-end");
+  let inView = false;
+
+  function positionRing() {
+    if (!target) return;
+    const k = film.clientWidth / 393, r = target.getBoundingClientRect();
+    ring.style.left = `${(r.left + r.width / 2) * k}px`;
+    ring.style.top = `${(r.top + r.height / 2) * k}px`;
+    ring.style.width = `${(r.width + 10) * k}px`;
+    ring.style.height = `${(r.height + 10) * k}px`;
+  }
+  new ResizeObserver(() => {
+    film.style.setProperty("--app-scale", String(film.clientWidth / 393));
+    positionRing();
+  }).observe(film);
+
+  function present(cue) {
+    target = [...plan.chat.querySelectorAll(cue.selector)].reverse().find(el =>
+      !el.disabled && el.style.pointerEvents !== "none" && !el.closest("[hidden]") &&
+      el.getBoundingClientRect().height && cue.pattern.test(el.textContent.trim()));
+    if (!target) return;
+    const chat = plan.chat, box = chat.getBoundingClientRect(), rect = target.getBoundingClientRect();
+    if (rect.top < box.top + 12 || rect.bottom > box.bottom - 12) {
+      chat.scrollTo({top: chat.scrollTop + rect.top - box.top - Math.max(12, (box.height - rect.height) / 2),
+        behavior: reduced.matches ? "instant" : "smooth"});
+    }
+    if (cue.result && !confirmed) { confirmed = true; document.dispatchEvent(new CustomEvent("sprout:carpool-yes")); }
+    if (reduced.matches && !cue.result) return;
+    if (caption.dataset.k !== String(cue.step)) {
+      caption.dataset.k = String(cue.step);
+      caption.textContent = steps[cue.step].cap;
+      caption.classList.remove("in");
+      void caption.offsetWidth;
+      caption.classList.add("in");
+      dots.forEach((dot, i) => {
+        dot.classList.toggle("on", i === cue.step);
+        dot.classList.toggle("done", i < cue.step);
+      });
+    }
+    iframe.style.visibility = "";
+  }
+
+  function stopClock() {
+    clearInterval(timer);
+    timer = null;
+  }
+  function tick() {
+    const now = performance.now(), delta = now - lastTick;
+    lastTick = now;
+    if (!plan || !inView || document.hidden) return;
+    const cue = cues[cueIndex];
+    if (!target) {
+      present(cue);
+      return;
+    }
+    elapsed += delta;
+    const hold = cue.result ? 6000 : 3200;
+    carpool.style.setProperty("--fill", cue.result ? "1" : String((cueIndex + Math.min(1, elapsed / hold)) / (cues.length - 1)));
+    if (cue.result && reduced.matches) { stopClock(); return; }
+    if (!reduced.matches && elapsed < hold) {
+      if (!cue.result && elapsed > hold - 650 && !ring.classList.contains("show")) {
+        positionRing();
+        ring.classList.add("show");
+      }
+      return;
+    }
+    if (cue.result) { if (holdEnd) { stopClock(); return; } startStory(); return; }
+    if (!reduced.matches) {
+      positionRing();
+      ring.classList.remove("go"); void ring.offsetWidth; ring.classList.add("go");
+    }
+    ring.classList.remove("show");
+    target.click();
+    target = null;
+    cueIndex++;
+    elapsed = 0;
+  }
+
+  function startStory() {
+    confirmed = false;
+    document.dispatchEvent(new CustomEvent("sprout:carpool-reset"));
+    iframe?.remove();
+    plan = target = null;
+    cueIndex = elapsed = 0;
+    ring.classList.remove("show", "go");
+    carpool.style.setProperty("--fill", "0");
+    const frame = document.createElement("iframe");
+    iframe = frame;
+    frame.title = "Sprout Assist: Set up a carpool";
+    frame.tabIndex = -1;
+    frame.inert = true;
+    frame.style.visibility = "hidden";
+    frame.onload = () => {
+      if (frame !== iframe) return;
+      const win = frame.contentWindow, app = win.Sprout;
+      if (!app?.flows?.carpool) return;
       const css = win.document.createElement("style");
       css.textContent = `.sheet{transition:none}.chat{scroll-behavior:auto;overflow-anchor:none}#toast{display:none}
         .row.indent>.status,.row.indent>.preview:not(.sms-in):not(.in),.card>.preview{display:none!important}`;
       win.document.head.append(css);
-      app.pace(0.02);
-      const plan = app.makePlan(f.kind, { title: f.echo, sub: f.echo, icon: "calendar-check" });
-      plan.scroll = () => {};               // the page decides where the chat is
-      app.showPlan(plan); app.openSheet(); plan.me(f.echo);
-      app.flows[f.kind](plan).catch((e) => console.error("Assist story flow", e));
-      st.plan = plan;
-      sync(fi);
+      app.pace(.02);
+      plan = app.makePlan("carpool", {title: "Set up a carpool", sub: "Set up a carpool", icon: "calendar-check"});
+      plan.scroll = () => {};
+      app.showPlan(plan); app.openSheet(); plan.me("Set up a carpool");
+      app.flows.carpool(plan).catch(e => console.error("Assist story flow", e));
     };
-  }
-  async function sync(fi) {
-    const st = S[fi], f = FLOWS[fi];
-    if (st.busy || !st.plan) return;
-    st.busy = true;
-    try {
-      while (st.plan && st.applied < st.want) {
-        const gen = st.gen, t = f.taps[st.applied];
-        const el = await appear(st, gen, t.sel, t.re);
-        if (!el || st.gen !== gen) break;
-        if (fi === active && !reduce) await pulse(el);
-        el.click();
-        st.applied++;
-        await wait(60);
-      }
-      if (st.plan && st.applied === f.taps.length && f.result) await appear(st, st.gen, f.result[0], f.result[1]);
-      if (st.plan) { st.base = st.plan.chat.scrollTop; st.iframe.style.visibility = ""; }
-    } finally { st.busy = false; }
-    if (st.applied < st.want) sync(fi); else draw();
-  }
-  async function pulse(el) {
-    place(el);
-    ring.classList.remove("go"); void ring.offsetWidth; ring.classList.add("go");
-    await wait(160);
-  }
-  function place(el) {
-    const k = film.clientWidth / 393, r = el.getBoundingClientRect();
-    ring.style.left = `${(r.left + r.width / 2) * k}px`; ring.style.top = `${(r.top + r.height / 2) * k}px`;
-    ring.style.width = `${(r.width + 10) * k}px`; ring.style.height = `${(r.height + 10) * k}px`;
+    frame.src = "./vendor/assist-story/runtime.html?v=20261126-oct2";
+    film.insertBefore(frame, ring);
   }
 
-  let active = -1, p = 0;
-  const range = () => Math.max(1, sec.offsetHeight - pin.offsetHeight);
-  const progress = () => reduce ? 1 : clamp01((parseFloat(getComputedStyle(pin).top) - sec.getBoundingClientRect().top) / range());
-  function draw() {
-    const fi = active, st = S[fi], f = FLOWS[fi];
-    if (!st?.plan || st.busy || st.applied !== st.want) { ring.classList.remove("show"); return; }
-    const chat = st.plan.chat;
-    // where we are between the last tap and the next one
-    const next = f.taps[st.applied];
-    const from = st.applied ? f.taps[st.applied - 1].at : f.start, to = next ? next.at : Math.min(f.end, f.start + (f.end - f.start) * 0.9);
-    const t = clamp01((p - from) / Math.max(1e-4, to - from));   // linear: the chat moves exactly with the page
-    const target = next ? control(st.plan, next.sel, next.re) : f.result && control(st.plan, f.result[0], f.result[1]);
-    if (!target) return;
-    const box = chat.getBoundingClientRect(), r = target.getBoundingClientRect();
-    const max = chat.scrollHeight - chat.clientHeight;
-    const goal = Math.min(max, Math.max(0, chat.scrollTop + (r.top - box.top) - (next ? box.height * 0.56 - r.height / 2 : 14)));
-    chat.scrollTop = st.base + (goal - st.base) * t;
-    if (next && t > 0.55) { place(target); ring.classList.add("show"); } else ring.classList.remove("show");
+  function updatePlayback() {
+    stopClock();
+    if (!inView || document.hidden) return;
+    if (!iframe) startStory();
+    lastTick = performance.now();
+    timer = setInterval(tick, 80);
   }
-  function frame() {
-    p = progress();
-    const k = Math.min(N - 1, Math.floor(p * N));
-    const step = STEPS[k], fi = step.fi;
-    if (fi !== active) {
-      active = fi;
-      S.forEach((st, i) => { if (st.iframe) st.iframe.style.display = i === fi ? "" : "none"; });
-      tiles.forEach((el, i) => { el.classList.toggle("on", i === FLOWS[fi].tile); el.setAttribute("aria-pressed", String(i === FLOWS[fi].tile)); });
-      sec.dataset.flow = FLOWS[fi].kind;
-    }
-    if (cap.dataset.k !== String(k)) { cap.dataset.k = String(k); cap.classList.remove("in"); void cap.offsetWidth; cap.textContent = step.cap; cap.classList.add("in"); }
-    dots.forEach((d, i) => { d.classList.toggle("on", i === step.si); d.classList.toggle("done", i < step.si); });
-    FLOWS.forEach((f) => tiles[f.tile]?.style.setProperty("--fill", String(clamp01((p - f.start) / (f.end - f.start)))));
-    // each flow wants every tap at or above the scroll; the neighbours get ready too
-    FLOWS.forEach((f, i) => {
-      if (Math.abs(i - fi) > 1 && !S[i].iframe) return;
-      const want = f.taps.filter((t) => t.at <= p).length, st = S[i];
-      if (!st.iframe || want < st.applied) { st.want = want; open(i); return; }
-      if (want !== st.want) { st.want = want; sync(i); }
+  carpool.addEventListener("click", () => { startStory(); updatePlayback(); });
+  reduced.addEventListener("change", () => {
+    if (iframe && !reduced.matches) startStory();
+    if (iframe && reduced.matches && !cues[cueIndex].result) iframe.style.visibility = "hidden";
+    updatePlayback();
+  });
+  document.addEventListener("visibilitychange", updatePlayback);
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting && entry.intersectionRatio >= .25;
+    updatePlayback();
+  }, {threshold: [0, .25], rootMargin: "-64px 0px 0px"}).observe(film);
+})();
+
+/* A separate section lets parents follow the confirmed ride at their own reading pace. */
+(() => {
+  const lock = document.querySelector(".ride-lock");
+  if (!lock) return;
+  const card = lock.querySelector(".la-card");
+  const time = lock.querySelector(".ride-time");
+  const title = card.querySelector(".l1");
+  const detail = card.querySelector(".l2");
+  const stops = [
+    { time: time.textContent, title: title.textContent, detail: detail.textContent },
+    { time: "9:30", title: "Jake is on the way", detail: "Priya is driving him to soccer" },
+    { time: "9:42", title: "Jake was dropped off", detail: "At soccer with his team" },
+  ];
+  const pickup = 2800, departure = 4100, dropoff = 8600;
+  let step = 0;
+  let elapsed = 0;
+  let started = 0;
+  let frame = 0;
+  let inView = false;
+  /* Option C (Ahmad, 26 Nov): the Live Activity only starts once the carpool is agreed. Until then the card waits on
+     the request; Priya's yes drops a confirmation banner on the Lock Screen, then the ride plays. */
+  const waits = lock.hasAttribute("data-wait");
+  const banner = lock.querySelector(".la-banner");
+  let armed = !waits;
+  function waiting() {
+    armed = false; cancelAnimationFrame(frame); frame = 0; elapsed = 0;
+    card.classList.add("waiting"); banner?.classList.remove("show");
+    time.textContent = "9:12"; title.textContent = "No driver yet"; detail.textContent = "Once a parent says yes, the ride shows up here";
+    card.style.setProperty("--progress", "0%"); step = -1;
+  }
+  if (waits) {
+    waiting();
+    document.addEventListener("sprout:carpool-reset", waiting);
+    document.addEventListener("sprout:carpool-yes", () => {
+      banner?.classList.add("show");
+      setTimeout(() => { banner?.classList.remove("show"); card.classList.remove("waiting"); armed = true; elapsed = 0; render(0); play(); }, reduced.matches ? 0 : 2400);
     });
-    draw();
   }
-  FLOWS.forEach((f) => tiles[f.tile]?.addEventListener("click", () => {
-    scrollTo({ top: sec.offsetTop + range() * (f.start + 0.2 / N) - parseFloat(getComputedStyle(pin).top) + 1, behavior: "smooth" });
-  }));
-  let ticking = false, started = false;
-  const tick = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; if (started) frame(); }); };
-  new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !started) { started = true; frame(); } }), { rootMargin: "800px 0px" }).observe(sec);
-  addEventListener("scroll", tick, { passive: true });
-  addEventListener("resize", () => { fit(); tick(); });
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+  function render(ms) {
+    const index = ms < departure ? 0 : ms < dropoff ? 1 : 2;
+    if (index !== step) {
+      step = index;
+      const stop = stops[index];
+      time.textContent = stop.time;
+      title.textContent = stop.title;
+      detail.textContent = stop.detail;
+    }
+    let progress = 50;
+    if (reduced.matches) {
+      progress = [12, 50, 100][index];
+    } else if (ms < pickup) {
+      progress = 12 + 38 * ms / pickup;
+    } else if (ms >= departure) {
+      progress += 50 * (ms - departure) / (dropoff - departure);
+    }
+    card.style.setProperty("--progress", progress + "%");
+  }
+
+  function tick(now) {
+    elapsed = Math.min(dropoff, Math.max(0, now - started));
+    render(elapsed);
+    frame = elapsed < dropoff ? requestAnimationFrame(tick) : 0;
+  }
+
+  function play() {
+    cancelAnimationFrame(frame);
+    if (!armed) return;
+    if (!inView || document.hidden || elapsed === dropoff) return;
+    started = performance.now() - elapsed;
+    frame = requestAnimationFrame(tick);
+  }
+
+  new IntersectionObserver(([entry]) => {
+    inView = entry.intersectionRatio >= .8;
+    if (!entry.isIntersecting && armed) {
+      elapsed = 0;
+      render(0);
+    }
+    play();
+  }, { threshold: [0, .8], rootMargin: "-64px 0px 0px" }).observe(card);
+  document.addEventListener("visibilitychange", play);
+  reduced.addEventListener("change", () => render(elapsed));
 })();

@@ -126,15 +126,42 @@ window.SproutFilm = async function (build) {
   // empty frame before what follows.
   const READ = (n) => 0.34 * n + 0.8;
   const BEAT = 0.3;
-  function card(h, t, out, { size = 96, cueType = "text" } = {}) {
+  // ── voice-over ─────────────────────────────────────────────────────────
+  // vo/script.json holds the lines, vo/manifest.json their measured durations (tools/vo.py).
+  // Without a manifest a line is estimated at 2.7 words a second, so timing still previews.
+  const VOS = window.VO_SCRIPT || { lines: [] }, VOM = window.VO_MANIFEST || {};
+  const voLine = (key) => VOS.lines.find((l) => l.key === key);
+  const voDur = (key) => (VOM[key] ? VOM[key].dur : (voLine(key)?.text.split(/\s+/).length || 0) / 2.7 + 0.3);
+  const BREATH = 0.4;
+  // play line `key` at local t; if the section planned to move on at `until` and the line is
+  // still talking, everything from `until` on waits for it
+  function vo(key, t, until = null) {
+    if (!voLine(key)) throw new Error("no vo line " + key);
+    const d = voDur(key);
+    MARKERS.push({ t: +M(t).toFixed(3), type: "vo", key, dur: d });
+    if (until != null && t + d + BREATH > until) SHIFTS.push([until, t + d + BREATH - until]);
+    return t + d;
+  }
+
+  // ── a text card ─────────────────────────────────────────────────────────
+  // With a voice line (opts.vo) the card says what the voice says and holds exactly as long
+  // as the line plus a breath: the voice sets the pace (Tony, 1 Oct). Without one it holds
+  // until it can be read aloud, with a second to spare. Then a beat of empty frame.
+  function card(h, t, out, { size = 96, cueType = "text", vo: key = null } = {}) {
     const c = el("div", "tcard", `<h2 class="h1">${lines(h)}</h2>`);
     c.style.cssText += "top:50%";
     $(".h1", c).style.fontSize = size + "px";
     c.style.transform = "translateY(-50%)";
     const ws = $$(".w", c);
     const land = t + 0.07 * ws.length + 0.6;
-    const need = READ(ws.length), have = out - land;
-    if (need > have) SHIFTS.push([land, need - have]);
+    if (key) {
+      const end = vo(key, t + 0.12) + BREATH;
+      const target = Math.max(end, land + 0.5);
+      if (target !== out) SHIFTS.push([land, target - out]);
+    } else {
+      const need = READ(ws.length), have = out - land;
+      if (need > have) SHIFTS.push([land, need - have]);
+    }
     SHIFTS.push([out + 0.46, BEAT]);
     reveal(ws, t, { st: 0.07 });
     conceal(ws, out, { st: 0.012 });
@@ -243,7 +270,7 @@ window.SproutFilm = async function (build) {
   washA.id = "washA"; washB.id = "washB";
   el("div", "", "", L.bg).id = "grain";
 
-  const api = { W, H, A, PH, phi, $, $$, L, SP, tl, el, words, lines, svgIcon, cue, cls, text, attr, hooks, prop, reveal, conceal, measure, where, card, app, matt, cam, camPose, showApp, hideApp, tap, swap, settle, setTab, brand, endCard, loaded, Z0 };
+  const api = { vo, voDur, W, H, A, PH, phi, $, $$, L, SP, tl, el, words, lines, svgIcon, cue, cls, text, attr, hooks, prop, reveal, conceal, measure, where, card, app, matt, cam, camPose, showApp, hideApp, tap, swap, settle, setTab, brand, endCard, loaded, Z0 };
   // run a section starting at film time `at`; returns the film time it ends
   api.run = async (fn, at) => {
     OFF = at; SHIFTS = [];
@@ -280,5 +307,7 @@ window.SproutPlay = (which) => window.SproutFilm(async (f) => {
   const order = which === "full" ? [1, 2, 3, 4, 5] : String(which).split(",").map(Number);
   let t = 0;
   for (const n of order) t = await f.run(window.SproutSeg[n], t);
-  return f.endCard(t + 0.2);
+  const end = f.endCard(t + 0.2);
+  const said = f.vo("end", t + 0.9);
+  return Math.max(end, said + 1.4);
 });

@@ -4058,8 +4058,8 @@ const STATE = { 'sitter-v3':'saved', 'sitter-v3-class':'class', 'sitter-v3-none'
 
 /* ---------- family + calendar (today is Monday, July 27) ---------- */
 const KIDS = [{ n:'Maya', age:7, cls:'Miss Taylor’s class', img:A + 'maya.webp' }, { n:'Jake', age:5, cls:'Miss Poole’s class', img:A + 'jake.webp' }];
-const DAYS = [['Thu', 30, 'Jul'], ['Fri', 31, 'Jul', 1], ['Sat', 1, 'Aug', 1], ['Sun', 2, 'Aug'], ['Mon', 3, 'Aug'], ['Tue', 4, 'Aug'], ['Wed', 5, 'Aug']]
-  .map(([w, d, m, free], i) => ({ i, w, d, m, free, short:w, day:`${w}, ${m} ${d}`, long:`${{ Thu:'Thursday', Fri:'Friday', Sat:'Saturday', Sun:'Sunday', Mon:'Monday', Tue:'Tuesday', Wed:'Wednesday' }[w]}, ${m === 'Jul' ? 'July' : 'August'} ${d}`, cancel:'the evening before' }));
+const DAYS = [['Thu', 9, 'Oct'], ['Fri', 10, 'Oct', 1], ['Sat', 11, 'Oct', 1], ['Sun', 12, 'Oct'], ['Mon', 13, 'Oct'], ['Tue', 14, 'Oct'], ['Wed', 15, 'Oct']]
+  .map(([w, d, m, free], i) => ({ i, w, d, m, free, short:w, day:`${w}, ${m} ${d}`, long:`${{ Thu:'Thursday', Fri:'Friday', Sat:'Saturday', Sun:'Sunday', Mon:'Monday', Tue:'Tuesday', Wed:'Wednesday' }[w]}, ${{ Jul:'July', Aug:'August', Oct:'October' }[m]} ${d}`, cancel:'the evening before' }));
 /* S1 (Tony, 20 Nov US): a sitter defaults to today ("I don't know why it's showing Thursday... default to today").
    Any day index works: DAYS[0] is Thu Jul 30; negative indexes are the days before it (today = Mon Jul 27 = -3,
    the demo clock's day). Same object every time, so indexOf / === still match. */
@@ -4067,7 +4067,7 @@ const DAYX = {};
 function dayAt(i){
   if (i >= 0 && i < DAYS.length) return DAYS[i];
   if (DAYX[i]) return DAYX[i];
-  const t = new Date(2026, 6, 30 + i), f = o => t.toLocaleDateString('en-US', o), w = f({ weekday:'short' }), m = f({ month:'short' }), d = t.getDate();
+  const t = new Date(2025, 9, 9 + i), f = o => t.toLocaleDateString('en-US', o), w = f({ weekday:'short' }), m = f({ month:'short' }), d = t.getDate();
   return (DAYX[i] = { i, w, d, m, free:false, short:w, day:`${w}, ${m} ${d}`, long:f({ weekday:'long', month:'long', day:'numeric' }), cancel:'the evening before' });
 }
 /* the earliest a sitter can start today: 30 min from now, on the next half hour (Mohit + Tony, 20 Nov US: "it needs
@@ -5906,10 +5906,10 @@ const cpGroup = (act, kid) => ({
   school:{ chat:`${kid.cls} chat`, size:'Lincoln Elementary · 18 families', near:`Lincoln · ${kid.cls}`, look:`Lincoln families in ${kid.cls}`, doing:f => `${f.kid} goes to Lincoln` },
   camp:{ chat:`${kid.cls} chat`, size:'4 families there have kids at Pinecrest', near:'Pinecrest families', look:'Lincoln kids at Pinecrest', doing:f => `${f.kid} is at Pinecrest too` },
 }[act]);
-const CP_BASE = new Date(2026, 6, 27);   // the demo's today, Monday, July 27
+const CP_BASE = new Date(2025, 9, 6);   // the demo's today, Monday, July 27
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], WDL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const CP_UNTIL = [['4 weeks', 28], ['Oct 31', new Date(2026, 9, 31)], ['Dec 18', new Date(2026, 11, 18)]];
+const CP_UNTIL = [['4 weeks', 28], ['Nov 21', new Date(2025, 10, 21)], ['Dec 19', new Date(2025, 11, 19)]];
 const cpUntilDate = u => { if (typeof u[1] !== 'number') return u[1]; const d = new Date(CP_BASE); d.setDate(d.getDate() + u[1]); return d; };
 const cpDate = d => `${WD[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}`;
 function cpDates(days, until, max = 99){   // every ride from tomorrow through the until date
@@ -7183,8 +7183,8 @@ X.flows.birthdayInvite = covers => {
    Every finished flow books a record; each record has moments (booked, morning of, 30 min before, the evening,
    the morning after). The clock lives in the review panel beside the phone, not in the app: it only stands in for
    time passing. Pushes are listed there with who gets them (Tony, Dana), since Dana's phone isn't drawn. */
-const DATE0 = new Date(2026, 6, 30);   // index 0 = Thursday, July 30 (DAYS[0])
-const dayOf = i => new Date(2026, 6, 30 + i);
+const DATE0 = new Date(2025, 9, 9);   // index 0 = Thursday, July 30 (DAYS[0])
+const dayOf = i => new Date(2025, 9, 9 + i);
 const dLong = i => dayOf(i).toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
 const dShort = i => dayOf(i).toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
 const ampm = m => tl(((m % 1440) + 1440) % 1440);

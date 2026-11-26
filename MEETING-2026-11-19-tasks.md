@@ -103,9 +103,87 @@ Lanjutan dari `MEETING-2026-11-18-tasks.md`. Prototype: `08 - Generated Screens/
   `01 - Website/sprout-reach-scene-iteration/hero-directions-2026-11-19/index.html`: A Front page, B The people, C Class page (yearbook), D The plate. Catatan: D memakai ilustrasi Assist (belum rilis), A masih header "Sprout AI". Belum di-deploy.
 - [x] Publish ke Vercel setelah Ahmad review (Ahmad OK L1–L8, 19 Nov). Live: https://sprout-assist-tasks.vercel.app/review/ (9 HP dicek di produksi, 0 error)
 - [x] After school + Tutoring: tile Register my kids sekarang membuka flow sungguhan (`/after-school/`, `/tutoring/`), ditambahkan ke `/review/`. Program dan tutor = contoh fiktif.
+- [x] Figma: Assist home baru (8 tile, ilustrasi clay baru) di K4 Exploration Page. A·1 `16333:78925`, varian "Pick up where you left off" D·1 `16333:79421`. Home lama (A·1 `14892:33659`, D·1 `14984:34606`) dipindah utuh ke Archive, section `16333:93878`. 2 link prototype + 1 flow start diarahkan ke frame baru. Tile sudah di-link (on click, Smart Animate 0,3 s): Playdate → F·12, Book a sitter → A8·01, Birthday → F·2, Sports → J·1, After school → K·1, Camps → L·1, Tutoring → M·1. Date night belum punya frame Figma, jadi tile membuka flow HTML (`/plan-a-date-night/`). Saved details · Accounts and cards ditambahkan di A·1 dan D·1 (ilustrasi dompet, CaretRight lokal, buka `/accounts-payments/` karena belum ada frame Figma); area Chat sekarang scroll di prototype. Catatan untuk Syed: frame flow lanjutan di Figma lebih lama dari HTML; flow terbaru ada di `/review/`.
+- [x] **Figma 1** Capture 20 langkah yang kurang dan taruh di section masing-masing. DN·07 diperbaiki ke tampilan Dessert dan BS·18 ke sheet dengan tombol Share terlihat. Frame lama ada di Archive dengan ID `16383:59349` dan `16369:59349`. [Exploration](https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/Sprout-Design--Prod-?node-id=142-8499)
+- [x] **Figma 2** Bandingkan 18 langkah SSC Kids dengan demo HTML dan `/sports/`. D·10 sudah dicapture ulang atas persetujuan Ahmad. Di Figma, tombol I agree muncul di akhir dokumen. Cek ulang dari tile soccer sampai See receipt. Kuitansi demo `/sports/` menampilkan $139.05 dan LS-30418. [SSC Kids](https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/Sprout-Design--Prod-?node-id=15866-54549)
+- [x] **Figma 3** Rapikan tujuh section Assist dalam satu baris dengan jarak 160 px. Posisi kartu About relatif ke section tetap. [Row ①](https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/Sprout-Design--Prod-?node-id=15712-52840)
+- [x] **Figma 4** Ikat warna yang cocok ke variabel lokal dan catat nilai tanpa padanan. [Audit style](out/figma-assist-style-audit-2026-11-19.md)
+- [x] **Figma 5** Dua Home terhubung ke tujuh awal flow. PD·06 kembali dari DM ke playdate terkonfirmasi. DN·06 kembali ke hasil lewat Close atau ketuk di luar menu, dan Website menampilkan toast demo. BS·11 dan BS·12 maju lewat timer review 8 dan 12 detik. Layar terkunci bisa membuka Daily Brief. BS·16 membuka kuitansi Alex $100 (SP-2300) dan kembali ke chat saat ditutup. BS·19 mengakhiri alur berbagi Priya. Profil sitter punya titik mulai sendiri. Playdate, Date night, dan Book a sitter diverifikasi di Figma dari A·1 dan D·1 pada 393 × 852. [Assist Home](https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/Sprout-Design--Prod-?node-id=16340-95285)
 - [ ] Kirim link `/review/` ke Tony (Ahmad)
 - [ ] L9 website hero: diparkir sampai Ahmad selesai review Assist
 - [ ] Update ke Tony ≥15 menit sebelum standup
+  `REPORT-2026-11-19.md` = laporan grup final (13 poin: L1–L8, M1–M4, Figma untuk Syed, 5 pertanyaan). Belum dikirim.
+
+## Feedback Tony via chat (19 Nov, setelah meeting)
+
+Pesan Tony 4:26, 10:16, 11:32. Ahmad balas 11:48: "Ok @Tony Martin on it".
+
+| # | Task | Kenapa urutan ini | Selesai kalau |
+|---|---|---|---|
+| 1 | **M1** Sitter: kabari sitter lain otomatis | Kecil, flow sudah disetujui, Tony jelaskan alasannya | Tidak ada pertanyaan "Want to let Jordan know you're covered?"; setelah booking Sprout langsung bilang sudah mengabari sitter lain |
+| 2 | **M2** Rapikan link demo agent: 8 flow | Tony: "today" | `/review/` cuma berisi 8 flow utama, tiap flow mulai dari tile |
+| 3 | **M3** Carpool flow | Tony: "Also let's do a carpool flow today" | Konsep disetujui Ahmad, lalu flow jalan di prototype |
+| 4 | **M4** Summer camps flow baru | Tony kasih urutan lengkap; camps sebelumnya diparkir | Minggu → anak → camp teman sekolah → daftar → minggu berikutnya, jalan di prototype |
+
+- [x] **M1** Book a sitter: begitu satu sitter dikonfirmasi, Sprout **otomatis** kabari sitter lain bahwa keluarga ini
+  sudah dapat sitter. *Why (Tony):* "we don't want to create confusion for the sitter and not tell them they aren't needed."
+  Dibangun 19 Nov: pertanyaan + chip "Tell … / Skip" dihapus (`app/sitter-v3.js` `sendAndBook`). Setelah booking:
+  status row "Told Sam you found a sitter" + preview pesan ("Hi! We found a sitter for Fri, Jul 31, so we're all set
+  this time. Thank you!"), lalu Sprout bilang "I let Sam know you found someone." Yang sudah bilang tidak bisa (Riley)
+  tidak dikirimi lagi. Berlaku juga untuk sitter dari date night. Dicek di browser (`/book-a-sitter-saved/`).
+  Figma: BS·08 baru `16489:2` (Booked · other sitters told, lanjut otomatis 2,5 s) dan BS·09 baru `16490:2`. Frame lama
+  di Archive `16356:59349`, `16357:59349`. Link BS·07, BS·11 dan Unlocked Daily Brief diarahkan ke frame baru. Warna
+  terikat ke variabel lokal (426 / 42 tanpa padanan, 0 library). Di-deploy 19 Nov setelah Ahmad lihat preview:
+  https://sprout-assist-tasks.vercel.app/review/ (68 file sama dengan build lokal, flow dicek di produksi, 0 error).
+- [x] **M2** Rapikan link demo agent (`/review/`, `app/review.html`) jadi **8 flow yang dibahas hari ini**: Playdate,
+  Book a sitter, Date night, Birthday, Sports, After school, Camps, Tutoring.
+  Dibangun 19 Nov: `/review/` = 8 HP dalam 2 baris, sama dengan grup di Assist home ("Plan something", "Register my
+  kids"). Sports (SSC Kids) masuk. Home = link di lede; share sitter (Priya) + profil sitter = satu baris link di bawah.
+  "Pick up where you left off" dan "Sitter is done" bukan HP sendiri lagi (route tetap ada). Daftar link di samping HP
+  (`app/flows.js` `LINKS`) juga cuma home + 8 flow + halaman review. Camps masih versi lama sampai M4, dan ditulis
+  begitu di kartunya. Dicek di browser (800 dan 1440 px, tiap HP buka flow yang benar, 0 error). `REPORT-2026-11-19.md`
+  sudah pakai nomor HP baru. Di-deploy 19 Nov (68 file sama dengan build lokal).
+  Halaman lama 11 HP **tetap ada untuk Ahmad sendiri**: https://sprout-assist-tasks.vercel.app/review-all/
+  (`app/review-all.html`, route di `build.py`, noindex, tidak di-link dari `/review/`). Jangan kirim ke Tony.
+- [x] **M3** Carpool flow (baru). Belum ada spec dari Tony selain "carpool flow". Presentasikan 2–3 arah konsep ke
+  Ahmad dulu sebelum build. Referensi yang ada: kartu "Carpool Live Activity" (Dev Ready) di Prod, tercatat di
+  `app/sprout-map-data.js:1041` (isinya ternyata Live Activity event umum: countdown + Chat + Directions).
+  19 Nov v1 (papan mock terpisah) **ditolak Ahmad**: "made up design ... follow the current design that we implement"
+  (SSC Kids, Birthday, Book a sitter, Date night) + gaya ikon baru Assist. Papan itu sudah dihapus.
+  19 Nov v2: dua arah dibangun sebagai flow sungguhan di engine Assist (`app/sitter-v3.js`), hanya pakai part yang ada:
+  A = satu tumpangan (`/carpool-a/`: kartu waktu Playdate + For/Going to/Help with → baris parent → Sprout tanya di DM →
+  yes pertama → kartu konfirmasi Book a sitter → kartu ride + Message), B = carpool mingguan (`/carpool-b/`: pilih run
+  dari yang sudah didaftarkan → keluarga → rota, tap giliran = bottom sheet ganti sopir → tiap keluarga konfirmasi di
+  DM → kartu carpool → malam sebelum giliran: Got it / I can't drive → swap). C dibuang (bentrok keputusan 9 Nov).
+  Ilustrasi baru `assets/illus/carpool.webp` (Figma `HlWjGHq9JNgKSHXvI8RFeD` 2:2, gaya sama dengan 11 tile).
+  **Ahmad, 19 Nov: dua-duanya dipakai** (satu tumpangan + carpool mingguan), dibawa ke meeting untuk minta pendapat.
+  Live: https://sprout-assist-tasks.vercel.app/carpool/ (kedua flow dicek di produksi, 0 error). Juga ada di
+  `/review-all/` (privat). `/review/` Tony tetap 8 flow. Untuk meeting: titik masuk (tile ke-9 merusak 2×4; usul satu
+  tile Carpool yang tanya "Just this once, or every week?"), keluarga yang belum pakai Sprout, run mingguan apa saja.
+- [x] **M4** Summer camps flow (urutan Tony). Dibangun 19 Nov di `/summer-camps/` (tile Camps): minggu dulu (strip
+  minggu K10, minggu trip keluarga diblok), lalu anak, lalu camp tempat anak Lincoln ikut (foto, detail, harga, teman
+  sekelas), daftarkan satu anak, minggu camp itu (hanya yang masih dibutuhkan), form terisi dari profil + tanya yang baru
+  saja, akun dibuat sekali per camp, Approve, kartu email yang Sprout pantau (logo Gmail asli), lalu minggu yang masih
+  kosong per anak, tap untuk putaran berikutnya. Semua cabang dicek di browser (4 putaran sampai 8 dari 8 minggu
+  tertutup, Decline, We're done for now), 0 error. Hold "Friday 9 AM" dari K10 dihapus.
+  Review Ahmad 19 Nov: kartu email terlalu ramai (jadi 2 baris); jangan tanya anak lagi setelah pilih camp, anak yang
+  sudah dipilih langsung didaftarkan bersama (toggle For di sheet minggu untuk keluarkan satu anak), satu form per anak,
+  satu Approve. Review kedua: semua info yang bisa diedit sekarang bisa diedit (pensil buka editor sungguhan di semua flow,
+  `editField()` di engine; ganti minggu ikut mengubah harga), tiap kartu anak menampilkan nilai aslinya (ukuran kaos Jake
+  dari soccer kelihatan, bisa diedit), pesan sebelum form menjelaskan kebutuhan tiap anak. Add a note / Add someone
+  sekarang sungguhan. Di-deploy 19 Nov (72 file sama dengan build lokal, flow dicek di produksi, 0 error).
+  Belum di Figma (Figma masih camps K10 lama); capture berikutnya.
+  Urutan asli Tony:
+  1. Tampilkan minggu-minggu musim panas, parent pilih minggu yang butuh camp.
+  2. Tanya untuk anak yang mana.
+  3. Tampilkan camp yang diikuti anak-anak dari sekolahnya: detail, foto, harga.
+  4. Opsi daftarkan anak tertentu ke camp itu, lalu tampilkan minggunya.
+  5. Form terisi dari data yang sudah kita punya + tanya yang belum. Daftar.
+  6. Setelah daftar: jelaskan email apa yang akan kita pantau untuknya.
+  7. Tampilkan minggu lain yang masih kosong. Parent klik minggu berikutnya, alur sama seperti di atas.
+  Yang ada sekarang: route `/summer-camps/` (`X.start('camps')`, flow lama) dan Figma K10 v3 `15524:43294`.
+- [ ] Referensi dari Tony (11:32): https://x.com/johncantrell97/status/2123177204519444838 . Isi belum dicek (X perlu
+  login). Ahmad buka dan catat relevansinya.
 
 ## Task orang lain
 
@@ -121,9 +199,17 @@ Lanjutan dari `MEETING-2026-11-18-tasks.md`. Prototype: `08 - Generated Screens/
 - Playdate: satu anak per undangan; parent di baris teman, anak sebagai keterangan.
 - LeagueApps: public API key + agent di browser untuk registrasi. Private key tidak diminta kecuali bisa dibatasi.
 - Setelah Google verified: Connect Gmail = langkah pertama onboarding.
+- Sitter (Tony, chat 10:16): sitter lain dikabari otomatis begitu satu sitter dikonfirmasi. Parent tidak ditanya.
+- Camps tidak diparkir lagi (Tony, chat 4:26): urutannya minggu dulu, baru anak, baru camp.
 
 ## Pertanyaan terbuka
 
 - Sitter kembali ke profilnya tanpa login: usul = Sprout kirim link baru di thread kalau sitter balas "profile" (tanpa password). (Tony: "we'll have to think about that")
 - Birthday: bantu reservasi venue sungguhan (mis. area pesta trampoline park) atau cukup cari tempat? (sekarang: cari saja)
 - Potongan Sprout dari pembayaran sitter (dari 18 Nov, masih terbuka).
+- Carpool: masuk dari mana? Bukan salah satu dari 8 tile. Tile ke-9, bagian dari Register my kids (setelah Sports /
+  After school / Camps), atau dari event di Daily Brief? Catatan: 9 Nov diputuskan **tanpa** tawaran carpool di akhir
+  flow Sports; ini flow carpool sendiri, jadi tidak bertentangan, tapi cek ke Tony.
+- "8 flows we talked about today" = 8 tile di Assist home? Kalau carpool masuk hari ini, link demo jadi 9 flow?
+- M4 camps: "camps kids from their school are going to" butuh data siapa ikut camp apa. Di prototype pakai contoh
+  fiktif; untuk Mohit ini sumber datanya dari mana (email yang dipantau, input parent)?

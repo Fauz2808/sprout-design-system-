@@ -127,9 +127,9 @@ Folder: `01 - Website/sprout-reach-scene-iteration/`. Review link: https://sprou
     tengah / tidak settle, overflow, atau error console). Kode hero dipindah ke `hero-portal.css` / `hero-portal.js` dan
     dipakai bersama oleh `assist.html` + `home-v2.html` (dicek: assist.html tetap jalan).
 - [x] **Q3 Headline penutup** yang mendukung "Where parents bond, childhoods flourish", CTA App Store + Google Play.
-- [ ] **Q4 Ronde produksi (setelah Tony setuju Q1–Q3):** bounce nama anak di section chat, directory tap-to-profile +
+- [x] **Q4 Ronde produksi (setelah Tony setuju Q1–Q3):** bounce nama anak di section chat, directory tap-to-profile +
   Message, video/carousel Assist ala Muse, mascot hanya di section Assist.
-- [ ] **Q5 Halaman About / "Our story"** (eksplorasi, setelah Q4): jadi orang tua, pindah, sekolah baru, notifikasi dari
+- [x] **Q5 Halaman About / "Our story"** (eksplorasi, setelah Q4): jadi orang tua, pindah, sekolah baru, notifikasi dari
   mana-mana. Cerita Tony libur 4 hari bisa jadi bukti.
 
 ## R · Share Sprout (app)

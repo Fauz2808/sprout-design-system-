@@ -87,3 +87,31 @@ Tony, same meeting: "I don't want just a bunch of guys in it", the images looked
   (the no-families cut avoids this).
 - The brand logos in the intro are other companies' trademarks.
 - The score is synthesized. Previous cuts live in `archive/`.
+
+## 29 Sep, evening: no teacher in the class chat
+
+Tony: "the teacher doesn't chat with parents in Sprout." The class chat is now parents and the room
+parent only, the same script as the join page: Lydia (the viewer) relays the picture-day email, Jen
+asks for a folder, Marcus replies to her, Lydia posts the Fall Festival, then Priya and Aisha. The
+teacher stays as the class avatar and the Updates sender; her calendar note is now Lydia's. The
+previous cuts are kept as `archive/sprout-launch*-2026-09-29-pm-teacher-chat.mp4`.
+
+## 1 Oct: voice-over (ElevenLabs)
+
+The film now has a narrator, and the voice sets the pace: every text card holds exactly as long
+as its line plus a breath, and every app beat waits for the line that describes it (`vo()` in
+`core.js`). Cards say what the voice says, so they double as captions for muted viewers.
+
+- Script: `vo/script.json` (33 lines, narrator + Lydia for her own sentence).
+- `python3 tools/vo.py --scratch`: stand-in voices from macOS `say`, to judge timing.
+- `python3 tools/vo.py`: the real voices from ElevenLabs. Needs `.env.local` in this folder
+  (gitignored, never printed):
+
+  ```
+  ELEVENLABS_API_KEY=...
+  ELEVENLABS_VOICE_NARRATOR=<voice id>
+  ELEVENLABS_VOICE_LYDIA=<voice id>
+  ```
+
+- Then `tools/make-film.sh` renders picture, score and voice. Only changed lines are regenerated.
+- The mix ducks the music about 8 dB under the voice; the voice stays dry and centred.

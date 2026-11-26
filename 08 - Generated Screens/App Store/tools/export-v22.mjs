@@ -1,6 +1,7 @@
 // V.22 people (25 Nov): six slides in store order, rendered at 1290 x 2796 (iPhone 6.9") + a contact sheet, and with
 // --device iphone63 at 1206 x 2622 (same aspect). Every PNG RGB, no alpha.
-// node "08 - Generated Screens/App Store/tools/export-v22.mjs" [--device iphone63]
+// node "08 - Generated Screens/App Store/tools/export-v22.mjs" [--device iphone63] [--version 39]
+// --version NN renders screenshots-vNN-people.html into exports/vNN/ (default 22; later versions reuse this exporter).
 // --frameless renders the same six without the iPhone bezel into exports/v22/_frameless/ (input for iPad and Play);
 // then python3 tools/compose-v22-wide.py makes ipad-13/ (2064 x 2752) and google-play/phone/ (1080 x 1920).
 import { createRequire } from 'node:module';
@@ -12,12 +13,15 @@ import { homedir } from 'node:os';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
-const pageFile = join(root, 'screenshots-v22-people.html');
-const out = join(root, 'exports', 'v22');
+
 const devices = new Map([
   ['iphone63', { folder: 'iphone-6.3', width: 1206, height: 2622 }],
 ]);
 const args = process.argv.slice(2);
+const versionArg = args.indexOf('--version');
+const VERSION = versionArg === -1 ? '22' : args[versionArg + 1];
+const pageFile = join(root, `screenshots-v${VERSION}-people.html`);
+const out = join(root, 'exports', `v${VERSION}`);
 const deviceArg = args.indexOf('--device');
 const device = args[deviceArg + 1];
 const PLATES = args.includes('--plates');

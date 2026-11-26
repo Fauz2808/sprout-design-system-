@@ -3,7 +3,7 @@
 window.SproutSeg[5] = async (f) => {
   const { $, $$, tl, SP, card, app, cam, showApp, hideApp, tap, swap, settle, where, cue, endCard, loaded } = f;
 
-  card(["Who’s that mom", "*at pickup?*"], 0.25, 2.3);
+  card(["Who’s that mom", "*at pickup?*"], 0.25, 2.3, { vo: "f1" });
 
   const p = app("pA", ["clubs", "profile"], "clubs", "clubs");
   await loaded(p);
@@ -12,6 +12,7 @@ window.SproutSeg[5] = async (f) => {
   const dir = where(p, $(".cl-dir", clubs));
   showApp(p, U, 196.5, dir.y + 60, 2.8);
   settle([...$$(".cl-comms > span", clubs), $(".cl-chips", clubs), $(".cl-dir", clubs), ...$$(".cl-mem", clubs), nav], U + 0.05, { st: 0.04 });
+  f.vo("f2", U + 0.2, U + 1.9);
   const amanda = $('[data-member="amanda"]', clubs);
   const am = where(p, amanda);
   cam(p, U + 0.9, 0.8, 196.5, am.cy + 40, 3.0);
@@ -20,6 +21,7 @@ window.SproutSeg[5] = async (f) => {
   swap(p, "clubs", "profile", TAP + 0.12);
   tl.to(nav, { y: 150, opacity: 0, duration: 0.45, ease: "power3.in" }, TAP + 0.12);
   settle([$(".photo", prof), $(".name", prof), $(".sub", prof), ...$$(".kid", prof), ...$$(".rule, h4", prof), ...$$(".chip", prof), $(".empty", prof), $(".none", prof), $(".msg", prof)], TAP + 0.2, { st: 0.03, y: 18 });
+  f.vo("f2b", TAP + 0.35, TAP + 4.5);
   // her photo and name, the kids, her interests
   cam(p, TAP + 0.25, 0.9, 196.5, 215, 3.0);
   const kids = where(p, $(".kids", prof));
@@ -38,6 +40,6 @@ window.SproutSeg[5] = async (f) => {
   const OUT = OPEN + 2.1;
   hideApp(p, OUT);
 
-  card(["Know", "*the families.*"], OUT + 0.3, OUT + 2.3);
+  card(["Know", "*the families.*"], OUT + 0.3, OUT + 2.3, { vo: "f3" });
   return OUT + 2.6;
 };

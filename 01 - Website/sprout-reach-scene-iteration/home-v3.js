@@ -1,7 +1,7 @@
 /* Website v3, 24 Nov: Tony's "Sprout Website: Copy & Design Brief" (20 Nov).
    - Hero: profile chips on the parents in the photo (Tony, 25 Nov).
-   - Problem → Daily brief (25 Nov): notifications pop up around a mom's head, then one timed transition pulls them into
-     the Daily Brief. Its to-dos open a sheet: summary, the original email, Mark as done.
+   - Mental load: seven spots ring the kitchen photo (four on phones); one at a time swaps its notification.
+   - Daily Brief: each to-do opens its summary, form, original email and completion action.
    - Assist: the three clay tiles pop in when the section comes up.
    - Community: a coded class group chat (393 x 852, scaled into its phone).
    - Close: the parents' faces come in one by one.
@@ -30,59 +30,87 @@
       .map(([icon, label]) => icon ? `<span class="${label === on ? "on" : ""}"><i class="ph${label === on ? "-fill" : ""} ph-${icon}"></i>${label}${label === "Chat" ? "<b>2</b>" : ""}</span>` : '<span class="gap"></span>').join("")}</div>
     <span class="dock-clover"><img src="${A}brief/dock-clover.webp" alt=""><b>1</b></span></div><span class="db2-home"></span>`;
 
-  /* ── 2 + 3 · the mental load → the Daily Brief (Tony, 25 Nov). ──
-     State 1: a mom checking her phone, school notifications popping up around her head.
-     State 2: they all get pulled into the phone and the Daily Brief comes up: one simple UI.
-     The scroll only picks the state; the change is one timed transition, so a scroll that stops anywhere still shows
-     a whole screen (Tony's DM: stopping mid-animation looked broken). Made-up senders, iOS-style icons, no app names. */
-  const ICON = {
-    mail: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.6" y="5.6" width="18.8" height="13" rx="2.4" fill="#fff"/><path d="M3.4 6.9 12 13l8.6-6.1" fill="none" stroke="#1a78f2" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
-    msg: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 3.6c-5.1 0-9.2 3.4-9.2 7.6 0 2.4 1.3 4.5 3.4 5.9-.2 1.3-.9 2.5-2 3.4 2 .1 3.9-.6 5.4-1.8.8.2 1.6.2 2.4.2 5.1 0 9.2-3.4 9.2-7.6S17.1 3.6 12 3.6Z"/></svg>`,
-    team: `<i class="ph-fill ph-soccer-ball"></i>`,
-  };
-  // [icon, sender, body, time, left %, top %, tilt]: around her head (head ≈ 50% / 15% of the photo), never over her face
+  // School notifications shown in the mental-load section.
   const POPS = [
-    ["mail", "School Office", "Picture day forms due Friday", "now", -18, -5, -3],
-    ["msg", "Ms. Rivera’s Class Parents", "34 new messages", "2m ago", 46, -15, 3],
-    ["team", "U8 Soccer", "Practice moved to 5:30 tonight", "6m ago", 60, 6, -2.5],
-    ["msg", "Carpool Moms", "Can someone take Thursday?", "21m ago", -16, 25, 2],
-    ["mail", "You’re invited", "Maya’s 7th birthday!", "14m ago", 58, 29, 2],
-    ["mail", "PTA", "Spirit week schedule (Mon = pajama day)", "38m ago", -12, 47, -1.5],
-    ["msg", "2nd Grade Parents", "Who has the field trip form?", "1h ago", 60, 66, -2],
-    ["mail", "School Office", "Lunch menu for next week", "2h ago", -20, 71, 2.5],
+    ["remind", "School Office", "Picture day forms due Friday", "now"],
+    ["club", "Ms. Rivera’s Class Parents", "34 new messages", "2m ago"],
+    ["sports", "U8 Soccer", "Practice moved to 5:30 tonight", "6m ago"],
+    ["carpool", "Carpool Moms", "Can someone take Thursday?", "21m ago"],
+    ["event", "You’re invited", "Maya’s 7th birthday!", "14m ago"],
+    ["week", "PTA", "Spirit week schedule (Mon = pajama day)", "38m ago"],
+    ["afterschool", "2nd Grade Parents", "Who has the field trip form?", "1h ago"],
+    ["week", "School Office", "Lunch menu for next week", "2h ago"],
+    ["remind", "Ms. Taylor", "Library books due tomorrow", "1h ago"],
+    ["club", "Kindergarten Parents", "Anyone have spare rain boots?", "45m ago"],
+    ["event", "Book Fair", "Volunteers needed Thursday", "3h ago"],
+    ["afterschool", "Art Club", "Sign-ups close Friday", "4h ago"],
+    ["sports", "U8 Soccer", "Snack sign-up for Saturday", "5h ago"],
+    ["remind", "School Nurse", "Flu shot forms due Monday", "6h ago"],
   ];
-  // the to-dos, today's first (Tony: "today's stuff should be at the top, due Friday below"); each opens a sheet
-  /* 25 Nov (Ahmad): the brief is the MOM's (the woman in the photo, "Dana"), a family to-do list: hers, her husband's,
-     and one they share. Faces are cut from the scene photo (assets/brief/scene-*.webp). Today's first. */
-  const MOM = `${A}brief/scene-mom.webp`, DAD = `${A}brief/scene-dad.webp`;
+  const MOM = `${A}brief/scene-mom.webp`, DAD = `${A}brief/scene-dad-front.webp`;
   const TODOS = [
-    { t: "Reply about Thursday’s carpool", chip: "Today", red: true, from: "Carpool Moms", who: [MOM], seen: 1, time: "now",
-      sum: ["Priya asked who can drive the kids home on Thursday", "Pickup is 3:15 PM at the school, three kids", "Marcus already has the morning"],
-      src: "Message in Carpool Moms", orig: ["Priya Shah · 7:20 AM", "Hi all! Can anyone take the kids home Thursday? I’m stuck at work until 5. Pickup is 3:15 at the front loop. Marcus has the morning."] },
-    { t: "Pick up Jake from soccer", chip: "Today · 5:30 PM", red: true, from: "", who: [DAD], seen: 2, time: "8:12",
-      sum: ["Practice moved from 4:30 to 5:30 tonight", "Field 2 at Lakeline Park", "Your husband took this one, he saw it at 8:12"],
-      src: "Email from U8 Soccer", orig: ["U8 Soccer · coach@ssckids.org", "Hi families, practice moves to 5:30 tonight on Field 2 because of the field schedule. Cleats and water, please."], gmail: true },
-    { t: "Send the picture day forms", chip: "Due Fri", from: "School Office", who: [MOM, DAD], seen: 2, time: "7:58", gmail: true,
-      sum: ["Fill in the order form and pick a package", "Send it back in Jake’s folder by Friday", "Photos are on Tuesday, class shirts on"],
-      src: "Email from the School Office", orig: ["School Office · office@lincolnelem.org", "Dear families, picture day is next Tuesday. Please return the attached order form with your package choice by Friday. Students should wear their class shirts."] },
+    { t: "Send the picture day order form", chip: "Due Fri", from: "School Office", who: [MOM, DAD], seen: 2, time: "7:58",
+      sum: ["Choose a photo package on the order form.", "Return the form in Jake’s folder by Friday.", "Picture day is Tuesday. Jake should wear his class shirt."],
+      form: "picture-day-order-form.pdf", link: "Open picture day order form",
+      orig: ["School Office · Picture day orders", "Dear families, picture day is next Tuesday. Please choose a photo package on the attached order form and return it in your child’s folder by Friday. Students should wear their class shirts."] },
+    { t: "Sign the field trip permission slip", chip: "Due Mon", from: "Ms. Taylor", who: [DAD], seen: 2, time: "7:32",
+      sum: ["Sign Jake’s permission slip for the science museum.", "Return the signed slip to Ms. Taylor by Monday.", "Pack a lunch for the trip on October 16."],
+      form: "museum-permission-slip.pdf", link: "Open field trip permission slip",
+      orig: ["Ms. Taylor · Science museum field trip", "Hi families, our class is visiting the science museum on October 16. Please sign the attached permission slip and send it back to me by Monday. Each student will need a packed lunch for the trip."] },
   ];
-  const story = document.querySelector("[data-story]"), stage = document.querySelector("[data-stage]");
-  if (story && stage) {
-    const sec = document.getElementById("problem");
-    const pops = stage.querySelector("[data-pops]");
-    /* 25 Nov (Ahmad): the notes rise out of her head the way the App Store opener's icons rise from the clover (V.21
-       "rise": a kick, a bend, then up and out), on one slow loop, instead of popping in all at once. Each note has its
-       own lane; delays are negative so the loop is already full when the section arrives. x/y/r are the still layout
-       for reduced motion. */
-    // [kick, bend, end, rise] in cqw: from the top of the photo above her head, up and out over the top (Ahmad, 25 Nov: never over her face)
-    const LANES = [[-8, -20, -34, -22], [2, -4, -8, -30], [-14, -28, -46, -14], [6, 8, 6, -26], [-6, -16, -26, -34], [8, 14, 18, -18], [-12, -24, -40, -28], [-2, -12, -20, -12]];
-    pops.innerHTML = POPS.map(([ic, from, body, t, x, y, r], i) => {
-      const [kick, bend, end, rise] = LANES[i % LANES.length];
-      return `<div class="pop" style="--fx:${x}%;--fy:${y}%;--r:${r}deg;--i:${i};--kick:${kick}cqw;--bend:${bend}cqw;--end:${end}cqw;--rise:${rise}cqw;--spin:${(r * 0.8).toFixed(1)}deg">
-      <span class="ic ic-${ic}">${ICON[ic]}</span><span class="tx"><span class="hd"><b>${from}</b><small>${t}</small></span>${body}</span></div>`;
-    }).join("");
+  /* Mental load (Ahmad, 26 Nov: follow homefellow.org's "one more thing"). Notifications pop out of the mother's head
+     with a spring, settle in their spot above her, sway, drift up and fade; seven spots (four on phones) loop out of
+     step, so a new one is always arriving. Each spot shows the next notification every time it comes round. */
+  const pops = document.querySelector("[data-pops]");
+  if (pops) {
+    const box = pops.parentElement, photo = box.querySelector(".mom");
+    const compact = matchMedia("(max-width: 600px)");
+    const HEAD = [0.66, 0.13];   // the top of her head, as a fraction of the photo
+    /* spot centres: x as a fraction of the box, y in px from the photo's top edge (negative = above the photo) */
+    const SPOTS = { wide: [[0.3, -204], [0.76, -196], [0.17, -146], [0.6, -140], [0.36, -88], [0.84, -82], [0.2, -30]],
+      narrow: [[0.38, -206], [0.62, -158], [0.38, -110], [0.62, -62], [0.36, -14]] };
+    const CYCLE = 7000;
+    let next = 0, inView = false;
+    const fill = (th) => {
+      const [icon, sender, body, time] = POPS[next++ % POPS.length];
+      th.innerHTML = `<div class="thc"><span class="ic"><img src="${A}illus/${icon}.webp" alt=""></span><span class="tx"><b>${sender}</b>${body}</span></div>`;
+    };
+    function layout() {
+      const spots = SPOTS[compact.matches ? "narrow" : "wide"];
+      if (pops.children.length !== spots.length) {
+        next = 0;
+        pops.replaceChildren(...spots.map((_, i) => {
+          const th = document.createElement("span");
+          th.className = "th";
+          th.style.animationDelay = `${(-i * CYCLE) / spots.length}ms`;
+          th.style.setProperty("--r", `${[-1.5, 1, -0.5, 1.5, -1, 0.5, -1.2][i]}deg`);
+          th.addEventListener("animationiteration", () => fill(th));
+          fill(th);
+          return th;
+        }));
+      }
+      const W = box.clientWidth, top = photo.offsetTop, hx = W * HEAD[0], hy = top + photo.offsetHeight * HEAD[1];
+      [...pops.children].forEach((th, i) => {
+        const w = th.offsetWidth, [fx, py] = spots[i];
+        const x = Math.min(W - w / 2 + 12, Math.max(w / 2 - 12, W * fx)), y = top + py;
+        Object.assign(th.style, { left: `${x}px`, top: `${y}px` });
+        th.style.setProperty("--sx", `${hx - x}px`);
+        th.style.setProperty("--sy", `${hy - y}px`);
+        th.style.setProperty("--dx", `${[-6, 8, -10, 6, -8, 10, -6][i]}px`);
+      });
+    }
+    const play = () => pops.classList.toggle("off", !inView || document.hidden);
+    new ResizeObserver(layout).observe(box);
+    compact.addEventListener("change", layout);
+    document.addEventListener("visibilitychange", play);
+    new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; play(); }).observe(box);
+    layout(); play();
+  }
+
+  const story = document.querySelector("[data-story]");
+  if (story) {
     const todoRow = (d, i) => `<button type="button" class="db2-row st-todo" data-i="${i}" aria-label="Open the to-do: ${d.t}"><span class="db2-box"><i class="ph-bold ph-check"></i></span>
-      <span class="db2-face${d.who.length > 1 ? " pair" : ""}">${d.who.map((s) => `<i style="background-image:url(${s})"></i>`).join("")}${d.gmail ? `<img class="g" src="${G}" alt="">` : ""}</span>
+      <span class="db2-face${d.who.length > 1 ? " pair" : ""}">${d.who.map((s) => `<i style="background-image:url(${s})"></i>`).join("")}<img class="g" src="${G}" alt=""></span>
       <span class="tx"><b>${d.t}</b><span class="m"><i class="db2-chip${d.red ? " red" : ""}">${d.chip}</i>${d.from ? `<span>From ${d.from}</span>` : ""}</span></span>
       <span class="db2-seen"><i class="ph${d.seen === 2 ? "-bold ph-checks" : " ph-check"}"></i>${d.time}</span></button>`;
     const app = document.createElement("div");
@@ -94,11 +122,10 @@
           <div class="db2-hd"><span class="db2-av" style="background-image:url(${MOM})"></span><div class="mid"><b>Sprout AI</b><small>Tuesday, October 7</small></div><i class="ph ph-bell bell"></i></div>
           <div class="db2-hi"><b>Morning, Dana</b><span class="db2-wx">☀️ <strong>68–84°</strong> Sunny</span></div>
           <div class="db2-card db2-todo">
-            <div class="th"><span class="db2-av" style="background-image:url(${MOM})"></span><b>To-Do List</b><span class="plus"><i class="ph ph-plus"></i></span></div>
+            <div class="th"><span class="db2-face pair" role="img" aria-label="Both parents"><i style="background-image:url(${MOM})"></i><i style="background-image:url(${DAD})"></i></span><b>To-Do List</b><span class="plus"><i class="ph ph-plus"></i></span></div>
             ${TODOS.map(todoRow).join("")}
           </div>
-          <!-- Prod BRIEF-10 (Figma 16180:365329) without the SSC banner and invitations (Ahmad, 25 Nov): the family to-dos,
-               Happening today in the new card, Upcoming events -->
+          <div class="db2-inv"><div class="r"><img src="${A}v2/inv-bday.webp" alt=""><div><b>Ava’s birthday party</b><small>Saturday at 2 PM · RSVP by Friday</small></div></div></div>
           <div class="db2-sh"><span>📅 Happening today</span><small>1 thing</small></div>
           <div class="db2-card"><div class="db2-hap"><div class="htop"><img src="${A}brief/calendar-check.png" alt=""><div><b>5:30 PM</b><i class="db2-chip">Jake · U8 Soccer</i></div></div>
             <h5>Soccer practice</h5><p>Moved from 4:30. Field 2, cleats and water.</p></div></div>
@@ -108,30 +135,43 @@
         ${nav("Daily Brief")}
       </div>
       <div class="td-scrim" data-scrim></div>
-      <div class="td-sheet" data-sheet role="dialog" aria-modal="false" aria-label="To-do details"></div>`;
+      <div class="td-sheet" data-sheet inert role="dialog" aria-modal="false" aria-label="To-do details"></div>`;
     story.appendChild(app);
     fit(story, app);
 
-    /* the to-do sheet: summary, the original email (or message), Mark as done (Tony, 25 Nov) */
+    /* Reuse the same detail sheet for either school email. */
     const sheet = app.querySelector("[data-sheet]"), scrim = app.querySelector("[data-scrim]");
     const rows = [...app.querySelectorAll(".st-todo")];
-    const close = () => { app.classList.remove("sheet-on"); };
+    const brief = app.querySelector(".st-brief");
+    let activeRow;
+    const close = () => {
+      sheet.inert = true;
+      brief.inert = false;
+      app.classList.remove("sheet-on");
+      activeRow.focus({preventScroll: true});
+    };
     const open = (i) => {
       const d = TODOS[i], done = rows[i].classList.contains("done");
       sheet.innerHTML = `<span class="grab"></span>
-        <div class="td-top"><span class="db2-face${d.who.length > 1 ? " pair" : ""}">${d.who.map((s) => `<i style="background-image:url(${s})"></i>`).join("")}${d.gmail ? `<img class="g" src="${G}" alt="">` : ""}</span><i class="db2-chip${d.red ? " red" : ""}">${d.chip}</i>
+        <div class="td-top"><span class="db2-face${d.who.length > 1 ? " pair" : ""}">${d.who.map((s) => `<i style="background-image:url(${s})"></i>`).join("")}<img class="g" src="${G}" alt=""></span><i class="db2-chip${d.red ? " red" : ""}">${d.chip}</i>
           <button type="button" class="td-x" data-x aria-label="Close"><i class="ph ph-x"></i></button></div>
         <h3>${d.t}</h3>
         <p class="td-lb">Summary</p>
         <ul>${d.sum.map((s) => `<li>${s}</li>`).join("")}</ul>
-        <button type="button" class="td-src" data-src aria-expanded="false">${d.gmail ? `<img src="${G}" alt="">` : '<i class="ph-fill ph-chat-circle-dots"></i>'}<span>${d.src}</span><i class="ph ph-caret-down car"></i></button>
+        <a class="td-src" href="${A}brief/${d.form}" target="_blank" rel="noopener"><i class="ph ph-file-pdf"></i><span>${d.link}</span><i class="ph ph-arrow-square-out"></i></a>
+        <button type="button" class="td-src" data-src aria-expanded="false"><img src="${G}" alt=""><span>View original email</span><i class="ph ph-caret-down car"></i></button>
         <div class="td-orig" data-orig hidden><b>${d.orig[0]}</b><p>${d.orig[1]}</p></div>
         <button type="button" class="td-done" data-done>${done ? "Mark as not done" : '<i class="ph-bold ph-check"></i>Mark as done'}</button>`;
       sheet.querySelector("[data-x]").onclick = close;
       const srcBtn = sheet.querySelector("[data-src]"), orig = sheet.querySelector("[data-orig]");
       srcBtn.onclick = () => { orig.hidden = !orig.hidden; srcBtn.setAttribute("aria-expanded", String(!orig.hidden)); };
       sheet.querySelector("[data-done]").onclick = () => { rows[i].classList.toggle("done"); close(); };
+      activeRow = rows[i];
+      brief.inert = true;
+      sheet.inert = false;
+      sheet.scrollTop = 0;
       app.classList.add("sheet-on");
+      sheet.querySelector("[data-x]").focus({preventScroll: true});
     };
     rows.forEach((r, i) => {
       r.addEventListener("click", (e) => {
@@ -140,28 +180,9 @@
       });
     });
     scrim.onclick = close;
+    sheet.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 
-    /* the two states: on calm the whole cloud of notes is pulled into the phone (one transform on .pops) */
-    const box = stage.querySelector(".mom-box");
-    const aim = () => {};
-    let calm = null;
-    const set = (c) => {
-      if (c === calm) return;
-      calm = c;
-      sec.classList.toggle("calm", c);
-      story.inert = !c;
-      if (!c) close();
-    };
-    const check = () => {
-      const r = sec.getBoundingClientRect();
-      if (r.top < innerHeight * 0.75) sec.classList.add("on");   // the pops come in once the section is on screen
-      set(-r.top / Math.max(1, sec.offsetHeight - innerHeight) > 0.42);
-    };
-    let ticking = false;
-    addEventListener("scroll", () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { check(); ticking = false; }); }, { passive: true });
-    addEventListener("resize", () => { aim(); check(); });
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { aim(); check(); });
-    aim(); check();
+
   }
 
   /* ── 5 · the Chat screen (Ahmad, 24 Nov: Figma Prod 12758:106388). Every class and group the family is in as circles
@@ -193,6 +214,132 @@
       ${nav("Chat")}`;
     chat.appendChild(app);
     fit(chat, app);
+  }
+
+  // The directory uses the same families and portraits as its rows.
+  const directory = document.querySelector(".dir-card");
+  if (directory) {
+    const families = {
+      aisha: { children: [["Ava", 6], ["Zain", 4]], interests: ["Cooking", "Yoga", "Hiking"], messages: ["Yes! Ava would love a playdate"] },
+      mike: { children: [["Leo", 7]], interests: ["Cycling", "Camping", "Rowing"], messages: [] },
+    };
+    const dialog = document.createElement("dialog");
+    dialog.className = "getapp parent-dialog";
+    dialog.setAttribute("aria-labelledby", "parent-name");
+    dialog.innerHTML = `
+      <button type="button" class="getapp-x" data-close-profile aria-label="Close"><i class="ph ph-x" aria-hidden="true"></i></button>
+      <button type="button" class="getapp-x parent-back" hidden aria-label="Back to profile"><i class="ph ph-caret-left" aria-hidden="true"></i></button>
+      <img class="parent-photo" alt="">
+      <h2 id="parent-name"></h2>
+      <div class="family-details">
+        <p class="getapp-sub">Ms. Taylor’s Class</p>
+        <ul class="family-kids" aria-label="Children"></ul>
+        <h3>Interests</h3>
+        <ul class="family-interests"></ul>
+        <button type="button" class="td-done" data-message-parent><i class="ph ph-chat-circle" aria-hidden="true"></i>Message</button>
+      </div>
+      <div class="parent-thread" hidden>
+        <div class="thread-messages" role="log" aria-label="Direct messages"></div>
+        <form class="thread-composer"><input type="text" aria-label="Message" placeholder="Write a message" autocomplete="off">
+          <button type="submit" aria-label="Send message" disabled><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i></button></form>
+      </div>`;
+    document.body.append(dialog);
+
+    const details = dialog.querySelector(".family-details");
+    const thread = dialog.querySelector(".parent-thread");
+    const back = dialog.querySelector(".parent-back");
+    const message = dialog.querySelector("[data-message-parent]");
+    const log = thread.querySelector(".thread-messages");
+    const form = thread.querySelector("form");
+    const input = form.querySelector("input");
+    const send = form.querySelector("button");
+    let family;
+    function showProfile() {
+      thread.hidden = back.hidden = true;
+      details.hidden = false;
+    }
+    const kidsHTML = f => f.children.map(([name, age]) =>
+      `<li class="db2-card"><span class="child-photo" data-child="${name}"></span><b>${name}</b><span class="db2-chip">${age} years</span></li>`).join("");
+    const interestsHTML = f => f.interests.map(hobby => `<li>${hobby}</li>`).join("");
+    function fillDialog(row) {
+      family = families[row.dataset.parent];
+      dialog.querySelector(".parent-photo").src = row.querySelector("img").src;
+      dialog.querySelector("h2").textContent = row.querySelector("b").textContent;
+      dialog.querySelector(".family-kids").innerHTML = kidsHTML(family);
+      dialog.querySelector(".family-interests").innerHTML = interestsHTML(family);
+    }
+
+    /* Tony, 26 Nov: the directory list "isn't enough to show our rich profiles". The card now opens on Aisha's
+       profile (photo, kids with photos and ages, interests, Message) with no tap needed; "Member Directory" goes
+       back to the list, and a row opens that parent's profile in the same card. Message opens the chat sheet. */
+    const rows = [...directory.querySelectorAll("[data-parent]")];
+    rows.forEach(row => row.classList.add("dir-list-row"));
+    const profile = document.createElement("div");
+    profile.className = "dir-profile";
+    profile.innerHTML = `
+      <button type="button" class="dir-back"><i class="ph ph-caret-left" aria-hidden="true"></i>Member Directory</button>
+      <img class="dp-photo" alt="">
+      <b class="dp-name"></b>
+      <span class="dp-class">Ms. Taylor’s Class</span>
+      <ul class="family-kids dp-kids" aria-label="Children"></ul>
+      <span class="dp-h">Interests</span>
+      <ul class="family-interests dp-interests"></ul>
+      <button type="button" class="dp-message"><i class="ph ph-chat-circle" aria-hidden="true"></i>Message</button>`;
+    directory.append(profile);
+    let shown = rows[0];
+    function showInline(row) {
+      shown = row;
+      const f = families[row.dataset.parent];
+      profile.querySelector(".dp-photo").src = row.querySelector("img").src;
+      profile.querySelector(".dp-name").textContent = row.querySelector("b").textContent;
+      profile.querySelector(".dp-kids").innerHTML = kidsHTML(f);
+      profile.querySelector(".dp-interests").innerHTML = interestsHTML(f);
+      directory.classList.add("is-profile");
+    }
+    rows.forEach(row => row.addEventListener("click", () => { showInline(row); profile.querySelector(".dir-back").focus(); }));
+    profile.querySelector(".dir-back").onclick = () => { directory.classList.remove("is-profile"); shown.focus(); };
+    profile.querySelector(".dp-message").onclick = () => {
+      fillDialog(shown);
+      dialog.showModal();
+      message.onclick();
+    };
+    showInline(rows[0]);
+    function appendMessage(text) {
+      const bubble = document.createElement("p");
+      bubble.textContent = text;
+      log.append(bubble);
+      log.scrollTop = log.scrollHeight;
+    }
+    message.onclick = () => {
+      details.hidden = true;
+      thread.hidden = back.hidden = false;
+      log.replaceChildren();
+      family.messages.forEach(appendMessage);
+      input.value = family.draft || "";
+      send.disabled = !input.value.trim();
+      input.focus();
+    };
+    input.oninput = () => {
+      family.draft = input.value;
+      send.disabled = !input.value.trim();
+    };
+    form.onsubmit = event => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      family.messages.push(text);
+      appendMessage(text);
+      family.draft = input.value = "";
+      send.disabled = true;
+      input.focus();
+    };
+    back.onclick = () => { showProfile(); message.focus(); };
+    dialog.querySelector("[data-close-profile]").onclick = () => dialog.close();
+    dialog.addEventListener("click", event => {
+      if (event.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+    });
   }
 
   /* ── 4 · the Assist header orb: the same live orb as the Assist flow (thinking-orb.js, "working" state). It pauses
@@ -238,20 +385,27 @@
 
   /* ── 1 · profile chips on the parents in the hero (Tony, 25 Nov DM: "little profiles over the people standing there
      talking"). Each chip is placed in the photo's own pixels and mapped through background-size: cover, so it stays on
-     the same person at every width. The avatar is that parent's face cropped from the same photo.
-     face: [x, y, head width] in the wide photo · wide / tall: [x, y] of the chip's centre-top in each photo
+     the same person at every width. Each avatar is a front-facing portrait based on that parent's hero crop.
+     face: portrait asset basename · wide / tall: [x, y] of the chip's centre-top in each photo
      (tall = the portrait photo phones use; null = not shown there, two chips are enough on a phone). ── */
   const PEOPLE = [
     { n: "Dan Ellis", s: "Owen’s dad · 1st Grade", face: "dan", wide: [0.535, 0.47], tall: [0.26, 0.45] },
     { n: "Jess Moreno", s: "Lily’s mom · 1st Grade", face: "jess", wide: [0.618, 0.635], tall: null },
     { n: "Grace Lin", s: "Theo’s mom · Kindergarten", face: "grace", wide: [0.792, 0.455], tall: [0.66, 0.24], tag: "New" },
-    { n: "Ben Carter", s: "Ava’s dad · 1st Grade", face: "ben", wide: [0.862, 0.72], tall: null },
+    { n: "Ben Carter", s: "Ava’s dad · 1st Grade", face: "ben", wide: [0.897, 0.32], tall: null },
   ];
   const IMG = { wide: [2400, 1356], tall: [1122, 1402] };
   const hero = document.querySelector("[data-hero]"), photo = document.querySelector("[data-photo]"), tags = document.querySelector("[data-tags]");
+  /* explore, 26 Nov: ?hero=kid swaps in the photo with Ben's daughter Ava (Tony: put a kid in the photo), with its own
+     image sizes and chip anchors. The default hero is unchanged. */
+  if (hero && new URLSearchParams(location.search).get("hero") === "kid") {
+    hero.classList.add("kid");
+    Object.assign(IMG, { wide: [1280, 720], tall: [660, 720] });
+    const KID = { dan: [[0.5, 0.42], [0.2, 0.4]], jess: [[0.62, 0.68], null], grace: [[0.72, 0.3], [0.68, 0.36]], ben: [[0.9, 0.3], null] };
+    PEOPLE.forEach((p) => { [p.wide, p.tall] = KID[p.face]; });
+  }
   if (hero && photo && tags) {
-    // the avatar is that parent's face, cut from the same photo (assets/hero-faces/, 25 Nov)
-    tags.innerHTML = PEOPLE.map((p, i) => `<span class="tag" style="--i:${i}"><img class="av" src="${A}hero-faces/${p.face}.webp" alt=""><span class="tx"><b>${p.n}</b><small>${p.s}</small></span>${p.tag ? `<em>${p.tag}</em>` : ""}</span>`).join("");
+    tags.innerHTML = PEOPLE.map((p, i) => `<span class="tag" style="--i:${i}"><img class="av" src="${A}hero-faces/${p.face}-front.webp" alt=""><span class="tx"><b>${p.n}</b><small>${p.s}</small></span>${p.tag ? `<em>${p.tag}</em>` : ""}</span>`).join("");
     const chips = [...tags.children];
     const place = () => {
       const cs = getComputedStyle(photo), tall = cs.backgroundImage.includes("portrait");

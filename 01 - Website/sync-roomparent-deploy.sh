@@ -21,6 +21,8 @@ cp "$SRC_REQUEST" "$OUT/request-access.html"
 cp roomparent-privacy-policy.html "$OUT/privacy.html"
 cp roomparent-terms-of-service.html "$OUT/terms.html"
 cp og-room-parent.png "$OUT/"
+# the link preview card (12 Oct); og:image in the landing points at /roomparent-link.jpg
+cp roomparent-link-card/roomparent-link.jpg "$OUT/"
 # Sprout's own legal pages must never ship here — Room Parent has its own.
 rm -f "$OUT/privacy-policy.html" "$OUT/terms-and-conditions.html"
 rm -rf "$OUT/roomparent-assets"

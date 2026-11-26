@@ -43,7 +43,7 @@ dictate. Mulai dari **reminder**, lalu events.
   **Ini draft.** Tony bilang dia akan kirim copy final. Kirim tabelnya ke Tony, biar copy
   finalnya ditulis per state, bukan satu kalimat untuk semua kondisi.
 
-- [ ] **R4 Konfirmasi ikon Daily Brief ke Tony.** Di call kamu sudah bilang *"this one different,
+- [x] **R4 Konfirmasi ikon Daily Brief ke Tony.** Di call kamu sudah bilang *"this one different,
   it's not all updated."* Spesifikasinya sudah ada di tabel prototipe (sumbernya Figma
   `11351:103830` + `daily-brief-homepage.html`):
   | Section | Ikon |
@@ -65,7 +65,7 @@ dictate. Mulai dari **reminder**, lalu events.
   ucapkan → step 5. Versi dropdown yang lama: `daily-brief-spouse-todo.html`.
   Tony bilang *"let me think about this"*, jadi **kirim dua-duanya berdampingan.**
 
-- [ ] **S2 Kirim link iterasi ke Tony.** Link sudah live (24 Sep):
+- [x] **S2 Kirim link iterasi ke Tony.** Link sudah live (24 Sep):
   reminder loop `https://sprout-reminder-loop.vercel.app`, website
   `https://sprout-reach-scene-iteration.vercel.app`. Tinggal dikirim.
   Deploy reminder loop = salinan `daily-brief-reminder-loop.html` + noindex, di-deploy manual
@@ -101,7 +101,7 @@ dictate. Mulai dari **reminder**, lalu events.
 
 ## ON HOLD · Web group chat (24 Sep)
 
-- [ ] **C1** Desain `roomparent.com/chat/<classId>` sudah jadi (`chat.html`, board di
+- [x] **C1** Desain `roomparent.com/chat/<classId>` sudah jadi (`chat.html`, board di
   `https://room-parent-portal.vercel.app/review/chat-flow.html`, spec/24, release v2026-09-24.3).
   **Hold atas keputusan Ahmad:** Tony belum pernah secara eksplisit meminta desain ini. Dia
   menabrak halaman yang belum ada di call 17 Sep, dan arah "join gate" (baca di web, balas di app)

@@ -18,6 +18,14 @@ def script(match):
     if name == 'sitter-v3.js':
         # Use the upstream saved-sitter fixture without running its standalone route controller.
         source = source.replace("location.pathname.split('/').filter(Boolean)[0] || ''", "'sitter-v3'", 1)
+        # The homepage's Daily Brief is Tuesday, October 7, so the carpool runs on the same calendar:
+        # DAYS[0] moves from Thu Jul 30 2026 to Thu Oct 9 2025 (same weekday), so "Saturday" is Oct 11.
+        source = (source.replace('new Date(2026, 6, 30', 'new Date(2025, 9, 9')
+                        .replace('new Date(2026, 6, 27)', 'new Date(2025, 9, 6)')
+                        .replace("['Oct 31', new Date(2026, 9, 31)], ['Dec 18', new Date(2026, 11, 18)]",
+                                 "['Nov 21', new Date(2025, 10, 21)], ['Dec 19', new Date(2025, 11, 19)]"))
+        source = source.replace("const DAYS = [['Thu', 30, 'Jul'], ['Fri', 31, 'Jul', 1], ['Sat', 1, 'Aug', 1], ['Sun', 2, 'Aug'], ['Mon', 3, 'Aug'], ['Tue', 4, 'Aug'], ['Wed', 5, 'Aug']]", "const DAYS = [['Thu', 9, 'Oct'], ['Fri', 10, 'Oct', 1], ['Sat', 11, 'Oct', 1], ['Sun', 12, 'Oct'], ['Mon', 13, 'Oct'], ['Tue', 14, 'Oct'], ['Wed', 15, 'Oct']]")
+        source = source.replace("${m === 'Jul' ? 'July' : 'August'}", "${{ Jul:'July', Aug:'August', Oct:'October' }[m]}")
     if name == 'assets/thinking-orb.js':
         return '<script src="../../thinking-orb.js"></script>'
     return '<script>\n' + source + '\n</script>'

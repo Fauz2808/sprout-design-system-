@@ -1,11 +1,50 @@
 """Shared helpers for the Sprout talking-head kit: load a word-level transcript, split it into script lines
 for the planning page, and split lines into caption phrases. Standard library only."""
 import json
+import os
 import re
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
 SCENE_TYPES = ["captions", "captions-ui", "half", "full"]
+
+# Presets hold the edit's taste as numbers and recipes (presets/<name>/preset.json + recipes/). A project runs on
+# a snapshot, <project>/preset.json, written by preset.py use, so a later bake never changes a finished project.
+# SPROUT_PRESETS points the tools at another presets folder (tests).
+PRESETS = Path(os.environ.get("SPROUT_PRESETS") or KIT / "presets")
+DEFAULT_PRESET = "talking-head-ugc"
+PRESET_SCHEMA = "sprout-talking-head/preset@1"
+
+
+def kit_preset(name):
+    path = PRESETS / name / "preset.json"
+    if not path.exists():
+        names = sorted(p.parent.name for p in PRESETS.glob("*/preset.json"))
+        raise SystemExit(f"no preset '{name}' in {PRESETS} (have: {', '.join(names)})")
+    preset = json.loads(path.read_text())
+    if preset.get("schema") != PRESET_SCHEMA:
+        raise SystemExit(f"{path}: not a {PRESET_SCHEMA} file")
+    return preset
+
+
+def load_preset(project=None):
+    """The project's snapshot when it has one, else the kit default (which equals the pre-preset constants)."""
+    snap = Path(project) / "preset.json" if project else None
+    if snap and snap.exists():
+        preset = json.loads(snap.read_text())
+        if preset.get("schema") != PRESET_SCHEMA:
+            raise SystemExit(f"{snap}: not a {PRESET_SCHEMA} file")
+        return preset
+    return kit_preset(DEFAULT_PRESET)
+
+
+def find_project(path):
+    """The project folder above a media file (assets/clip.mp4, out/render.mp4): the first parent with plan.json,
+    words.json or preset.json."""
+    for p in Path(path).resolve().parents:
+        if any((p / f).exists() for f in ("preset.json", "plan.json", "words.json")):
+            return p
+    return None
 
 SENTENCE_END = re.compile(r"[.?!]['\")\]]*$")
 SOFT_BREAK = re.compile(r"[,;:]['\")\]]*$")

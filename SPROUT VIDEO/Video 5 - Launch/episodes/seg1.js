@@ -4,7 +4,7 @@ window.SproutSeg[1] = async (f) => {
   const { $$, tl, SP, el, L, card, reveal, cue, svgIcon, endCard, W, H } = f;
   const LOGO = "assets/logos/";
 
-  card(["Every parent knows", "*this feeling.*"], 0.25, 2.2);
+  card(["Every parent knows", "*this feeling.*"], 0.25, 2.2, { vo: "i1" });
 
   const APPS = {
     imessage: { label: "iMessage", img: "imessage.svg", fit: "" },
@@ -49,7 +49,9 @@ window.SproutSeg[1] = async (f) => {
     cue(t0, "ping", { depth: d, i });
   });
 
-  card(["A hundred little things.", "In a dozen *different places.*"], 5.55, 8.85, { size: 84 });
+  // the pile is the picture; the voice names what is in it
+  f.vo("i2", PILE0 + 0.2, PILE_OUT);
+  card(["A hundred little things.", "In a dozen *different places.*"], 5.55, 8.85, { size: 84, vo: "i3" });
 
   // the apps behind them
   const T0 = 9.1;
@@ -73,5 +75,6 @@ window.SproutSeg[1] = async (f) => {
   });
   cue(FOLD, "suck");
   // the brand, once, then on into the app
+  f.vo("i4", FOLD + 0.55, FOLD + 3.5);
   return f.brand(FOLD + 0.65, { out: FOLD + 3.5 });
 };

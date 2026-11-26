@@ -19,7 +19,7 @@ Mohit: **jangan push build iOS minggu ini.** Masih banyak yang statis, dan dia f
 
 ## P0 · Nyala di roomparent.com — belum selesai padahal dikira selesai
 
-- [ ] **L1** Lunch menu **belum hilang semua**. Mohit bilang "lunch menus, I removed it",
+- [x] **L1** Lunch menu **belum hilang semua**. Mohit bilang "lunch menus, I removed it",
   Tony jawab "I took a look, it looks good". Gue render DOM live-nya: hero sudah bersih,
   tapi **dua FAQ masih nyebut lunch menu**:
   1. *"Master-level info like the school-wide lunch menu is intentionally shared across classes"*
@@ -32,15 +32,15 @@ Mohit: **jangan push build iOS minggu ini.** Masih banyak yang statis, dan dia f
 Diskusi terpanjang di call ini, dan Tony menutupnya dengan:
 *"It's more of a UI problem than anything, on how we would show that."* Artinya bola di kita.
 
-- [ ] **T1** **Reminder harus hidup sampai due date, bukan cuma muncul di tanggalnya.**
+- [x] **T1** **Reminder harus hidup sampai due date, bukan cuma muncul di tanggalnya.**
   Sekarang catatan tanggal 1 dengan due date 7 cuma nongol tanggal 1. Mohit: *"This is not done"*,
   dan dia akan kerjakan dari backend. Yang perlu didesain: tampilannya selama rentang itu.
-- [ ] **T2** **Reminder dari portal tanpa tanggal kalender.** Tony cuma isi due date, nggak perlu
+- [x] **T2** **Reminder dari portal tanpa tanggal kalender.** Tony cuma isi due date, nggak perlu
   milih hari di kalender. Tampil sampai due date, lalu hilang hari berikutnya.
-- [ ] **T3** **Yang sudah dicentang tetap kelihatan dulu.** Alasan Tony spesifik dan langsung
+- [x] **T3** **Yang sudah dicentang tetap kelihatan dulu.** Alasan Tony spesifik dan langsung
   nyambung ke blok pasangan yang kita desain kemarin: *"if I'm someone's spouse and I wanna see
   that my wife already finished it, I want it to still be there."*
-- [ ] **T4** **Tapi akhirnya harus pergi.** Tony: sekitar 24 jam setelah dicentang.
+- [x] **T4** **Tapi akhirnya harus pergi.** Tony: sekitar 24 jam setelah dicentang.
   Mohit usul jangan dihapus tapi dipindah ke section **History**, alasannya: *"if I come after
   one week and my details are gone, it's a little bit confusing."* Tony setuju.
   → Perlu desain: di mana History tinggal, gimana bedanya di app vs portal, dan apakah
@@ -53,14 +53,14 @@ chip Due Fri → Due tomorrow → Due today, dicentang tetap tampil ~24 jam deng
 mencentang, lalu pindah ke History lewat **Done (n)**. Reminder portal yang tidak dicentang
 hilang sehari setelah due date, masuk History bagian "Not ticked". Masih perlu Tony: 24 jam vs
 akhir hari berikutnya, reminder pribadi yang lewat due date, masa simpan History, sisi portal.
-Centang T1–T4 setelah Tony review.
+Link review untuk Tony: https://sprout-reminder-lifecycle.vercel.app. Centang T1–T4 setelah Tony review.
 
 Ketiganya satu paket. Jangan didesain terpisah, karena satu item bergerak melewati
 keempat state itu: hidup → lewat due date → dicentang → masuk history.
 
 ## P0 · Halaman event publik
 
-- [ ] **E1** Mohit: link event dari CMS harusnya buka roomparent.com dengan event itu,
+- [x] **E1** Mohit: link event dari CMS harusnya buka roomparent.com dengan event itu,
   dan *"that page is also pending in terms of design."*
   **Tapi desainnya sudah ada** — `event-preview.html` di repo portal, URL shape-nya sudah
   diputuskan (`roomparent.com/e/<classId>/<eventId>`) dan tertulis di `spec/15-public-pages.md`.
@@ -77,26 +77,26 @@ Tony nyetir waktu meeting, jadi dia komentar dari ingatan/Loom, bukan dari layar
 > isn't the whole thing at all. It's actually more important to show people how to use it, for
 > a specific use case, versus have a big blob."*
 
-- [ ] **AI1** **Perlu diklarifikasi dulu sebelum dikerjakan.** "AI generated UI" bisa berarti
+- [x] **AI1** **Perlu diklarifikasi dulu sebelum dikerjakan.** "AI generated UI" bisa berarti
   dua hal yang jauh berbeda: (a) UI untuk fitur AI Assist, atau (b) UI yang digenerate AI,
   alias hasil eksplorasinya. Arah kerjanya beda total. Tanya Tony.
 - [x] **AI2** _(24 Sep: done. Example sentence on top, small listening orb, one check)_ Yang jelas dan bisa dikerjakan sekarang: **orb bukan isi layar.** Yang mengajari
   cara pakai lebih penting. Ini menguatkan keputusan 17 Sep — contoh kalimat naik ke atas,
   orb mengecil. Kalau desain yang dia lihat masih menempatkan orb sebagai hero, itu yang ditolak.
-- [ ] **AI3** Yang dia suka dan jangan diubah: warna hijau + animasi blob hasil adaptasi.
+- [x] **AI3** Yang dia suka dan jangan diubah: warna hijau + animasi blob hasil adaptasi.
   *"I really like how Claude was able to take that example of the blob and turn it into our green."*
 
 ## P1 · Sisa daftar Ahmad yang Tony baca di call
 
 - [x] **W1** _(24 Sep: done. Website W1-W3 from the 23 Sep meeting, live)_ Website design — masih tanpa scope detail, Tony bilang akan lihat
-- [ ] **EV1** **Link website di halaman Events** — permintaan lama Tony, sekarang hilang.
+- [x] **EV1** **Link website di halaman Events** — permintaan lama Tony, sekarang hilang.
   Tony: *"because we don't have that anymore."* Implementasi ulang.
 - [x] **SP** Spouse to-dos — sudah dibangun 17 Sep, Tony konfirmasi ini buat Daily Brief,
   belum dia review
 
 ## Proses
 
-- [ ] **P1** Tony minta **Loom**. Dia nggak sempat buka apa pun dan bilang akan banyak feedback.
+- [x] **P1** Tony minta **Loom**. Dia nggak sempat buka apa pun dan bilang akan banyak feedback.
   Kalau update dikirim sebagai file, dia nggak akan lihat. Kirim Loom.
 
 ---

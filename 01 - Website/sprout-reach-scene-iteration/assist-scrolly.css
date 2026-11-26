@@ -1,7 +1,6 @@
-/* Website v3 option B (home-v3-carpool.html, 25 Nov): Playdate, Babysitter, Carpool told by scrolling, "tiles as
-   chapters". Loaded after home-v3.css; only this page uses it. Carpool only for now (Ahmad, 25 Nov): three steps, each about 75% of a screen of scroll. */
-.sly { position: relative; height: calc(100svh + 3 * 75svh); background: var(--sand); overflow-x: clip; }
-.sly-pin { position: sticky; top: 64px; height: calc(100svh - 64px); max-width: 1160px; margin: 0 auto; padding: clamp(18px, 3.5vh, 40px) clamp(16px, 4vw, 40px);
+/* Option B: the carpool demonstration plays in normal page flow. */
+.sly { background: var(--sand); scroll-margin-top: 64px; }
+.sly-pin { max-width: 1160px; margin: 0 auto; padding: clamp(28px, 5vw, 64px) clamp(16px, 4vw, 40px);
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(32px, 6vw, 96px); align-items: center; }
 .sly-copy h2 { font-size: clamp(32px, 3.8vw, 52px); line-height: 1.08; }
 .sly-lede { margin: 14px 0 0; max-width: 440px; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; }
@@ -28,24 +27,61 @@
 .sly .film { position: relative; isolation: isolate; aspect-ratio: 393 / 852; width: min(350px, 30vw, calc((100svh - 150px) * 393 / 852)); border-radius: 10% / 4.6%;
   background: #f4f1ea; overflow: hidden; box-shadow: 0 0 0 2.5px #2b3a2f, 0 40px 80px -30px rgb(20 35 25 / .5); }
 .sly .film iframe { position: absolute; inset: 0; width: 393px; height: 852px; border: 0; transform: scale(var(--app-scale, .75)); transform-origin: top left; pointer-events: none; background: #f4f1ea; }
-/* the next button glows as the scroll reaches it, and squeezes when it is tapped */
+/* The next button glows briefly before the demo taps it. */
 .sly-tap { position: absolute; z-index: 3; transform: translate(-50%, -50%); border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 2px rgb(24 99 56 / .7), 0 0 0 7px rgb(24 99 56 / .14); opacity: 0; transition: opacity .25s; }
 .sly-tap.show { opacity: 1; }
 .sly-tap.go { animation: sly-tap .5s ease-out; }
 @keyframes sly-tap { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 40% { transform: translate(-50%, -50%) scale(.92); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); } }
 @media (max-width: 900px) {
-  .sly { height: calc(100svh + 3 * 65svh); }
-  .sly-pin { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding-top: 10px; align-items: start; }
+  .sly-pin { grid-template-columns: 1fr; gap: 16px; }
   .sly-copy { text-align: center; }
-  .sly-copy h2, .sly-lede, .sly-copy .plate-next { display: none; }
-  .sly-tiles { margin: 0 auto; max-width: 300px; gap: 8px; }
-  .sly-tile { aspect-ratio: auto; height: 64px; flex-direction: row; justify-content: center; gap: 4px; padding: 0 6px; }
+  .sly-copy h2 { max-width: 20ch; margin: 0 auto 20px; font-size: clamp(26px, 6vw, 34px); text-wrap: balance; }
+  .sly-lede, .sly-copy .plate-next { display: none; }
+  .sly-tiles { margin: 0 auto; max-width: 330px; gap: 8px; }
+  .sly-tile { aspect-ratio: auto; height: 54px; flex-direction: row; justify-content: center; gap: 4px; padding: 0 6px; }
   .sly-tile img { width: 30px; margin: 0; }
   .sly-tile b { font-size: 12px; }
-  .sly-cap { margin: 10px auto 0; min-height: 2.5em; font-size: 19px; }
+  .sly-cap { margin: 10px auto 0; min-height: 1.25em; font-size: 19px; }
   .sly-dots { justify-content: center; margin-top: 6px; }
-  .sly-stage { min-height: 0; align-self: stretch; height: 100%; place-items: start center; }
-  .sly .film { width: auto; height: 100%; max-width: 82vw; }
+  .sly .film { width: min(76vw, 310px, max(220px, calc((100svh - 282px) * 393 / 852))); }
 }
-@media (prefers-reduced-motion: reduce) { .sly { height: auto; } .sly-pin { position: relative; top: 0; height: auto; min-height: 640px; } .sly-cap.in { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sly-cap.in, .sly-tap.go { animation: none; }
+  .sly-tile .fill { transition: none; }
+}
 .sly-tile:not(.on) { cursor: default; }
+
+/* Carpool lock-screen card from the original Assist demo, fluid for phone widths. */
+.ride-lock {
+  padding: clamp(26px, 6vw, 60px) clamp(12px, 3vw, 28px);
+  border-radius: clamp(24px, 2.6vw, 36px);
+  background: var(--sand) url(./assets/moments-invitation-meadow-v1.webp) center / cover;
+  text-align: center;
+}
+.ride-date { color: #1e3e2b; font: 500 17px/1.4 var(--sans); }
+.ride-time { color: #1e3e2b; font: 600 clamp(58px, 7vw, 84px)/1 var(--sans); letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+.la-card {
+  --progress: 12%;
+  position: relative; max-width: 371px; margin: 24px auto 0; padding: 12px;
+  border-radius: 24px; background: #f4f1ea; text-align: left;
+  box-shadow: 0 0 0 1px rgba(24,99,56,.14), 0 22px 44px -20px rgba(16,52,32,.45);
+}
+.la-card .hd { display: flex; align-items: center; gap: 8px; min-height: 37px; }
+.la-card .logo { width: 28px; height: 28px; border-radius: 7px; background: linear-gradient(#f2edea,#e7d8d2); display: grid; place-items: center; }
+.la-card .logo img { width: 18px; height: 20px; object-fit: contain; }
+.la-card .brand { font: 500 24px/1.5 var(--serif); color: #1e3e2b; }
+.la-card .brand small { font: 500 12px/1.55 var(--sans); }
+.la-card .art { position: absolute; right: 12px; top: 8px; width: 28%; max-width: 108px; }
+.la-card .art > img:first-child { display: block; margin-left: auto; width: 82%; }
+.la-card .art .driver { position: absolute; bottom: 8%; left: 3%; width: 36%; aspect-ratio: 1; border: 2px solid #f4f1ea; border-radius: 50%; object-fit: cover; }
+.la-card .tx { margin: 14px 0 12px; width: 68%; }
+.la-card .tx p { margin: 0; }
+.la-card .l1 { color: #1e3e2b; font: 500 16px/1.55 var(--sans); }
+.la-card .l2 { color: #7d715e; font: 400 14px/1.55 var(--sans); }
+.la-card .trk { position: relative; display: flex; justify-content: space-between; align-items: center; height: 24px; }
+.la-card .stop { position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; background: #e2e9e3; }
+.la-card .stop img { width: 100%; height: 100%; object-fit: contain; }
+.la-card .m { position: absolute; left: 50%; transform: translateX(-50%); }
+.la-card .line { position: absolute; left: 12px; right: 12px; height: 3px; background: repeating-linear-gradient(90deg,#77b691 0 6.5px,transparent 6.5px 12.5px); }
+.la-card .line i { display: block; width: var(--progress); height: 100%; border-radius: 999px; background: #1e3e2b; }
+.la-card .bus { position: absolute; z-index: 2; width: 30px; top: 50%; left: var(--progress); transform: translate(-50%,-50%); }

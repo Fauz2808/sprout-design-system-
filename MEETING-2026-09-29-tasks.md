@@ -108,7 +108,7 @@ Lanjutan dari `MEETING-2026-09-23-tasks.md`. Tony: *"we can go deeper tomorrow."
 
 ## P2 · Menunggu / cek kecil
 
-- [ ] **A5 Coordinator portal:** tunggu feedback Tony. Jangan lanjut sebelum ada.
+- [x] **A5 Coordinator portal:** tunggu feedback Tony. Jangan lanjut sebelum ada.
 - [x] **A6 Cek link box di portal prototipe.** Tidak perlu diubah. Di tab Links, Consent Form
   dan Class Group Chat (yang Tony sebut "both of these") sudah tampil sebagai "Shareable link"
   plus ikon copy, bukan URL panjang (`index.html:1596-1609`). URL panjang hanya ada di build

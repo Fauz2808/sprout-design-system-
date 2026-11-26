@@ -118,7 +118,7 @@ Lanjutan dari `MEETING-2026-10-08-tasks.md`.
     kartu To-Do: putih, radius/xl, header 12 px, divider elevation/surface/overlay), `DB / Initials Avatar` 13644:1709.
     Judul section "👋 Invite parents" = Subhead/2 (judul section brief lain masih Inter Bold mentah, tidak ada style
     lokal yang cocok). Audit 136 node: 0 masalah.
-- [ ] **A5 (nanti) Logo sekolah Austin ISD** kalau batch upload ~70 SD jatuh ke desain: satu gaya logo yang bisa
+- [x] **A5 (nanti) Logo sekolah Austin ISD** kalau batch upload ~70 SD jatuh ke desain: satu gaya logo yang bisa
   di-generate konsisten.
 
 ## S · Punya Tony / Mohit / Syed (track)
@@ -127,11 +127,11 @@ Lanjutan dari `MEETING-2026-10-08-tasks.md`.
 - Reminder suara selesai (besok), lalu rilis iOS.
 - Link Android di halaman join kelas.
 - ~~Join di website: pop-up QR desktop~~: dikerjakan kita (A2). Mohit tidak perlu mengerjakan.
-- Hari libur dari Kiker master list ke Daily Brief (9 dan 12 Okt belum muncul).
+- Hari libur dari Kiker master list ke Daily Brief (9 dan 12 Okt belum muncul). 10 Okt: 12 Okt sudah muncul di build Tony.
 - Sesudah rilis: email scraping ke Daily Brief.
 
 **Syed**
-- Link footer website. Kontak footer ke email Tony.
+- ~~Link footer website. Kontak footer ke email Tony.~~ Tony konfirmasi jalan (meeting 10 Okt).
 
 **Tony**
 - Kirim undangan ke kelas pertama, lalu kelas kedua; kabari user lama dan room parent.

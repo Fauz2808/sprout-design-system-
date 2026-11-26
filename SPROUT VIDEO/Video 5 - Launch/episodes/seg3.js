@@ -2,7 +2,7 @@
 window.SproutSeg[3] = async (f) => {
   const { $, $$, tl, SP, card, app, matt, cam, showApp, hideApp, tap, swap, settle, cls, text, attr, where, cue, hooks, endCard, loaded, reveal, conceal, el, words, A } = f;
 
-  card(["Too busy to type?", "*Just say it.*"], 0.25, 3.9);
+  card(["Too busy to type?", "*Just say it.*"], 0.25, 3.9, { vo: "a1" });
 
   const p = app("pA", ["home", "listen", "review", "set"], "home", "assist");
   await loaded(p);
@@ -11,6 +11,7 @@ window.SproutSeg[3] = async (f) => {
   const rows = where(p, $(".sa-rows", home));
   showApp(p, U1, 196.5, rows.y + 70, 2.8);
   settle([$(".sa-tile.logo", home), $("h3", home), $(".pick", home), ...$$(".sa-row", home), nav], U1 + 0.05, { st: 0.045 });
+  f.vo("a2", U1 + 0.1, U1 + 2.9);
   const rem = $('[data-pick="reminder"]', home);
   const TAPR = U1 + 1.1;
   tap(TAPR, rem);
@@ -29,11 +30,13 @@ window.SproutSeg[3] = async (f) => {
   const qc = el("div", "tcard", `<p class="quote">${words("“Remind my husband to pick up Presley from school at 2 PM today.”")}</p>`);
   qc.style.cssText += "top:50%;transform:translateY(-50%)";
   const qw = $$(".w", qc);
+  // Lydia's own voice says it; each word appears as she reaches it
+  const QD = f.voDur("quote"), STEP = QD / qw.length;
+  f.vo("quote", Q0);
   qw.forEach((w, i) => {
-    tl.fromTo(w, { y: 30, opacity: 0, filter: "blur(10px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out" }, Q0 + i * 0.2);
-    cue(Q0 + i * 0.2, "word", { i });
+    tl.fromTo(w, { y: 30, opacity: 0, filter: "blur(10px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out" }, Q0 + i * STEP);
   });
-  const Q1 = Q0 + qw.length * 0.2 + 0.9;
+  const Q1 = Q0 + QD + 0.7;
   conceal(qw, Q1, { st: 0.01 });
 
   // heard: the check wakes up, she taps it, the reminder fills itself in
@@ -49,6 +52,7 @@ window.SproutSeg[3] = async (f) => {
   const fld = where(p, $(".sa-field", review));
   cam(p, CHECK + 0.2, 0.9, 196.5, fld.y + 110, 2.8);
   settle([$(".sa-head", review), $(".sa-field", review), ...$$(".sa-when .f", review), $(".sa-when .opt", review), $(".sa-who .l", review), ...$$(".sa-who button", review), $(".sa-cta", review)], CHECK + 0.25, { st: 0.035 });
+  f.vo("a3", CHECK + 0.3, CHECK + 3.25);
   const fields = { what: $('[data-f="what"]', review), day: $('[data-f="day"]', review), time: $('[data-f="time"]', review) };
   tl.set(Object.values(fields), { opacity: 0 }, 0);
   ["what", "day", "time"].forEach((k, i) => {
@@ -86,6 +90,7 @@ window.SproutSeg[3] = async (f) => {
   const NOTE = U3 + 0.45;
   tl.fromTo(note, { yPercent: -170 }, { yPercent: 0, duration: 1.1, ease: SP.lively }, NOTE);
   cue(NOTE, "ding");
+  f.vo("a4", NOTE + 0.1, NOTE + 3.6);
   tl.to(note, { yPercent: -170, duration: 0.5, ease: "power3.in" }, NOTE + 1.35);
   const mtNew = $(".mt-new", m), mtAtt = $(".mt-att", m), newTodo = $(".mt-new .db-todo", m);
   const newH = $(".mt-new > div", m).offsetHeight;
@@ -102,6 +107,6 @@ window.SproutSeg[3] = async (f) => {
   const OUT3 = LAND + 2.0;
   hideApp(m, OUT3);
 
-  card(["Say it once.", "It lands in", "*their Daily Brief.*"], OUT3 + 0.3, OUT3 + 2.7);
+  card(["Say it once.", "It lands in", "*their Daily Brief.*"], OUT3 + 0.3, OUT3 + 2.7, { vo: "a5" });
   return OUT3 + 3.0;
 };

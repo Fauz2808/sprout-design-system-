@@ -299,23 +299,24 @@
            placeholder copy ("Yoow What is up", "Meeting Point Event … golfing"). Lydia is
            the viewer, so her message is the right-hand one. The conversation is taller
            than the panel, so seg4 scrolls .scroll up while it plays. -->
+      <!-- 29 Sep, later: parents and the room parent only. Tony: "the teacher doesn't chat with
+           parents in Sprout". The teacher is the class avatar and the Updates emails. -->
       <div class="scroll">
-      <div class="msgs">
-        <div class="bb"><div class="pp"><img src="${A}cast-teacher-taylor.webp" alt=""></div><div class="col"><div class="nm">Mrs. Taylor<span class="role">Teacher</span></div>
-          <div class="bw"><img class="tail" src="${F}gc-tail-left.svg" alt=""><div class="c two"><p style="margin-bottom:2px">Good morning! Picture day is this Friday. Order forms went home in the blue folders.</p><time>8:02 AM</time></div></div></div></div>
-      </div>
-      <div class="mine" style="margin-top:16px"><div class="bw"><img class="tail" src="${F}gc-tail-right.svg" alt=""><div class="c"><p>I added the Fall Festival to our class calendar. We need four volunteers for the bake sale table.</p><time>8:10 AM</time></div></div></div>
+      <div class="mine" style="margin-top:0px"><div class="bw"><img class="tail" src="${F}gc-tail-right.svg" alt=""><div class="c"><p style="margin-bottom:2px">Picture day is this Friday! Mrs. Taylor’s email has the order form, it’s in Updates.</p><time>8:02 AM</time></div></div></div>
       <div class="msgs" style="margin-top:16px">
-        <div class="bb"><div class="pp"><img src="${A}cast-priya.webp" alt=""></div><div class="col"><div class="nm">Priya Shah<span class="role">Cooper’s Mom</span></div>
-          <div class="bw"><img class="tail" src="${F}gc-tail-left.svg" alt=""><div class="c one"><p>Count me in! I’ll bring banana muffins.</p><time>8:14 AM</time></div></div></div></div>
-        <div class="bb"><div class="pp"><img src="${A}cast-marcus.webp" alt=""></div><div class="col"><div class="nm">Marcus Reed<span class="role">Ava’s Dad</span></div>
-          <div class="bw"><img class="tail" src="${F}gc-tail-left.svg" alt=""><div class="c one"><p>I can help set up at 9.</p><time>8:21 AM</time></div></div></div></div>
         <div class="bb"><div class="pp"><img src="${A}cast-jen.webp" alt=""></div><div class="col"><div class="nm">Jen Walsh<span class="role">Leo’s Mom</span></div>
-          <div class="bw"><img class="tail" src="${F}gc-tail-left.svg" alt=""><div class="c two"><p>Does anyone have a spare blue folder? Ours came home soaked.</p><time>8:40 AM</time></div></div></div></div>
-        <div class="bb"><div class="pp"><img src="${A}cast-teacher-taylor.webp" alt=""></div><div class="col" style="flex:1"><div class="nm">Mrs. Taylor<span class="role">Teacher</span></div>
+          <div class="bw"><img class="tail" src="${F}gc-tail-left.svg" alt=""><div class="c two"><p>Does anyone have a spare blue folder? Ours came home soaked.</p><time>8:14 AM</time></div></div></div></div>
+        <div class="bb"><div class="pp"><img src="${A}cast-marcus.webp" alt=""></div><div class="col" style="flex:1"><div class="nm">Marcus Reed<span class="role">Ava’s Dad</span></div>
           <div class="bw"><div class="c"><div class="reply"><div class="who2"><img src="${A}cast-jen.webp" alt="">Replying to Jen Walsh</div>
             <div class="q">Does anyone have a spare blue folder? Ours came home soaked.</div></div>
-            <div class="ans"><span>I have extras in the classroom. I’ll send one home with Leo today.</span><time>8:52 AM</time></div></div><img class="tail" src="${F}gc-tail-left.svg" alt=""></div></div></div>
+            <div class="ans"><span>We have two. I’ll drop one in Leo’s cubby at pickup.</span><time>8:21 AM</time></div></div><img class="tail" src="${F}gc-tail-left.svg" alt=""></div></div></div>
+      </div>
+      <div class="mine" style="margin-top:16px"><div class="bw"><img class="tail" src="${F}gc-tail-right.svg" alt=""><div class="c"><p>I added the Fall Festival to our class calendar. We need four volunteers for the bake sale table.</p><time>8:40 AM</time></div></div></div>
+      <div class="msgs" style="margin-top:16px">
+        <div class="bb"><div class="pp"><img src="${A}cast-priya.webp" alt=""></div><div class="col"><div class="nm">Priya Shah<span class="role">Cooper’s Mom</span></div>
+          <div class="bw"><img class="tail" src="${F}gc-tail-left.svg" alt=""><div class="c one"><p>Count me in! I’ll bring banana muffins.</p><time>8:47 AM</time></div></div></div></div>
+        <div class="bb"><div class="pp"><img src="${A}cast-aisha.webp" alt=""></div><div class="col"><div class="nm">Aisha Rahman<span class="role">Noah’s Mom</span></div>
+          <div class="bw"><img class="tail" src="${F}gc-tail-left.svg" alt=""><div class="c two"><p>Park after school Thursday? The kids keep asking.</p><time>9:05 AM</time></div></div></div></div>
       </div>
       </div>
     </div>
@@ -329,7 +330,7 @@
       </div>
       <div class="notes">
         <div class="hr">Thursday, September 24<span class="add"><img src="${F}cal-plus.svg" alt=""><b>Add Note</b></span></div>
-        <div class="note-card"><b>📝 Picture Day is tomorrow</b><p>Order forms went home in the blue folders. Retakes are on October 20.</p><small>By: Mrs. Taylor</small></div>
+        <div class="note-card"><b>📝 Picture Day is tomorrow</b><p>Mrs. Taylor’s email has the order form. Retakes are on October 20.</p><small>By: Lydia Martin</small></div>
         <div class="note-card"><b>📝 Fall Festival volunteers</b><p>Four spots left at the bake sale table, Saturday, Oct 10 at 10 AM.</p><small>By: Lydia Martin</small></div>
       </div>
     </div>

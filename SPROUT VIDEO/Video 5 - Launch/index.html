@@ -35,6 +35,10 @@
     // ?ep=full (default) is the film; ?ep=1..5 plays one section with the end card
     const ep = new URLSearchParams(location.search).get("ep") || "full";
     const add = (src) => new Promise((r) => { const s = document.createElement("script"); s.src = src; s.onload = r; document.body.appendChild(s); });
+    // the voice-over script and, once tools/vo.py has run, the measured line durations
+    const json = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    window.VO_SCRIPT = await json("vo/script.json");
+    window.VO_MANIFEST = await json("vo/manifest.json");
     await add("core.js");
     for (const n of [1, 2, 3, 4, 5]) await add(`episodes/seg${n}.js`);
     window.SproutPlay(ep);

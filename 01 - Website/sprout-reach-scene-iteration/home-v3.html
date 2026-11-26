@@ -26,17 +26,16 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
     <!-- Website v3, 24 Nov: Tony's "Sprout Website: Copy & Design Brief" (20 Nov), all six sections, copy word for word:
-         1 Hero (the village) · 2 Problem (a lock screen buried in notifications) · 3 Daily brief (the same items as one calm
-         list; the notifications fly into it on the scroll) · 4 Assist (Playdate, Babysitter, Carpool only) · 5 Community
+         1 Hero (the village) · 2 Mental load (cycling school notifications) · 3 Daily brief (the interactive family brief) · 4 Assist (Playdate, Babysitter, Carpool only) · 5 Community
          (a class group chat, warm, like the hero) · 6 Close (centred, the hero's frame again). Launch scope: no Birthday,
          Date night, Register my kids, Saved details or events feed anywhere. The October class / directory / FAQ
          sections are gone (git history has them). home-v2 is untouched and is still what the live site exports from. -->
     <link rel="stylesheet" href="./home-v2.css?v=20261013-1" />
     <link rel="stylesheet" href="./daily-brief.css?v=20261124-1" />
-    <link rel="stylesheet" href="./home-v3.css?v=20261125-16" />
+    <link rel="stylesheet" href="./home-v3.css?v=20261126-thought" />
     <!-- the Assist flow's live orb (same renderer and "working" state as sprout-assist-tasks) -->
     <script src="./thinking-orb.js?v=20261124-1" defer></script>
-    <script src="./home-v3.js?v=20261125-11" defer></script>
+    <script src="./home-v3.js?v=20261126-thought" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -76,37 +75,29 @@
         </div>
       </section>
 
-      <!-- 2 + 3 · PROBLEM → DAILY BRIEF, one pinned scroll (the brief's "optional animation": "the messy notifications
-           slide together into the single daily brief. This one moment explains the product.").
-           The phone starts as a lock screen buried in notifications (overlapping, a few tilted, the pile running off the
-           bottom). On the scroll each notification flies into its row of the brief: the forms and the carpool ask become
-           to-dos, the party invite a to-do to RSVP, the practice change goes under Happening today, spirit week under
-           Coming up, the 34 class messages one line under Messages. The extra ones fold into the brief's header. The copy
-           swaps in the same place. App names and people are made up (brief: no real school or brand names). -->
-      <!-- 25 Nov (Tony, meeting + DM): the notifications pop up around a parent's head, then all of them get pulled into
-           one simple UI, the Daily Brief. Two states and ONE timed transition (no scroll scrubbing), so wherever the
-           scroll stops the page looks whole. Shorter pin than before (460vh → 220vh). The brief's to-dos open a sheet
-           with the summary, the original email and Mark as done. -->
       <section class="story" id="problem" aria-labelledby="problem-h">
-        <span class="story-anchor" id="brief" aria-hidden="true"></span>
-        <div class="story-pin">
-          <div class="story-copy">
-            <div class="sc sc-a">
-              <h2 id="problem-h">It’s a lot to keep track of.</h2>
-              <p>New school. New families. New group chats. Plus forms, practices, birthdays, carpools, picture day, spirit week… and somehow it all lives in your head.</p>
-            </div>
-            <div class="sc sc-b">
-              <h2 id="brief-h">Sprout carries the mental load.</h2>
-              <p>Connect your email and Sprout pulls out what matters (deadlines, game times, party invites) into one daily brief. Stop digging through your inbox. Open Sprout, see your day.</p>
-              <p class="tap-hint"><i class="ph ph-hand-tap" aria-hidden="true"></i>Tap a to-do to open it</p>
-            </div>
+        <div class="story-wrap">
+          <div class="sc">
+            <h2 id="problem-h">It’s a lot to keep track of.</h2>
+            <p>New school. New families. New group chats. Plus forms, practices, birthdays, carpools, picture day, spirit week… and somehow it all lives in your head.</p>
           </div>
-          <div class="story-stage" data-stage>
-            <div class="mom-box">
-              <div class="mom" role="img" aria-label="A worried mom in her kitchen holding her phone, school notifications rising from her head, while her husband and son eat breakfast behind her"></div>
-              <div class="pops" data-pops aria-hidden="true"></div>
-            </div>
-            <div class="phone story-phone" data-story aria-label="The Sprout daily brief: the weather, two to-dos, today’s soccer practice, pajama day coming up, and the class messages in one line"></div>
+          <div class="mom-box">
+            <div class="pops" data-pops aria-hidden="true"></div>
+            <div class="mom" role="img" aria-label="A mother checks her phone while her family eats breakfast behind her"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="story" id="brief" aria-labelledby="brief-h">
+        <div class="story-wrap">
+          <div class="sc sc-b">
+            <h2 id="brief-h">Sprout carries the mental load.</h2>
+            <p>Connect your email. Sprout turns deadlines, game times and party invites into one daily brief.</p>
+            <p class="tap-hint"><i class="ph ph-hand-tap" aria-hidden="true"></i>Tap a to-do to open it</p>
+          </div>
+          <div class="story-stage">
+            <div class="mom" aria-hidden="true"></div>
+            <div class="phone story-phone" data-story aria-label="The Sprout daily brief"></div>
           </div>
         </div>
       </section>
@@ -151,10 +142,10 @@
             <div class="kin-photo" role="img" aria-label="Parents talking on a picnic blanket in the park while their kids play"></div>
             <!-- Tony, 25 Nov DM: "Faces and kids' names instead of random numbers is what makes it more than WhatsApp."
                  The class's Member Directory: each parent with their photo and their kids. Made-up families. -->
-            <div class="dir-card" role="img" aria-label="Sprout Member Directory for Ms. Taylor’s class: Aisha Rahman, Ava and Zain’s mom; Mike Johnson, Leo’s dad">
+            <div class="dir-card" role="group" aria-label="Member Directory for Ms. Taylor’s Class">
               <div class="dir-hd"><b>Member Directory</b><small>18 parents · Ms. Taylor’s Class</small></div>
-              <div class="dir-row"><img src="./assets/v2/cast-aisha.webp" alt="" /><div class="tx"><b>Aisha Rahman</b><span class="kids"><i>Ava · 1st Grade</i><i>Zain · Pre-K</i></span></div></div>
-              <div class="dir-row"><img src="./assets/assist/mem-mike.webp" alt="" /><div class="tx"><b>Mike Johnson</b><span class="kids"><i>Leo · 1st Grade</i></span></div></div>
+              <button class="dir-row" type="button" data-parent="aisha" aria-haspopup="dialog"><img src="./assets/v2/cast-aisha.webp" alt="" /><span class="tx"><b>Aisha Rahman</b><span class="kids"><i>Ava · 1st Grade</i><i>Zain · Pre-K</i></span></span><i class="ph ph-caret-right" aria-hidden="true"></i></button>
+              <button class="dir-row" type="button" data-parent="mike" aria-haspopup="dialog"><img src="./assets/assist/mem-mike.webp" alt="" /><span class="tx"><b>Mike Johnson</b><span class="kids"><i>Leo · 1st Grade</i></span></span><i class="ph ph-caret-right" aria-hidden="true"></i></button>
             </div>
             <div class="phone kin-phone" data-chat role="img" aria-label="Sprout Chat: your groups in a row (First Grade, Ms. Taylor’s class, the U8 soccer team, summer camp), then direct messages with other parents"></div>
           </div>
@@ -172,7 +163,8 @@
         <div class="finale-in">
           <div class="finale-photo" aria-hidden="true"></div>
           <div class="finale-copy">
-            <h2 id="join-h">Free for every parent at your school.</h2>
+            <h2 id="join-h">When parents bond, childhoods flourish</h2>
+            <p class="finale-sub">Sprout is free for parents.</p>
             <div class="here">
               <span class="faces" data-faces aria-hidden="true">
                 <img src="./assets/assist/mem-jessica.webp" alt="" style="--i:0" /><img src="./assets/v2/dad.webp" alt="" style="--i:1" /><img src="./assets/assist/mem-emily.webp" alt="" style="--i:2" /><img src="./assets/v2/cast-aisha.webp" alt="" style="--i:3" /><img src="./assets/assist/mem-mike.webp" alt="" style="--i:4" /><img src="./assets/v2/mom.webp" alt="" style="--i:5" /><img src="./assets/assist/mem-sarah.webp" alt="" style="--i:6" />
