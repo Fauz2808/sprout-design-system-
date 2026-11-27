@@ -1,0 +1,101 @@
+/* Website v3, B with the best of C (27 Nov; Tony, 26 Nov US standup). Loaded last on home-v3-carpool.html only, after
+   home-v2 / daily-brief / home-v3 / assist-scrolly / version-c. Only what the merged page adds or overrides. */
+
+/* ── 1 · hero: C's chip line under the headline, the store badges are the only buttons ── */
+.hero2.village .c-chips { margin-top: 18px; }
+.hero2.village .cta { margin-top: 28px; }
+.hero2.village .badges img { height: 50px; width: auto; }
+@media (max-width: 820px) { .hero2.village .badges img { height: 44px; } }
+
+/* ── 3 · Daily Brief: "Connect your email" and "One brief, both parents" as two beats under one header; the stage holds
+   the Gmail inbox beside the real brief phone. Side by side from 1100px, stacked (inbox above phone) below that. ── */
+.story.mail .story-wrap { grid-template-columns: minmax(0, .82fr) minmax(0, 1.38fr); gap: clamp(32px, 4.4vw, 64px); }
+.mail .beat { margin-top: clamp(22px, 2.6vw, 34px); padding-left: 18px; border-left: 2px solid #d9d4c8; transition: opacity .5s, border-color .5s; }
+.mail .beat h3 { margin: 0; font: 500 clamp(21px, 1.9vw, 26px)/1.2 var(--serif); color: var(--ink); }
+.mail .beat p { margin: 8px 0 0; font-size: clamp(16px, 1.25vw, 18px); line-height: 1.5; }
+.mail .b1 { border-color: var(--green); }
+.mail .tap-hint { margin-top: 14px !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .mail .b2 { opacity: .42; }
+  .mail.landed .b1 { border-color: #d9d4c8; }
+  .mail.landed .b2 { opacity: 1; border-color: var(--green); }
+}
+
+.mail-stage { --pw: min(360px, max(260px, calc((100svh - 176px) * 393 / 852)));
+  display: grid; grid-template-columns: minmax(0, 1fr) var(--pw); align-items: start; gap: clamp(14px, 1.8vw, 24px); }
+.mail-stage .story-phone { grid-column: 2; width: var(--pw); }
+.mail-stage .m-inbox { grid-column: 1; margin-top: 18%; opacity: 1; transform: none; padding: 12px 10px 10px; }
+.mail-stage .m-link { justify-content: space-between; gap: 4px; padding: 0 2px 12px; margin-bottom: 8px; border-bottom: 1px solid #efebe3; font-size: 12.5px; }
+.mail-stage .m-app { padding: 5px 10px 5px 7px; gap: 6px; box-shadow: 0 0 0 1px #ebe7de; }
+.mail-stage .m-app img { width: 16px; height: 16px; }
+.mail-stage .m-wire { flex: 1; width: auto; min-width: 54px; }
+.mail-stage .m-wire b { padding: 3px 8px; font-size: 11px; }
+.mail-stage .m-mail span { -webkit-line-clamp: 2; }
+/* the end state reads at a glance: the picked emails say where they went, the sale simply stays in the inbox */
+.mail-stage .m-mail.junk.done { opacity: 1; }
+.mail-stage .m-mail.sent { opacity: .62; }
+.mail-stage .m-mail b { display: flex; align-items: center; gap: 6px; }
+.mail-stage .m-mail.sent b::after { content: "In your brief"; margin-left: auto; padding: 1px 7px; border-radius: 999px; background: #e2e9e3; color: var(--green); font-size: 10.5px; font-weight: 600; }
+.mail-stage .m-ghost { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.mail-stage .m-ghost img.inv { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
+[data-mail].s1 .m-wire > i::after { transform: none; }
+[data-mail].s1 .m-wire b { opacity: 1; transform: none; }
+[data-mail].s3 .m-reading { opacity: 1; }
+[data-mail].s4 .m-reading { opacity: 0; }
+.m-reading .dots { display: inline-flex; gap: 2px; } .m-reading .dots i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; animation: mrd 1s infinite; }
+.m-reading .dots i:nth-child(2) { animation-delay: .15s; } .m-reading .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes mrd { 50% { opacity: .25; } }
+
+/* the brief's rows wait off the list until their email lands (home-merge.js) */
+[data-mail] .st-todo, [data-mail] .db2-inv { max-height: 170px; transition: max-height .5s cubic-bezier(.19, 1, .22, 1), opacity .35s, padding .5s, margin .5s; }
+[data-mail] .st-app .mw { max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: 0; border-top-color: transparent; opacity: 0; overflow: hidden; }
+[data-mail] .st-app .mw-hold { opacity: 0; }
+[data-mail] .st-app .flash { animation: mw-flash 1.6s ease-out; }
+@keyframes mw-flash { 0%, 30% { box-shadow: inset 0 0 0 2px #186338; background-color: #e2e9e3; } }
+
+/* below 1100px there is no room beside the phone: the inbox sits over the lower part of the phone, the emails fly up
+   into the list, then the inbox slides away and leaves the whole brief to tap. Everything plays inside one phone height. */
+@media (max-width: 1099px) {
+  .story.mail .story-wrap { grid-template-columns: minmax(0, 1fr); }
+  .mail .sc { max-width: 620px; justify-self: center; }
+  .mail-stage { display: block; position: relative; width: min(100%, var(--pw)); justify-self: center; }
+  .mail-stage .story-phone { width: 100%; }
+  .mail-stage .m-inbox { position: absolute; z-index: 6; left: -5%; right: -5%; bottom: 7%; margin: 0;
+    box-shadow: 0 0 0 1px rgb(30 62 43 / .06), 0 28px 50px -18px rgb(20 35 25 / .55); transition: opacity .5s, transform .7s cubic-bezier(.19, 1, .22, 1); }
+  .mail-stage .m-mail span { -webkit-line-clamp: 1; }
+  .mail-stage .m-mail { padding: 6px 9px; }
+  .mail-stage .m-ghost { z-index: 8; }
+  .mail.landed .mail-stage .m-inbox { opacity: 0; transform: translateY(40px) scale(.96); pointer-events: none; }
+}
+@media (max-width: 900px) {
+  .mail .beat { text-align: left; margin-top: 16px; }
+  .mail .beat p { font-size: 15px; }
+}
+
+/* ── 4 · Assist: Tony's intro line shows on phones too ── */
+.sly-lede b { color: var(--ink); font-weight: 600; }
+@media (max-width: 900px) { .sly-copy .sly-lede { display: block; max-width: 34ch; margin: -8px auto 18px; font-size: 15px; } }
+
+/* ── 5 · Community: the copy, then C's two tiles (directory, class chat) side by side ── */
+.mkin { background: radial-gradient(80% 70% at 30% 40%, #fbf6ea 0%, var(--bg) 70%); }
+.mkin-wrap { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.mkin .mkin-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: clamp(580px, 46vw, 640px); margin-top: 0; }
+.mkin .c-tile .dir-card { font-size: 14.5px; }
+.mkin .dir-card .dp-interests { justify-content: center; }
+.mkin .dir-card .dp-h { text-align: center; }
+@media (max-width: 900px) {
+  .mkin-wrap { grid-template-columns: minmax(0, 1fr); }
+  .mkin .kin-copy { order: 0; }
+}
+@media (max-width: 640px) {
+  .mkin .mkin-tiles { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .mkin .c-tile .win { height: 400px; flex: none; }
+  .mkin .c-tile .dir-card { margin: 14px 0 0; }
+}
+
+/* ── 6 · Close, lighter (Tony, 26 Nov US: "it feels a little dark"). The photo stays bright and clear; only a soft shade sits
+   behind the words, much lighter than before (.78 centre / .5 edges), and the edges are nearly clean. No wash over the photo. ── */
+.finale.light .finale-photo { filter: brightness(1.06) saturate(1.05); }
+.finale.light .finale-photo::after { background: radial-gradient(46% 52% at 50% 50%, rgb(14 26 18 / .52) 0%, rgb(14 26 18 / .3) 60%, rgb(14 26 18 / .08) 100%); }
+.finale.light h2 { text-shadow: 0 2px 24px rgb(10 22 14 / .45); }
+.finale.light .finale-sub, .finale.light .here p { text-shadow: 0 1px 12px rgb(10 22 14 / .55); }

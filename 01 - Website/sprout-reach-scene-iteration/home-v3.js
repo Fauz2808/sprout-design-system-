@@ -59,7 +59,7 @@
       orig: ["Ms. Taylor · Science museum field trip", "Hi families, our class is visiting the science museum on October 16. Please sign the attached permission slip and send it back to me by Monday. Each student will need a packed lunch for the trip."] },
   ];
   /* Mental load (Ahmad, 26 Nov: follow homefellow.org's "one more thing"). Notifications pop out of the mother's head
-     with a spring, settle in their spot above her, sway, drift up and fade; seven spots (four on phones) loop out of
+     with a spring, settle in their spot above her, sway, drift up and fade; six spots (four on phones) loop out of
      step, so a new one is always arriving. Each spot shows the next notification every time it comes round. */
   const pops = document.querySelector("[data-pops]");
   if (pops) {
@@ -67,8 +67,8 @@
     const compact = matchMedia("(max-width: 600px)");
     const HEAD = [0.66, 0.13];   // the top of her head, as a fraction of the photo
     /* spot centres: x as a fraction of the box, y in px from the photo's top edge (negative = above the photo) */
-    const SPOTS = { wide: [[0.3, -204], [0.76, -196], [0.17, -146], [0.6, -140], [0.36, -88], [0.84, -82], [0.2, -30]],
-      narrow: [[0.38, -206], [0.62, -158], [0.38, -110], [0.62, -62], [0.36, -14]] };
+    const SPOTS = { wide: [[0.26, -212], [0.74, -200], [0.26, -142], [0.74, -130], [0.26, -72], [0.74, -60]],
+      narrow: [[0.4, -214], [0.6, -152], [0.4, -90], [0.6, -28]] };
     const CYCLE = 7000;
     let next = 0, inView = false;
     const fill = (th) => {
@@ -81,7 +81,7 @@
         next = 0;
         pops.replaceChildren(...spots.map((_, i) => {
           const th = document.createElement("span");
-          th.className = "th";
+          th.className = "ml-th";
           th.style.animationDelay = `${(-i * CYCLE) / spots.length}ms`;
           th.style.setProperty("--r", `${[-1.5, 1, -0.5, 1.5, -1, 0.5, -1.2][i]}deg`);
           th.addEventListener("animationiteration", () => fill(th));
@@ -220,8 +220,9 @@
   const directory = document.querySelector(".dir-card");
   if (directory) {
     const families = {
-      aisha: { children: [["Ava", 6], ["Zain", 4]], interests: ["Cooking", "Yoga", "Hiking"], messages: ["Yes! Ava would love a playdate"] },
-      mike: { children: [["Leo", 7]], interests: ["Cycling", "Camping", "Rowing"], messages: [] },
+      /* Tony, 26 Nov US: interests carry their emoji, as in the app, and more than three of them */
+      aisha: { children: [["Ava", 6], ["Zain", 4]], interests: ["🍳 Cooking", "🧘 Yoga", "🥾 Hiking", "📚 Book Club", "🧁 Baking"], messages: ["Yes! Ava would love a playdate"] },
+      mike: { children: [["Leo", 7]], interests: ["🚴 Cycling", "⛺ Camping", "⚽ Soccer Dad", "🎸 Guitar", "🍕 Pizza Night"], messages: [] },
     };
     const dialog = document.createElement("dialog");
     dialog.className = "getapp parent-dialog";
