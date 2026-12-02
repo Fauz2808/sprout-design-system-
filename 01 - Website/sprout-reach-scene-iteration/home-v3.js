@@ -37,7 +37,7 @@
     ["sports", "U8 Soccer", "Practice moved to 5:30 tonight", "6m ago"],
     ["carpool", "Carpool Moms", "Can someone take Thursday?", "21m ago"],
     ["event", "You’re invited", "Maya’s 7th birthday!", "14m ago"],
-    ["week", "PTA", "Spirit week schedule (Mon = pajama day)", "38m ago"],
+    ["week", "PTA · Spirit week", "Monday is pajama day", "38m ago"],   // one line on phones (Ahmad, 27 Nov: the long one wrapped and overlapped)
     ["afterschool", "2nd Grade Parents", "Who has the field trip form?", "1h ago"],
     ["week", "School Office", "Lunch menu for next week", "2h ago"],
     ["remind", "Ms. Taylor", "Library books due tomorrow", "1h ago"],
@@ -73,7 +73,7 @@
     let next = 0, inView = false;
     const fill = (th) => {
       const [icon, sender, body, time] = POPS[next++ % POPS.length];
-      th.innerHTML = `<div class="thc"><span class="ic"><img src="${A}illus/${icon}.webp" alt=""></span><span class="tx"><b>${sender}</b>${body}</span></div>`;
+      th.innerHTML = `<div class="thc"><span class="ic"><img src="${A}illus/${icon}.webp" alt=""></span><span class="tx"><b>${sender}</b><span class="msg">${body}</span></span></div>`;
     };
     function layout() {
       const spots = SPOTS[compact.matches ? "narrow" : "wide"];
@@ -222,6 +222,8 @@
     const families = {
       /* Tony, 26 Nov US: interests carry their emoji, as in the app, and more than three of them */
       aisha: { children: [["Ava", 6], ["Zain", 4]], interests: ["🍳 Cooking", "🧘 Yoga", "🥾 Hiking", "📚 Book Club", "🧁 Baking"], messages: ["Yes! Ava would love a playdate"] },
+      /* Ahmad, 27 Nov: the profile on the merged page is Sarah Baker (in place of Aisha); kids' portraits in assets/kids/ */
+      sarah: { children: [["Emma", 6], ["Henry", 8]], interests: ["🍳 Cooking", "🧘 Yoga", "🥾 Hiking", "📚 Book Club", "🧁 Baking"], messages: ["Thank you for the muffins!"] },
       mike: { children: [["Leo", 7]], interests: ["🚴 Cycling", "⛺ Camping", "⚽ Soccer Dad", "🎸 Guitar", "🍕 Pizza Night"], messages: [] },
     };
     const dialog = document.createElement("dialog");

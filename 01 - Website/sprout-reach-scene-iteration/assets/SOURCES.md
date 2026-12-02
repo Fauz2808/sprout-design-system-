@@ -4,7 +4,7 @@ The base assets are copied from ../sprout-reach-inspired/assets in the Sprout we
 
 - community-meadow.webp: existing 1916 x 821 landscape, used in hero, moments, and closing scene.
 - family-neighborhood.webp: existing 1536 x 1024 family scene.
-- daily-brief-updated.png: latest supplied Daily Brief UI export matching Figma node 12397:208689.
+- daily-brief-updated.png: STALE, banned since 30 Nov 2026 (old "Sprout AI / Your day, in order" Daily Brief, old tab bar). Was the Daily Brief export of Figma node 12397:208689. Every static app-screen export in this folder is on the deny list in `tools/ui_guard.py`; export the current Figma frame instead.
 - chat-updated.png: latest supplied Chat UI export matching Figma node 12398:209125.
 - clubs-updated.png: Clubs UI captured from the supplied Figma node 12767:108049 and cropped to the selected mobile frame.
 - events-updated.png: retained for the family-moments content outside the hero.

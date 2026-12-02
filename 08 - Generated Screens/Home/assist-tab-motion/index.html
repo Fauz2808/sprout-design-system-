@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assist Tab Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/thin/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css">
+<style>
+:root{
+  --bg-default:#f4f1ea; --surface-raised:#eae6db; --brand:#186338; --brand-subtle:#e2e9e3;
+  --text:#4d525b; --text-subtle:#7d715e; --text-strong:#1e3e2b; --border-subtlest:#e6e7ea; --border-subtle:#cdcfd6;
+  --page:#e9e5dc;
+  --nav-shadow: 4px 5px 25px 3px rgba(14,14,16,.15), 2px 5px 10px 0 rgba(14,14,16,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);font-family:Inter,system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+.page{max-width:1240px;margin:0 auto;padding:40px 32px 64px}
+h1{font-family:"Playfair Display",serif;font-weight:500;color:var(--text-strong);font-size:34px;margin:0 0 6px}
+.lede{margin:0 0 20px;max-width:900px;line-height:1.55;font-size:15px}
+code{font-size:12px;background:#ece7dc;padding:1px 5px;border-radius:5px;color:#3e4a3f}
+
+/* ---------- review controls ---------- */
+.controls{display:flex;gap:10px 18px;flex-wrap:wrap;margin:0 0 26px;align-items:center;padding:12px 16px;border:1px dashed #b9b1a1;border-radius:16px}
+.controls .tag{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-subtle)}
+.controls .seg{display:inline-flex;gap:4px;align-items:center}
+.controls .seg > span{font-size:12px;color:var(--text-subtle);margin-right:4px}
+.controls button{font:500 13px Inter,sans-serif;border:1px solid #cfc7b7;background:transparent;color:var(--text);border-radius:999px;padding:7px 12px;cursor:pointer}
+.controls button[aria-pressed="true"]{background:#fff;border-color:#9d9481}
+
+/* ---------- side-by-side phones ---------- */
+.phones{display:flex;gap:56px;flex-wrap:wrap;justify-content:center;margin-bottom:48px}
+.phone-col{width:413px}
+.panel-title{font-family:"Playfair Display",serif;font-size:21px;color:var(--text-strong);margin:0 0 4px}
+.panel-sub{font-size:13px;line-height:1.5;margin:0 0 16px;min-height:39px}
+.phone{position:relative;width:393px;height:852px;border-radius:52px;overflow:hidden;background:#f4f1ea url(assets/daily-brief-approved@2x.png) 0 0/393px 852px no-repeat;box-shadow:0 0 0 10px #151515,0 30px 60px rgba(0,0,0,.25);margin:10px}
+
+.nav{position:absolute;left:16px;top:751px;width:361px;height:69px;border-radius:999px;background:var(--bg-default);border:1px solid var(--border-subtlest);box-shadow:var(--nav-shadow);display:flex;align-items:flex-start;justify-content:space-between;padding:12px 16px;z-index:3}
+.tab{width:56px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--text-subtle);position:relative;cursor:pointer;user-select:none}
+.tab i{font-size:24px;line-height:24px}
+.tab.active{color:var(--text-strong)}
+.tab .count{position:absolute;top:-4px;left:30px;width:16px;height:16px;border-radius:8px;background:var(--brand);color:#fff;font:500 10px/16px Inter;text-align:center}
+.tab-gap{width:72px}
+.cradle{position:absolute;left:152.5px;top:725px;width:88px;height:88px;border-radius:50%;background:var(--bg-default);border:1px solid var(--border-subtlest);box-shadow:var(--nav-shadow);z-index:2}
+.home{display:none;position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#151515;z-index:4;pointer-events:none}
+/* docked: full width, stuck to the bottom */
+.phone.docked .nav{left:0;width:393px;top:auto;bottom:0;height:86px;border-radius:0;border:0;background:transparent;box-shadow:none;padding:9px 22px 0;overflow:visible}
+/* Orbits / Material "notched" bar: the top edge dips under the clover with a gap, nothing rises above the bar */
+.notch{display:none;position:absolute;left:0;top:0;width:393px;height:86px;z-index:-1;overflow:visible;filter:drop-shadow(0 -4px 14px rgba(14,14,16,.07))}
+.phone.docked .notch{display:block}
+.phone.docked .cradle{display:none}
+.phone.docked .home{display:block}
+
+/* ---------- clover button ---------- */
+.hero{position:absolute;border-radius:50%;background:var(--brand-subtle);box-shadow:inset 0 0 0 4px var(--surface-raised),0 6px 16px rgba(24,99,56,.18),0 2px 4px rgba(0,0,0,.06);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none;border:0;padding:0}
+.hero:focus-visible{box-shadow:inset 0 0 0 4px var(--surface-raised),0 0 0 3px var(--brand)}
+.ripple{position:absolute;inset:0;border-radius:50%;border:2px solid var(--brand);opacity:0;pointer-events:none}
+.clover{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.clover .spin{position:absolute;inset:0;transform-origin:50% 50%}
+.clover .leaf{position:absolute;transform-origin:50% 46%;will-change:transform}
+.leaf.tl{clip-path:polygon(0 0,50.4% 0,50.4% 46.7%,0 46.7%)}
+.leaf.tr{clip-path:polygon(49.6% 0,100% 0,100% 46.7%,49.6% 46.7%)}
+/* stem rides with the bottom-right leaf so it never breaks */
+.leaf.bl{clip-path:polygon(0 45.9%,50.4% 45.9%,50.4% 72%,48.4% 72%,48.4% 100%,0 100%)}
+.leaf.br{clip-path:polygon(49.6% 45.9%,100% 45.9%,100% 100%,48.4% 100%,48.4% 72%,49.6% 72%)}
+.shine-wrap{position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none}
+.shine{position:absolute;top:-20%;left:0;width:40%;height:140%;background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.75) 50%,rgba(255,255,255,0) 100%);transform:translateX(-160%) rotate(18deg)}
+.badge{position:absolute;background:var(--surface-raised);border:1.5px solid var(--brand);color:var(--brand);font-weight:600;font-family:Inter;text-align:center;transform:scale(0);pointer-events:none}
+
+/* ---------- peek bubble (idle invite) ---------- */
+.peek{--ax:50%;position:absolute;z-index:4;padding:10px 14px;border-radius:16px;background:#fbfaf7;border:1px solid #e6e7ea;box-shadow:0 8px 24px rgba(14,14,16,.14);font:500 14px/1.3 Inter,sans-serif;color:var(--text-strong);opacity:0;transform-origin:50% 100%;pointer-events:none;cursor:pointer;white-space:nowrap}
+.peek.on{pointer-events:auto}
+.peek::after{content:"";position:absolute;left:var(--ax);bottom:-7px;width:12px;height:12px;margin-left:-6px;background:#fbfaf7;border-right:1px solid #e6e7ea;border-bottom:1px solid #e6e7ea;transform:rotate(45deg);border-radius:0 0 3px 0}
+.peek small{display:block;font:400 12px Inter;color:var(--text-subtle)}
+
+/* ---------- Assist sheet ---------- */
+.scrim{position:absolute;inset:0;background:rgba(22,30,25,.32);opacity:0;pointer-events:none;z-index:5;transition:opacity .28s ease}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:430px;background:var(--bg-default);border-radius:28px 28px 0 0;z-index:6;transform:translateY(105%);padding:10px 20px 40px;box-shadow:0 -10px 30px rgba(0,0,0,.08)}
+.grab{width:40px;height:5px;border-radius:3px;background:#d8d2c5;margin:0 auto 16px}
+.sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.sheet-head .mini{position:relative;width:34px;height:34px;border-radius:17px;background:var(--brand-subtle)}
+.sheet-head b{font:500 18px "Playfair Display",serif;color:var(--text-strong);display:block}
+.sheet-head span{font-size:13px;color:var(--text-subtle)}
+.thinking{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--text-subtle);height:24px}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--brand);margin-right:4px;opacity:.3;animation:dot 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{50%{opacity:1}}
+.proposal{opacity:0;display:none}
+.bubble{background:#e7ece5;border-radius:18px;padding:14px 16px;font-size:16px;line-height:1.45;color:var(--text);margin-bottom:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:500 15px Inter;border-radius:999px;padding:10px 16px;border:1px solid var(--border-subtle);background:#fbfaf7;color:var(--text);cursor:pointer}
+.chip.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+
+/* ---------- compare table + spec ---------- */
+.section-title{font:500 24px "Playfair Display",serif;color:var(--text-strong);margin:0 0 6px}
+.section-sub{font-size:14px;margin:0 0 16px;max-width:820px;line-height:1.55}
+table.compare{width:100%;border-collapse:separate;border-spacing:0;background:#f7f5ef;border:1px solid #ddd6c8;border-radius:18px;overflow:hidden;font-size:13.5px;line-height:1.5;margin-bottom:40px}
+.compare th,.compare td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid #e6e0d3}
+.compare tr:last-child td{border-bottom:0}
+.compare th{font:500 15px "Playfair Display",serif;color:var(--text-strong);background:#f1ede4}
+.compare td:first-child{color:var(--text-subtle);width:22%}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{background:#f7f5ef;border:1px solid #ddd6c8;border-radius:20px;padding:18px}
+.stage{position:relative;height:140px;border-radius:14px;background:var(--bg-default);margin-bottom:14px;overflow:hidden}
+.stage .hero{left:50%;top:50%;margin:-48px 0 0 -48px}
+.card h3{font:500 17px "Playfair Display",serif;color:var(--text-strong);margin:0 0 6px}
+.card p{margin:0 0 8px;font-size:13px;line-height:1.5}
+.handoff{margin-top:16px;background:#f7f5ef;border:1px solid #ddd6c8;border-radius:20px;padding:18px;font-size:13px;line-height:1.6}
+.handoff h3{font:500 17px "Playfair Display",serif;color:var(--text-strong);margin:0 0 6px}
+.handoff ul{margin:6px 0 0;padding-left:18px}
+@media (max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.cards{grid-template-columns:1fr}.page{padding:24px 16px}.phone-col{width:auto}.phone{transform:scale(.85);transform-origin:0 0;margin-bottom:-120px}}
+@media (prefers-reduced-motion: reduce){.dots i{animation:none;opacity:.7}}
+.vnav{display:flex;gap:6px;margin:0 0 18px;flex-wrap:wrap}.vnav a{font:500 13px Inter,sans-serif;text-decoration:none;color:var(--text);border:1px solid #cfc7b7;border-radius:999px;padding:7px 14px}.vnav a[aria-current=page]{background:var(--brand);border-color:var(--brand);color:#fff}
+</style>
+</head>
+<body>
+<div class="page">
+  <nav class="vnav" aria-label="Versions"><a href="./" aria-current="page">11 Nov · floating vs docked (Tony approved)</a><a href="docked-vs-split.html">12 Nov · docked vs split</a></nav>
+  <h1>Sprout Assist tab · floating vs docked</h1>
+  <p class="lede">The 11 Nov tab bar Tony approved, now on the approved Daily Brief (Morning, Tony + the SSC Kids sign-up banner). Both versions live, side by side, running the same idle style at the same moment. Tap either clover to open Assist. Figma: floating <code>A+ 15701:52942</code>, docked <code>A++ 15704:52703</code> (section <code>15691:52058</code>).</p>
+
+  <div class="controls" role="group" aria-label="Review controls">
+    <span class="tag">Review controls, not app UI</span>
+    <span class="seg" role="group" aria-label="Idle style"><span>Idle style</span><button type="button" data-idle="wave" aria-pressed="false">Wave</button><button type="button" data-idle="peek" aria-pressed="true">Peek</button><button type="button" data-idle="glow" aria-pressed="false">Glow</button></span>
+    <button id="btnPush" type="button">New proposal (badge on)</button>
+    <button id="btnRM" type="button" aria-pressed="false">Reduced motion</button>
+  </div>
+
+  <div class="phones">
+    <div class="phone-col">
+      <p class="panel-title">A+ · Floating</p>
+      <p class="panel-sub">Today’s pill-shaped bar, floating above the content. The clover rises out of a cradle in its middle.</p>
+      <div class="phone" data-layout="floating"></div>
+    </div>
+    <div class="phone-col">
+      <p class="panel-title">A++ · Docked</p>
+      <p class="panel-sub">A full-width bar stuck to the bottom, like Orbits’ real app. The bar’s edge dips under the clover with a gap; the clover sits half above the bar, not touching it.</p>
+      <div class="phone" data-layout="docked"></div>
+    </div>
+  </div>
+
+  <p class="section-title">How they compare</p>
+  <p class="section-sub">What changes between the two, so the choice is about trade-offs, not taste alone.</p>
+  <table class="compare">
+    <tr><th></th><th>A+ · Floating</th><th>A++ · Docked</th></tr>
+    <tr><td>Fit with today’s app</td><td>Same bar shape parents already know. Smallest change for Mohit.</td><td>New bar shape for every tab. Bigger change, one-time cost.</td></tr>
+    <tr><td>Clover prominence</td><td>Clover pokes out of a floating object, so it competes with the bar’s own shadow.</td><td>Flat bar with a notch: the clover is the only thing above the line, floating free in its cut-out. Reads as “the main action” faster.</td></tr>
+    <tr><td>Content</td><td>Cards show around and under the bar; last card can hide behind it.</td><td>Content ends at a clean line. Needs ~17 pt more bottom padding on every screen.</td></tr>
+    <tr><td>Peek bubble</td><td>Lands over cards, floating on floating. Busier.</td><td>Lands over content with a calm bar below. Easier to read.</td></tr>
+    <tr><td>Thumb reach</td><td>Clover 18 pt higher, slightly harder to reach one-handed.</td><td>Clover sits lowest (center on the bar line), in the natural thumb arc.</td></tr>
+    <tr><td>Claude’s lean</td><td>Pick if we want zero disruption this release.</td><td><b>Pick if Assist is the bet</b>. Closest to Orbits, clearest invite to tap.</td></tr>
+  </table>
+
+  <p class="section-title">The motion, state by state</p>
+  <p class="section-sub">Each card loops one state on its own. Numbers are what both phones use.</p>
+  <div class="cards">
+    <div class="card"><div class="stage" id="demoIdle"></div><h3>1 · Idle · <span id="idleName">Peek</span></h3><p>Always: the button breathes (1 → 1.03 → 1, 3.2 s) and the leaves sway ±2°.</p><p id="idleDesc"></p><p><code id="idleCode"></code></p></div>
+    <div class="card"><div class="stage" id="demoProposal"></div><h3>2 · Proposal waiting</h3><p>Every 4.5 s the clover blooms: the top two leaves slide 2 px out and turn 8°, the bottom two rock 4° (the stem rides with them, so it never breaks), 70 ms apart, 520 ms with a soft overshoot. A green ring ripples out (1 → 1.8, fades in 900 ms). Badge pops in with a spring, then bumps on each bloom. Stops after 3 cycles.</p></div>
+    <div class="card"><div class="stage" id="demoPress"></div><h3>3 · Press and release</h3><p>Finger down: button to 0.9, leaves fold in to 0.88 (120 ms). Finger up: spring back through 1.1 and the clover turns 90° in 600 ms. A four-leaf clover looks the same after a quarter turn, so it lands clean. Then Assist opens. Light haptic on release.</p></div>
+    <div class="card"><div class="stage" id="demoWork"></div><h3>4 · Working</h3><p>While Assist fetches, the clover in the sheet header turns once every 2.4 s, linear, leaves pulsing 0.96 ↔ 1. When the answer lands it eases to the next quarter turn and stops. Same clover = Assist’s one face everywhere.</p></div>
+  </div>
+  <div class="handoff">
+    <h3>Notes for Mohit</h3>
+    <ul>
+      <li>Clover = Ahmad's Sprout Assist clover (Figma <code>12798:18370</code>, same as the app icon; <code>assets/assist-clover-ahmad-1024.png</code>, 700 px working copy), split into 4 leaves with straight masks through the leaf joint (350, 322 of 700); the stem stays with the bottom-right leaf. In RN: 4 <code>Image</code>s with the same source inside <code>MaskedView</code>s, or export 4 PNGs from these masks.</li>
+      <li>Floating: 88 pt cradle circle behind the pill bar, same fill, border and shadow. Docked: 86 pt bar (incl. home indicator), 1 pt top border, a notch in the top edge (radius 38 = button 32 + 6 gap, 10 pt fillets) with the button’s center on the bar line, like Material’s notched bottom app bar. Button 64 pt, <code>#e2e9e3</code> with a 4 pt <code>#eae6db</code> ring in both.</li>
+      <li>Badge = Assist has an unseen proposal; opening Assist clears it. Peek bubble: max 3 per session, again only after a new proposal; its text is the proposal’s one-line title.</li>
+      <li>Reduced motion (iOS setting): no breathing, bloom, wave, glow or spin. Badge and bubble still show (fade only). Press keeps the 0.9 squish.</li>
+      <li>Accessibility label: “Sprout Assist”, plus “1 new suggestion” when the badge is on. The visible label is gone, so this matters.</li>
+    </ul>
+  </div>
+</div>
+
+<template id="phoneTpl">
+  <div class="cradle"></div>
+  <nav class="nav" aria-label="Tab bar">
+    <svg class="notch" viewBox="0 0 393 86" aria-hidden="true"><path class="notch-fill" fill="#f4f1ea"/><path class="notch-edge" fill="none" stroke="#e6e7ea" stroke-width="1"/></svg>
+    <div class="tab active"><i class="ph-fill ph-sun-horizon"></i>Daily Brief</div>
+    <div class="tab"><i class="ph-thin ph-compass"></i>Events</div>
+    <div class="tab-gap"></div>
+    <div class="tab"><i class="ph-thin ph-chat-circle-dots"></i>Chat<span class="count">2</span></div>
+    <div class="tab"><i class="ph-light ph-users"></i>Clubs</div>
+  </nav>
+  <div class="peek" role="button" aria-label="Open Sprout Assist"><span class="peek-text"></span><small class="peek-sub"></small></div>
+  <div class="home"></div>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-label="Sprout Assist">
+    <div class="grab"></div>
+    <div class="sheet-head"><div class="mini"></div><div><b>Sprout</b><span>Fall soccer · Jake</span></div></div>
+    <div class="thinking"><span class="dots"><i></i><i></i><i></i></span>Checking leagues near you</div>
+    <div class="proposal">
+      <div class="bubble">Fall soccer sign-ups are open for Jake. I checked 5 leagues near you. Priya, Aisha and 2 more parents from his class picked SSC Kids.</div>
+      <div class="chips"><button class="chip primary" data-close>Show me SSC Kids</button><button class="chip" data-close>Other leagues</button><button class="chip" data-close>Not now</button></div>
+    </div>
+  </div>
+</template>
+
+<script>
+(() => {
+  const IMG = 'assets/assist-clover-ahmad-700.png';
+  const VIEW = {x:120, y:120, w:460};            // crop of the 700px texture the clover lives in
+  const DIRS = {tl:[-1,-1], tr:[1,-1], bl:[-1,1], br:[1,1]};
+  const OUT = 'cubic-bezier(.34,1.56,.64,1)';      // soft overshoot
+  const leafNames = ['tl','tr','br','bl'];
+  const POS = {floating:[164.5,737], docked:[164.5,734]};
+  const BASE_SHADOW = 'inset 0 0 0 4px #eae6db, 0 6px 16px rgba(24,99,56,.18), 0 2px 4px rgba(0,0,0,.06)';
+  let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let idleStyle = 'peek';
+  const IDLE_SPEC = {
+    wave:{name:'Wave', desc:'Every 2 s the clover says hi: the button hops 7 px with a small squash on landing (620 ms), and the four leaves wave one after another around the circle (14° then −6°, 90 ms apart). Friendly “hey”, never an error shake.', code:'every 2 s: withSequence(withTiming(-7), withSpring(0, {damping: 7}))'},
+    peek:{name:'Peek', desc:'The clover waves every 2 s. With the first wave (then every 10 s) a bubble peeks out with one line of what Assist has (“Soccer sign-ups are open for Jake”), or “Need a hand today?” when nothing is waiting. Stays 4 s; tapping it opens Assist. Bubble max 3 per session.', code:'wave every 2 s · bubble: scale 0.6 → 1, translateY 8 → 0, spring'},
+    glow:{name:'Glow', desc:'The clover itself stays still. A soft green halo pulses out and a light sweep crosses the button, both every 2 s, like a shiny coin. Calmest of the three.', code:'withRepeat(withTiming(1, {duration: 2000}), -1)'}
+  };
+
+  // ---------- clover + button ----------
+  function makeClover(host, cloverPx){
+    const c = document.createElement('div'); c.className = 'clover';
+    c.style.width = c.style.height = cloverPx + 'px';
+    const spin = document.createElement('div'); spin.className = 'spin'; c.appendChild(spin);
+    const k = cloverPx / VIEW.w, imgPx = 700 * k, leaves = {};
+    for (const name of ['bl','br','tl','tr']){
+      const d = document.createElement('div'); d.className = 'leaf ' + name;
+      Object.assign(d.style,{width:imgPx+'px',height:imgPx+'px',left:(-VIEW.x*k)+'px',top:(-VIEW.y*k)+'px',background:`url(${IMG}) 0 0/100% 100% no-repeat`});
+      spin.appendChild(d); leaves[name] = d;
+    }
+    host.appendChild(c);
+    return {root:c, spin, leaves};
+  }
+  function makeHero(host, size, opts={}){
+    const b = document.createElement(opts.button === false ? 'div' : 'button');
+    b.className = 'hero'; b.style.width = b.style.height = size + 'px';
+    if (opts.left !== undefined){ b.style.left = opts.left + 'px'; b.style.top = opts.top + 'px'; }
+    if (b.tagName === 'BUTTON'){ b.type = 'button'; b.setAttribute('aria-label','Sprout Assist'); }
+    const ripple = document.createElement('div'); ripple.className = 'ripple'; b.appendChild(ripple);
+    const clover = makeClover(b, Math.round(size * 0.66));
+    const sw = document.createElement('div'); sw.className = 'shine-wrap'; const shine = document.createElement('div'); shine.className = 'shine'; sw.appendChild(shine); b.appendChild(sw);
+    const badge = document.createElement('div'); badge.className = 'badge'; badge.textContent = '1';
+    const s = size / 64;
+    Object.assign(badge.style,{left:(size*0.72)+'px',top:(-2*s)+'px',width:(20*s)+'px',height:(20*s)+'px',borderRadius:(10*s)+'px',fontSize:(11*s)+'px',lineHeight:(17*s)+'px'});
+    b.appendChild(badge);
+    if (opts.z) b.style.zIndex = opts.z;
+    host.appendChild(b);
+    return {el:b, ripple, shine, badge, clover, size, anims:[], angle:0, invite:!!opts.invite, demo:!!opts.demo, phone:opts.phone||null};
+  }
+
+  // ---------- motion primitives ----------
+  function stopLoops(h){
+    h.anims.forEach(a=>a.cancel()); h.anims = []; clearInterval(h.timer);
+    clearTimeout(h.inviteFirst); clearInterval(h.inviteTimer);
+    if (h.phone) hidePeek(h.phone);
+  }
+  function idle(h){
+    stopLoops(h);
+    startInvite(h);
+    if (reduced) return;
+    h.anims.push(h.el.animate([{transform:'scale(1)'},{transform:'scale(1.03)'},{transform:'scale(1)'}],{duration:3200,iterations:Infinity,easing:'ease-in-out'}));
+    leafNames.forEach((n,i)=>{ const sway = (i%2?2:-2);
+      h.anims.push(h.clover.leaves[n].animate([{transform:'rotate(0deg)'},{transform:`rotate(${sway}deg)`},{transform:'rotate(0deg)'}],{duration:3200,iterations:Infinity,easing:'ease-in-out',delay:i*400})); });
+  }
+  function wave(h){
+    if (reduced) return;
+    h.el.animate([{transform:'translateY(0) scale(1,1)'},{transform:'translateY(-7px) scale(.97,1.04)',offset:.35},{transform:'translateY(0) scale(1.05,.94)',offset:.62},{transform:'translateY(0) scale(1,1)'}],{duration:620,easing:'ease-out',composite:'add'});
+    leafNames.forEach((n,i)=>h.clover.leaves[n].animate([{transform:'rotate(0deg)'},{transform:'rotate(14deg)',offset:.4},{transform:'rotate(-6deg)',offset:.75},{transform:'rotate(0deg)'}],{duration:420,delay:180+i*90,easing:'ease-in-out',composite:'add'}));
+  }
+  function glowPulse(h){
+    if (reduced) return;
+    h.anims.push(h.el.animate([{boxShadow:BASE_SHADOW+', 0 0 0 0 rgba(24,99,56,.32)'},{boxShadow:BASE_SHADOW+', 0 0 0 16px rgba(24,99,56,0)'}],{duration:2000,iterations:Infinity,easing:'cubic-bezier(.2,.7,.3,1)'}));
+  }
+  function shine(h){
+    if (reduced) return;
+    h.shine.animate([{transform:'translateX(-160%) rotate(18deg)'},{transform:'translateX(300%) rotate(18deg)'}],{duration:900,easing:'cubic-bezier(.4,0,.2,1)'});
+  }
+  function startInvite(h){
+    clearTimeout(h.inviteFirst); clearInterval(h.inviteTimer);
+    if (!h.invite) return;
+    const style = (h.demo && idleStyle==='peek') ? 'wave' : idleStyle;
+    const LOOP = 2000;                               // one invite motion every 2 s (Ahmad, 11 Nov)
+    if (style === 'glow'){ glowPulse(h); h.inviteFirst = setTimeout(()=>{ shine(h); h.inviteTimer = setInterval(()=>shine(h), LOOP); }, 1000); return; }
+    let n = 0;
+    // the clover waves every 2 s; the bubble keeps a slower beat (1st wave, then every 5th = 10 s) so it never covers the screen non-stop
+    const beat = () => { wave(h); if (style==='peek' && h.phone && n % 5 === 0) setTimeout(()=>showPeek(h.phone), 380); n++; };
+    h.inviteFirst = setTimeout(()=>{ beat(); h.inviteTimer = setInterval(beat, LOOP); }, 1000);
+  }
+  function bloom(h){
+    if (reduced) return;
+    leafNames.forEach((n,i)=>{
+      // top leaves open up (slide out + turn 8deg); bottom leaves only rock 4deg around the joint (stem stays whole)
+      const top = n[0]==='t', [dx,dy] = DIRS[n], d = top ? 2 * (h.size/64) / Math.SQRT2 : 0;
+      const rot = (n==='tl'||n==='br') ? (top?-8:-4) : (top?8:4);
+      h.clover.leaves[n].animate([{transform:'translate(0,0) rotate(0deg)'},{transform:`translate(${dx*d}px,${dy*d}px) rotate(${rot}deg)`,offset:.45},{transform:'translate(0,0) rotate(0deg)'}],{duration:520,delay:i*70,easing:OUT,composite:'add'});
+    });
+    h.ripple.animate([{opacity:.5,transform:'scale(1)'},{opacity:0,transform:'scale(1.8)'}],{duration:900,easing:'cubic-bezier(.2,.7,.3,1)'});
+    h.badge.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:420,delay:200,easing:OUT});
+  }
+  function badgeOn(h){ h.badgeOn = true; h.badge.animate([{transform:'scale(0)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:480,easing:OUT,fill:'forwards'}); }
+  function badgeOff(h){ if (!h.badgeOn) return; h.badgeOn = false; h.badge.animate([{transform:'scale(1)'},{transform:'scale(0)'}],{duration:200,easing:'ease-in',fill:'forwards'}); }
+  function proposalLoop(h, cycles=Infinity){
+    clearInterval(h.timer); let n = 0;
+    if (reduced) return;
+    const tick = () => { if (!h.badgeOn || n++ >= cycles) { clearInterval(h.timer); return; } bloom(h); };
+    setTimeout(tick, 600); h.timer = setInterval(tick, 4500);
+  }
+  function pressDown(h){
+    h.el.animate([{transform:'scale(1)'},{transform:'scale(.9)'}],{duration:120,easing:'ease-out',fill:'forwards'});
+    if (!reduced) leafNames.forEach(n=>h.clover.leaves[n].animate([{transform:'scale(1)'},{transform:'scale(.88)'}],{duration:120,easing:'ease-out',fill:'forwards'}));
+  }
+  function pressUp(h){
+    h.el.getAnimations().filter(a=>a.effect && a.effect.getComputedTiming().iterations!==Infinity).forEach(a=>a.cancel());
+    h.el.animate([{transform:'scale(.9)'},{transform:'scale(1.1)',offset:.35},{transform:'scale(.97)',offset:.65},{transform:'scale(1.02)',offset:.85},{transform:'scale(1)'}],{duration:520,easing:'ease-out'});
+    leafNames.forEach(n=>{ h.clover.leaves[n].getAnimations().filter(a=>a.effect.getComputedTiming().iterations!==Infinity).forEach(a=>a.cancel());
+      if (!reduced) h.clover.leaves[n].animate([{transform:'scale(.88)'},{transform:'scale(1.06)',offset:.5},{transform:'scale(1)'}],{duration:520,easing:'ease-out'}); });
+    if (!reduced) turnTo(h, h.angle + 90, 600, 'cubic-bezier(.2,.9,.25,1.15)');
+  }
+  function turnTo(h, deg, dur, easing){
+    const from = h.angle; h.angle = deg;
+    h.clover.spin.getAnimations().forEach(a => { if (a !== h.work) a.cancel(); });   // one turn at a time, no pile-up
+    h.clover.spin.animate([{transform:`rotate(${from}deg)`},{transform:`rotate(${deg}deg)`}],{duration:dur,easing,fill:'forwards'});
+  }
+  function working(h){
+    if (reduced) return;
+    h.work = h.clover.spin.animate([{transform:`rotate(${h.angle}deg)`},{transform:`rotate(${h.angle+360}deg)`}],{duration:2400,iterations:Infinity,easing:'linear'});
+    h.workPulse = leafNames.map(n=>h.clover.leaves[n].animate([{transform:'scale(1)'},{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:1200,iterations:Infinity,easing:'ease-in-out'}));
+  }
+  function stopWorking(h){
+    if (!h.work) return;
+    const cur = h.angle + 360 * (h.work.currentTime % 2400) / 2400;
+    h.work.cancel(); h.work = null; (h.workPulse||[]).forEach(a=>a.cancel());
+    h.angle = cur; turnTo(h, Math.ceil((cur+1)/90)*90, 500, 'cubic-bezier(.2,.9,.25,1.1)');
+  }
+
+  // ---------- peek bubble (per phone) ----------
+  function showPeek(P){
+    const h = P.hero;
+    if (P.open || (P.peeks >= 3 && !h.badgeOn)) return; P.peeks++;
+    if (h.badgeOn){ P.peekText.textContent = 'Soccer sign-ups are open for Jake'; P.peekSub.textContent = 'Tap to see where his class is going'; }
+    else { P.peekText.textContent = 'Need a hand today?'; P.peekSub.textContent = 'Tap me, I can sign up, plan or remind'; }
+    positionPeek(P);
+    P.peek.classList.add('on');
+    P.peek.animate([{opacity:0,transform:'translateY(8px) scale(.6)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:reduced?1:420,easing:OUT,fill:'forwards'});
+    clearTimeout(P.peekHide); P.peekHide = setTimeout(()=>hidePeek(P), 4200);
+  }
+  function hidePeek(P){
+    clearTimeout(P.peekHide);
+    if (!P.peek.classList.contains('on')) return;
+    P.peek.classList.remove('on');
+    P.peek.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'translateY(4px) scale(.85)'}],{duration:reduced?1:200,easing:'ease-in',fill:'forwards'});
+  }
+  function positionPeek(P){
+    const [hl, ht] = POS[P.layout], cx = hl + 32;
+    const w = P.peek.offsetWidth || 260, hgt = P.peek.offsetHeight || 54;
+    P.peek.style.left = Math.max(12, Math.min(393 - 12 - w, cx - w/2)) + 'px';
+    P.peek.style.top = (ht - 14 - hgt) + 'px';
+  }
+
+  // ---------- notched bar path ----------
+  // bar top edge at y=0, notch = circle (radius button/2 + gap) centred on the edge, joined by fillets
+  function notchPaths(W, H, cx, r, gap, f){
+    const R_ = r + gap, d = Math.sqrt((R_+f)**2 - f*f), k = R_/(R_+f);
+    const lx = cx - d, rx = cx + d, tx = d*k, ty = f*k;
+    const top = y0 => `M0,${y0} L${lx},${y0} A${f},${f} 0 0 1 ${cx-tx},${ty+y0} A${R_},${R_} 0 0 0 ${cx+tx},${ty+y0} A${f},${f} 0 0 1 ${rx},${y0} L${W},${y0}`;
+    return {edge: top(0.5), fill: top(0) + ` L${W},${H} L0,${H} Z`};
+  }
+  const NOTCH = notchPaths(393, 86, 196.5, 32, 6, 10);
+
+  // ---------- one phone ----------
+  const tpl = document.getElementById('phoneTpl');
+  function mountPhone(root){
+    const layout = root.dataset.layout;
+    root.appendChild(tpl.content.cloneNode(true));
+    root.classList.toggle('docked', layout === 'docked');
+    root.querySelector('.notch-fill').setAttribute('d', NOTCH.fill); root.querySelector('.notch-edge').setAttribute('d', NOTCH.edge);
+    const q = s => root.querySelector(s);
+    const P = {root, layout, open:false, peeks:0, peekHide:null, pressed:false,
+      peek:q('.peek'), peekText:q('.peek-text'), peekSub:q('.peek-sub'), sheet:q('.sheet'), scrim:q('.scrim'), thinking:q('.thinking'), proposal:q('.proposal')};
+    const [l,t] = POS[layout];
+    P.hero = makeHero(root, 64, {left:l, top:t, z:4, invite:true, phone:P});
+    P.mini = makeHero(q('.mini'), 34, {button:false, left:0, top:0}); P.mini.el.style.boxShadow = 'none';
+    const h = P.hero;
+    const tapOpen = () => { stopLoops(h); pressDown(h); setTimeout(()=>{ pressUp(h); setTimeout(()=>openSheet(P),220); },120); };
+    h.el.addEventListener('pointerdown', e => { if (P.open) return; try { h.el.setPointerCapture(e.pointerId); } catch (_) {} P.pressed = true; stopLoops(h); pressDown(h); });
+    h.el.addEventListener('pointerup', () => { if (P.open || !P.pressed) return; P.pressed = false; pressUp(h); setTimeout(()=>openSheet(P), 220); });
+    h.el.addEventListener('pointercancel', () => { if (!P.pressed) return; P.pressed = false; pressUp(h); idle(h); });
+    h.el.addEventListener('keydown', e => { if ((e.key==='Enter'||e.key===' ') && !P.open){ e.preventDefault(); tapOpen(); } });
+    P.peek.addEventListener('click', () => { if (!P.open){ hidePeek(P); tapOpen(); } });
+    P.scrim.addEventListener('click', () => closeSheet(P));
+    P.proposal.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click', () => closeSheet(P)));
+    idle(h); setTimeout(()=>{ badgeOn(h); proposalLoop(h, 3); }, 900);
+    return P;
+  }
+  function openSheet(P){
+    P.open = true; hidePeek(P); badgeOff(P.hero); clearInterval(P.hero.timer);
+    P.scrim.classList.add('on');
+    P.sheet.animate([{transform:'translateY(105%)'},{transform:'translateY(0)'}],{duration:reduced?1:420,easing:'cubic-bezier(.2,.9,.3,1)',fill:'forwards'});
+    P.thinking.style.display='flex'; P.proposal.style.display='none';
+    P.mini.angle = 0; P.mini.clover.spin.getAnimations().forEach(a=>a.cancel());
+    working(P.mini);
+    setTimeout(()=>{ stopWorking(P.mini); P.thinking.style.display='none'; P.proposal.style.display='block';
+      P.proposal.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:reduced?1:320,easing:'ease-out',fill:'forwards'}); }, reduced ? 300 : 1300);
+  }
+  function closeSheet(P){
+    if (!P.open) return; P.open = false;
+    P.scrim.classList.remove('on');
+    P.sheet.animate([{transform:'translateY(0)'},{transform:'translateY(105%)'}],{duration:reduced?1:300,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
+    if (!reduced) turnTo(P.hero, P.hero.angle - 90, 520, 'cubic-bezier(.2,.9,.25,1.1)');
+    idle(P.hero);
+  }
+
+  const phones = [...document.querySelectorAll('.phone[data-layout]')].map(mountPhone);
+
+  // ---------- spec demos ----------
+  const demos = {};
+  function restartDemos(){
+    for (const id of ['demoIdle','demoProposal','demoPress','demoWork']){
+      const host = document.getElementById(id);
+      if (demos[id]){ stopLoops(demos[id]); clearInterval(demos[id].loop); host.innerHTML = ''; }
+      demos[id] = makeHero(host, 96, {button:false, invite:id==='demoIdle', demo:true});
+    }
+    idle(demos.demoIdle);
+    const p = demos.demoProposal; idle(p); badgeOn(p); proposalLoop(p);
+    const pr = demos.demoPress; idle(pr);
+    pr.loop = setInterval(()=>{ stopLoops(pr); pressDown(pr); setTimeout(()=>{ pressUp(pr); setTimeout(()=>idle(pr),700); }, 260); }, 2600);
+    const w = demos.demoWork; working(w); setTimeout(()=>stopWorking(w), 2200);
+    w.loop = setInterval(()=>{ working(w); setTimeout(()=>stopWorking(w), 2200); }, 3400);
+  }
+  function renderIdleSpec(){ const sp = IDLE_SPEC[idleStyle]; document.getElementById('idleName').textContent = sp.name; document.getElementById('idleDesc').textContent = sp.desc; document.getElementById('idleCode').textContent = sp.code; }
+
+  // ---------- review controls ----------
+  document.querySelectorAll('[data-idle]').forEach(b=>b.addEventListener('click',()=>{
+    idleStyle = b.dataset.idle;
+    document.querySelectorAll('[data-idle]').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+    renderIdleSpec();
+    phones.forEach(P=>{ P.peeks = 0; if (!P.open) idle(P.hero); });
+    restartDemos();
+  }));
+  document.getElementById('btnPush').addEventListener('click', ()=>{
+    phones.forEach(P=>{ const was = P.open; if (was) closeSheet(P); P.peeks = 0; setTimeout(()=>{ badgeOn(P.hero); proposalLoop(P.hero, 3); }, was?350:0); });
+  });
+  const rmBtn = document.getElementById('btnRM');
+  rmBtn.addEventListener('click', ()=>{
+    reduced = !reduced; rmBtn.setAttribute('aria-pressed', String(reduced));
+    restartDemos(); phones.forEach(P=>{ if (!P.open){ idle(P.hero); if (P.hero.badgeOn) proposalLoop(P.hero,3); } });
+  });
+
+  renderIdleSpec();
+  restartDemos();
+})();
+</script>
+<style>.sheet-head .mini[data-live-orb]{background:none}.sheet-head .mini>canvas{width:100%;height:100%;display:block;background:none}</style><script>/*
+ * Sprout's vanilla-canvas adapter for RareFormLabs/thinking-orbs.
+ * Source: https://github.com/RareFormLabs/thinking-orbs (v0.1.1)
+ *
+ * This keeps the repository's exact 64 px `working`, `listening` and
+ * `composing` geometry and presets, with its grayscale ink mapped onto Sprout's official
+ * green tokens. The original package is a Vue component; this small adapter
+ * exposes the same canvas animation to this dependency-free prototype.
+ * Copyright (c) 2026 Jakub Antalik. MIT license: vendor/THINKING-ORBS-LICENSE.
+ */
+(function () {
+  "use strict";
+
+  const LABELS = {
+    working: "Working…",
+    listening: "Listening…",
+    composing: "Composing…",
+  };
+
+  const SPROUT_INK = [
+    { at: 0, rgb: [30, 62, 43] },
+    { at: 0.28, rgb: [24, 99, 56] },
+    { at: 0.62, rgb: [87, 154, 116] },
+    { at: 1, rgb: [226, 233, 227] },
+  ];
+
+  const STATE_ALIASES = {
+    listeningActive: "listening",
+    listeningQuiet: "listening",
+    processing: "composing",
+    working: "working",
+    listening: "listening",
+    composing: "composing",
+  };
+
+  const PROFILES = {
+    // `orbits` mode, 64 px preset: speed 1.885, counts and radii at 1x
+    working: {
+      speed: 1.885,
+      opts: {
+        orbitN: 12,
+        ghostN: 40,
+        ghostR: 0.9,
+        ghostA: 0.5,
+        particles: 3,
+        partR: 1.2,
+        partRDepth: 1.6,
+        rsPow: 0.6,
+        rMin: 0.3,
+      },
+    },
+    listening: {
+      speed: 4.388,
+      opts: {
+        rings: 9,
+        lonDensity: 23,
+        rBase: 0.6,
+        rDepth: 1.7,
+        rsPow: 0.6,
+        rMin: 0.3,
+      },
+    },
+    composing: {
+      speed: 2.34,
+      opts: {
+        lanes: 3,
+        segs: 44,
+        ghostN: 38,
+        rBase: 0.935,
+        rDepth: 1.445,
+        rsPow: 0.6,
+        rMin: 0.3,
+        spin: 0,
+        bandMul: 3.9,
+        wobMul: 1,
+      },
+    },
+  };
+
+  function fibDir(i, n) {
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const y = 1 - (2 * (i + 0.5)) / n;
+    const radius = Math.sqrt(1 - y * y);
+    const angle = i * golden;
+    return [radius * Math.cos(angle), y, radius * Math.sin(angle)];
+  }
+
+  function hashD(a, b) {
+    const h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+    return h - Math.floor(h);
+  }
+
+  function makeProj(yaw, tilt, cx, cy, scale) {
+    const st = Math.sin(tilt);
+    const ct = Math.cos(tilt);
+    const sy = Math.sin(yaw);
+    const cyw = Math.cos(yaw);
+    return (x, y, z) => {
+      const x1 = x * cyw + z * sy;
+      const z1 = -x * sy + z * cyw;
+      const y1 = y * ct - z1 * st;
+      const z2 = y * st + z1 * ct;
+      return [cx + x1 * scale, cy - y1 * scale, z2];
+    };
+  }
+
+  function radiusScale(size, power) {
+    return (size / 300) ** power;
+  }
+
+  function sproutInk(value) {
+    const amount = Math.min(1, Math.max(0, value));
+    const upperIndex = SPROUT_INK.findIndex((stop) => stop.at >= amount);
+    if (upperIndex <= 0) return SPROUT_INK[0].rgb;
+    const lower = SPROUT_INK[upperIndex - 1];
+    const upper = SPROUT_INK[upperIndex];
+    const mix = (amount - lower.at) / (upper.at - lower.at);
+    return lower.rgb.map((channel, index) =>
+      Math.round(channel + (upper.rgb[index] - channel) * mix),
+    );
+  }
+
+  function paint(ctx, dots, dark, rMin = 0.3) {
+    dots.sort((a, b) => a.z - b.z);
+    for (const dot of dots) {
+      const alpha = dot.a ?? 1;
+      if (alpha < 0.02) continue;
+      const white = Math.min(1, Math.max(0, dot.white));
+      const [red, green, blue] = sproutInk(dark ? 1 - white : white);
+      ctx.fillStyle = `rgba(${red},${green},${blue},${alpha})`;
+      ctx.beginPath();
+      ctx.arc(dot.x, dot.y, Math.max(rMin, dot.r), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawListening(ctx, size, time, dark, options) {
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = (size / 2) * 0.874;
+    const project = makeProj(time * 0.18, 0.38, cx, cy, 1);
+    const radiusMultiplier = radiusScale(size, options.rsPow ?? 0.6);
+    const dots = [];
+
+    for (let ring = 0; ring <= options.rings; ring += 1) {
+      const latitude = -Math.PI / 2 + (ring / options.rings) * Math.PI;
+      const cosLatitude = Math.cos(latitude);
+      const sinLatitude = Math.sin(latitude);
+      const wave =
+        0.62 * Math.sin(time * 2.1 - ring * 0.52) +
+        0.38 * Math.sin(time * 1.27 + ring * 0.83);
+      const ringRadius = radius * (0.88 + 0.105 * wave);
+      const longitudeCount = Math.max(
+        1,
+        Math.round(Math.abs(cosLatitude) * options.lonDensity),
+      );
+
+      for (let longitudeIndex = 0; longitudeIndex < longitudeCount; longitudeIndex += 1) {
+        const longitude = (longitudeIndex / longitudeCount) * 2 * Math.PI;
+        const [x, y, z] = project(
+          cosLatitude * Math.cos(longitude) * ringRadius,
+          sinLatitude * ringRadius,
+          cosLatitude * Math.sin(longitude) * ringRadius,
+        );
+        const depth = (z / radius + 1) / 2;
+        const crest = Math.max(0, wave);
+        dots.push({
+          x,
+          y,
+          z,
+          r:
+            ((options.rBase ?? 0.6) + (options.rDepth ?? 1.7) * depth) *
+            (1 + 0.4 * crest) *
+            radiusMultiplier,
+          white: 0.66 - 0.56 * depth - 0.1 * crest,
+        });
+      }
+    }
+    paint(ctx, dots, dark, options.rMin);
+  }
+
+  // particles on tilted orbits, each with a faint ghost path (upstream engine/orbits.ts)
+  function drawWorking(ctx, size, time, dark, options) {
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = (size / 2) * 0.82;
+    const project = makeProj(time * 0.12, 0.3, cx, cy, 1);
+    const radiusMultiplier = radiusScale(size, options.rsPow ?? 0.6);
+    const dots = [];
+
+    for (let orbit = 0; orbit < options.orbitN; orbit += 1) {
+      const h1 = hashD(orbit, 1.7);
+      const h2 = hashD(orbit, 5.2);
+      const h3 = hashD(orbit, 8.9);
+      const orbitRadius = radius * (0.45 + 0.52 * h1);
+      const theta = h1 * 2 * Math.PI;
+      const phi = Math.acos(2 * h2 - 1);
+      const nx = Math.sin(phi) * Math.cos(theta);
+      const ny = Math.cos(phi);
+      const nz = Math.sin(phi) * Math.sin(theta);
+      let ux = -ny;
+      let uy = nx;
+      const uz = 0;
+      const length = Math.max(1e-6, Math.sqrt(ux * ux + uy * uy));
+      ux /= length;
+      uy /= length;
+      const vx = ny * uz - nz * uy;
+      const vy = nz * ux - nx * uz;
+      const vz = nx * uy - ny * ux;
+      const speed = (0.25 + 0.55 * h3) * (h3 > 0.5 ? 1 : -1);
+      const at = (angle) => project(
+        (ux * Math.cos(angle) + vx * Math.sin(angle)) * orbitRadius,
+        (uy * Math.cos(angle) + vy * Math.sin(angle)) * orbitRadius,
+        (uz * Math.cos(angle) + vz * Math.sin(angle)) * orbitRadius,
+      );
+
+      for (let k = 0; k < options.ghostN; k += 1) {
+        const [x, y, z] = at((k / options.ghostN) * 2 * Math.PI);
+        const depth = (z / orbitRadius + 1) / 2;
+        dots.push({ x, y, z, r: options.ghostR * radiusMultiplier, white: 0.72, a: options.ghostA * (0.4 + 0.6 * depth) });
+      }
+      for (let m = 0; m < options.particles; m += 1) {
+        const [x, y, z] = at(time * speed + (m / options.particles) * 2 * Math.PI + h2 * 6);
+        const depth = (z / orbitRadius + 1) / 2;
+        dots.push({ x, y, z, r: (options.partR + options.partRDepth * depth) * radiusMultiplier, white: 0.3 - 0.22 * depth });
+      }
+    }
+    paint(ctx, dots, dark, options.rMin);
+  }
+
+  function drawComposing(ctx, size, time, dark, options) {
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = (size / 2) * 0.78;
+    const spin = options.spin ?? 1;
+    const project = makeProj(time * 0.1 * spin, 0.3, cx, cy, 1);
+    const radiusMultiplier = radiusScale(size, options.rsPow ?? 0.6);
+    const dots = [];
+
+    for (let i = 0; i < options.ghostN; i += 1) {
+      const direction = fibDir(i, options.ghostN);
+      const [x, y, z] = project(
+        direction[0] * radius,
+        direction[1] * radius,
+        direction[2] * radius,
+      );
+      const depth = (z / radius + 1) / 2;
+      dots.push({
+        x,
+        y,
+        z,
+        r: 0.8 * radiusMultiplier,
+        white: 0.78,
+        a: 0.1 + 0.22 * depth,
+      });
+    }
+
+    const yaw = time * 0.24 * spin;
+    const tilt = 0.55 + 0.3 * Math.sin(time * 0.18) * spin;
+    const ux = Math.cos(yaw);
+    const uy = 0;
+    const uz = Math.sin(yaw);
+    const vx = -uz * Math.sin(tilt);
+    const vy = Math.cos(tilt);
+    const vz = ux * Math.sin(tilt);
+    const nx = uy * vz - uz * vy;
+    const ny = uz * vx - ux * vz;
+    const nz = ux * vy - uy * vx;
+    const lanes = Math.max(1, Math.round(options.lanes * options.bandMul));
+
+    for (let lane = 0; lane < lanes; lane += 1) {
+      const laneOffset = (lane - (lanes - 1) / 2) * 0.075;
+      const edge =
+        Math.abs(lane - (lanes - 1) / 2) / Math.max(1, (lanes - 1) / 2);
+      for (let segment = 0; segment < options.segs; segment += 1) {
+        const angle = (segment / options.segs) * 2 * Math.PI;
+        const wobble =
+          (0.16 * Math.sin(angle * 3 - time * 1.7 + lane * 0.22) +
+            0.07 * Math.sin(angle * 5 + time * 1.1)) *
+          options.wobMul;
+        const offset = laneOffset + wobble;
+        const x = ux * Math.cos(angle) + vx * Math.sin(angle) + nx * offset;
+        const y = uy * Math.cos(angle) + vy * Math.sin(angle) + ny * offset;
+        const z = uz * Math.cos(angle) + vz * Math.sin(angle) + nz * offset;
+        const length = Math.sqrt(x * x + y * y + z * z);
+        const [projectedX, projectedY, projectedZ] = project(
+          (x / length) * radius,
+          (y / length) * radius,
+          (z / length) * radius,
+        );
+        const depth = (projectedZ / radius + 1) / 2;
+        dots.push({
+          x: projectedX,
+          y: projectedY,
+          z: projectedZ,
+          r:
+            ((options.rBase ?? 1.1) + (options.rDepth ?? 1.7) * depth) *
+            (1 - 0.25 * edge) *
+            radiusMultiplier,
+          white: 0.52 - 0.44 * depth + 0.18 * edge,
+          a: 0.4 + 0.6 * depth,
+        });
+      }
+    }
+    paint(ctx, dots, dark, options.rMin);
+  }
+
+  function create(canvas, config = {}) {
+    const context = canvas?.getContext("2d");
+    if (!context) return null;
+
+    const size = 64;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dark = config.theme === "dark";
+    const speedMultiplier = Number.isFinite(config.speed) ? config.speed : 1;
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let state = STATE_ALIASES[config.state] || "listening";
+    let wantsToPlay = false;
+    let isVisible = true;
+    let animationFrame = 0;
+
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", LABELS[state]);
+
+    function draw(timeSeconds) {
+      const profile = PROFILES[state];
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.clearRect(0, 0, size, size);
+      const time = timeSeconds * profile.speed * speedMultiplier;
+      if (state === "working") {
+        drawWorking(context, size, time, dark, profile.opts);
+      } else if (state === "composing") {
+        drawComposing(context, size, time, dark, profile.opts);
+      } else {
+        drawListening(context, size, time, dark, profile.opts);
+      }
+      canvas.dataset.ready = "1";
+    }
+
+    function stop() {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+    }
+
+    function loop(now) {
+      draw(now / 1000);
+      if (wantsToPlay && isVisible && !reducedMotion.matches) {
+        animationFrame = requestAnimationFrame(loop);
+      } else {
+        animationFrame = 0;
+      }
+    }
+
+    function start() {
+      if (animationFrame || !wantsToPlay || !isVisible) return;
+      if (reducedMotion.matches) {
+        draw(0.6);
+        return;
+      }
+      animationFrame = requestAnimationFrame(loop);
+    }
+
+    const visibilityObserver =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(([entry]) => {
+            isVisible = entry.isIntersecting;
+            if (isVisible && document.visibilityState !== "hidden") start();
+            else stop();
+          });
+    visibilityObserver?.observe(canvas);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") stop();
+      else start();
+    });
+    reducedMotion.addEventListener("change", () => {
+      stop();
+      draw(0.6);
+      start();
+    });
+
+    draw(reducedMotion.matches ? 0.6 : performance.now() / 1000);
+
+    return {
+      setState(nextState) {
+        const resolved = STATE_ALIASES[nextState];
+        if (!resolved || resolved === state) return;
+        state = resolved;
+        canvas.setAttribute("aria-label", LABELS[state]);
+        draw(reducedMotion.matches ? 0.6 : performance.now() / 1000);
+      },
+      play() {
+        wantsToPlay = true;
+        start();
+      },
+      pause() {
+        wantsToPlay = false;
+        stop();
+      },
+      draw() {
+        draw(reducedMotion.matches ? 0.6 : performance.now() / 1000);
+      },
+    };
+  }
+
+  window.SproutThinkingOrb = { create };
+})();
+</script><script>/* Use the existing Sprout renderer for every visible Assist orb, with one animation loop. */
+(() => {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const profiles = Object.fromEntries(['working', 'composing', 'listening'].map(state => {
+    const canvas = document.createElement('canvas');
+    return [state, { canvas, api: SproutThinkingOrb.create(canvas, { state }) }];
+  }));
+  let frame = 0;
+  function mount() {
+    document.querySelectorAll('img.mini-orb, img.approved-orb, .orb:not([data-live-orb]), .sheet-head .mini:not([data-live-orb]), canvas[data-orb-header]').forEach(el => {
+      const canvas = document.createElement('canvas');
+      canvas.className = el.className;
+      if (el.matches('img,canvas')) canvas.id = el.id;
+      canvas.width = canvas.height = 128;
+      canvas.dataset.liveOrb = 'true';
+      canvas.setAttribute('aria-hidden', 'true');
+      if (el.matches('img,canvas')) el.replaceWith(canvas);
+      else { el.dataset.liveOrb = 'true'; el.replaceChildren(canvas); }
+    });
+  }
+  function draw() {
+    frame = 0;
+    if (document.hidden) return;
+    const used = new Set();
+    document.querySelectorAll('canvas[data-live-orb]').forEach(canvas => {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth || canvas.closest('[inert]')) return;
+      const state = canvas.closest('.typing-row,.work') || canvas.closest('.row')?.querySelector('.typing') || (canvas.closest('.header') && canvas.closest('[data-busy="true"]')) ? 'composing' : 'working';
+      const profile = profiles[state];
+      if (!used.has(state)) { profile.api.draw(); used.add(state); }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 128, 128);
+      ctx.drawImage(profile.canvas, 0, 0, 128, 128);
+      canvas.dataset.orbState = state;
+    });
+    if (!reduced.matches && document.querySelector('#btnRM')?.getAttribute('aria-pressed') !== 'true') frame = requestAnimationFrame(draw);
+  }
+  function refresh() { mount(); if (!frame) draw(); }
+  new MutationObserver(refresh).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('visibilitychange', () => { cancelAnimationFrame(frame); frame = 0; refresh(); });
+  reduced.addEventListener('change', () => { cancelAnimationFrame(frame); frame = 0; refresh(); });
+  document.addEventListener('transitionend', refresh);
+  document.querySelector('#btnRM')?.addEventListener('click', () => { cancelAnimationFrame(frame); frame = 0; refresh(); });
+  refresh();
+})();
+</script></body>
+</html>

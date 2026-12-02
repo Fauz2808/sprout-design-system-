@@ -2,24 +2,28 @@
    home-v2 / daily-brief / home-v3 / assist-scrolly / version-c. Only what the merged page adds or overrides. */
 
 /* ── 1 · hero: C's chip line under the headline, the store badges are the only buttons ── */
-.hero2.village .c-chips { margin-top: 18px; }
+/* Ahmad, 27 Nov: the chip line was the headline's serif at nearly its size and competed with it. Body sans, smaller and
+   a touch softer, so "It takes a village…" is the one big voice; the chips keep the line scannable. */
+.hero2.village .c-chips { margin-top: 18px; max-width: 34em; font: 400 clamp(16px, 1.3vw, 19px)/1.75 var(--sans); color: rgb(255 255 255 / .88); text-wrap: balance; }
+.hero2.village .c-chips .c-chip { font-weight: 500; color: #fff; }
 .hero2.village .cta { margin-top: 28px; }
 .hero2.village .badges img { height: 50px; width: auto; }
-@media (max-width: 820px) { .hero2.village .badges img { height: 44px; } }
+@media (max-width: 820px) { .hero2.village .badges img { height: 44px; } .hero2.village .c-chips { font-size: 16px; } }
+/* Ahmad, 27 Nov: the two badges stay on one line on every phone. They share the row and shrink together (never taller
+   than 44px), instead of Google Play wrapping under the App Store badge. */
+@media (max-width: 520px) {
+  .hero2.village .badges { flex-wrap: nowrap; justify-content: center; gap: 8px; }
+  .hero2.village .badges a { flex: 0 1 150px; min-width: 0; }
+  .hero2.village .badges img { width: 100%; height: auto; max-height: 44px; object-fit: contain; }
+}
 
 /* ── 3 · Daily Brief: "Connect your email" and "One brief, both parents" as two beats under one header; the stage holds
    the Gmail inbox beside the real brief phone. Side by side from 1100px, stacked (inbox above phone) below that. ── */
 .story.mail .story-wrap { grid-template-columns: minmax(0, .82fr) minmax(0, 1.38fr); gap: clamp(32px, 4.4vw, 64px); }
-.mail .beat { margin-top: clamp(22px, 2.6vw, 34px); padding-left: 18px; border-left: 2px solid #d9d4c8; transition: opacity .5s, border-color .5s; }
+.mail .beat { margin-top: clamp(22px, 2.6vw, 34px); padding-left: 18px; border-left: 2px solid #d9d4c8; }
 .mail .beat h3 { margin: 0; font: 500 clamp(21px, 1.9vw, 26px)/1.2 var(--serif); color: var(--ink); }
 .mail .beat p { margin: 8px 0 0; font-size: clamp(16px, 1.25vw, 18px); line-height: 1.5; }
-.mail .b1 { border-color: var(--green); }
-.mail .tap-hint { margin-top: 14px !important; }
-@media (prefers-reduced-motion: no-preference) {
-  .mail .b2 { opacity: .42; }
-  .mail.landed .b1 { border-color: #d9d4c8; }
-  .mail.landed .b2 { opacity: 1; border-color: var(--green); }
-}
+.mail .beat { border-color: var(--green); }   /* both beats at full strength (Tony, 27 Nov: "why some of it is greyed out") */
 
 .mail-stage { --pw: min(360px, max(260px, calc((100svh - 176px) * 393 / 852)));
   display: grid; grid-template-columns: minmax(0, 1fr) var(--pw); align-items: start; gap: clamp(14px, 1.8vw, 24px); }

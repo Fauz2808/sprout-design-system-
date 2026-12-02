@@ -1661,12 +1661,12 @@ window.SPROUT_MAP = {
    "row_id": "15715:52891",
    "pill": "REFERENCE",
    "what": "Ahmad’s editable copy of the Daily Brief (sections 1 and 2), plus 3 · School emails to to-dos (Gmail) and 5 · Email to to-do + event.",
-   "status_text": "Working copy. The dev-ready version is on the Dev Ready page (13266:240565).",
+   "status_text": "Working copy. The old Dev Ready frame (13266:240565) is superseded; the current Daily Brief is 15866:59799.",
    "open_text": "None.",
    "figma": "13990:26015",
    "url": "https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/?node-id=13990-26015",
    "design": "Unverified",
-   "design_ev": "Working copy. The dev-ready version is on the Dev Ready page (13266:240565).",
+   "design_ev": "Working copy. The old Dev Ready frame (13266:240565) is superseded; the current Daily Brief is 15866:59799.",
    "handoff": "Not recorded",
    "handoff_ev": "",
    "release": "Unverified",
@@ -4308,7 +4308,7 @@ window.SPROUT_MAP = {
     },
     {
      "t": "How the request looks in Chat",
-     "st": "gap"
+     "st": "built"
     }
    ],
    "src": "assist-map"
@@ -4590,7 +4590,7 @@ window.SPROUT_MAP = {
     },
     {
      "t": "How the request looks in Chat",
-     "st": "gap"
+     "st": "built"
     },
     {
      "t": "Classmates going",

@@ -146,7 +146,7 @@ function allPlaces(p){
 /* ---------- the flow ---------- */
 X.flows.dateD = async (p, opt = {}) => {
   sub(p, `Date night · ${night.day}`);
-  await p.say(opt.fromPush ? 'You and Dana are both free Saturday after 6, and your last night out was 5 weeks ago. Here’s what I found.' : 'Let’s plan it. You and Dana are both free Saturday after 6. Here’s what I found.', 1000);
+  await p.say(opt.fromPush ? 'Your last night out was 5 weeks ago, so I looked at Saturday after 6. Here’s what I found.' : 'Let’s plan it for Saturday after 6. Here’s what I found.', 1000);
   p.note('Checked 14 places', 'Tables for 2 on Saturday · under 15 min from home', 'ph-fork-knife');
   await sleep(300);
   await p.say('My pick is Olive & Ember: a patio table at 7, and Priya and Aisha from Maya’s class loved it.', 1000);
@@ -222,7 +222,7 @@ if (route === 'date-night-v2') {
   const head = $('.dbhead .mid span'); if (head) head.textContent = 'Thursday, July 30';
   const lock = el(`<div class="lock" role="button" aria-label="Open the Sprout notification">
     <div class="ldate">Thursday, July 30</div><div class="ltime">4:12</div>
-    <div class="lnote"><img src="/assets/app-icon-180.png" alt=""><div><b>Sprout<small>now</small></b><p><strong>Saturday night is free</strong><br>You and Dana are both free after 6. Olive &amp; Ember has a table at 7. Date night?</p></div></div>
+    <div class="lnote"><img src="/assets/app-icon-180.png" alt=""><div><b>Sprout<small>now</small></b><p><strong>Saturday night is free</strong><br>Olive &amp; Ember has a table at 7. Date night?</p></div></div>
     <div class="lhint">Tap the notification</div></div>`);
   $('#phone').appendChild(lock);
   lock.querySelector('.lnote').onclick = () => { lock.classList.add('gone'); setTimeout(() => { lock.remove(); X.start('dateD', { fromPush:true }); }, 380); };

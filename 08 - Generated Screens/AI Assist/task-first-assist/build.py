@@ -24,8 +24,8 @@ ROUTES = ['assist', 'sports', 'summer-camps', 'own-sitters', 'class-families', '
           'sitter-profile',
           'playdate', 'playdate-new-time', 'playdate-cant', 'playdate-invite',
           'ui-a', 'ui-b', 'ui-c', 'pay-todo', 'happening-am', 'happening-pm',
-          'book-a-sitter', 'book-a-sitter-saved', 'plan-a-date-night', 'booked-evening', 'chat-history', 'add-account', 'assist-ongoing', 'after-school', 'tutoring',
-          'carpool-a', 'carpool-b', 'plan-carpool', 'plan-carpool-none', 'plan-carpool-new-time']
+          'book-a-sitter', 'book-a-sitter-saved', 'plan-a-date-night', 'booked-evening', 'chat-history', 'add-account', 'assist-ongoing', 'assist-closing', 'plan-carpool-no-home', 'plan-carpool-home-saved', 'after-school', 'tutoring',
+          'carpool-a', 'carpool-b', 'plan-carpool', 'plan-carpool-none', 'plan-carpool-new-time', 'plan-carpool-two-schools']
 
 ssc = SSC.read_text()
 css = re.search(r'<style>(.*?)</style>', ssc, re.S).group(1)
@@ -95,6 +95,12 @@ if (APP / 'sprout-map.html').exists():   # I1 (17 Nov): whole-Sprout map; data i
 (SITE / 'sitter-date-night' / 'index.html').write_text((APP / 'sitter-review.html').read_text())
 (SITE / 'date-night' / 'index.html').write_text((APP / 'date-night-review.html').read_text().replace('?v=0', '?v=' + v))
 shutil.copytree(APP / 'assets', SITE / 'assets')
+# A1 (1 Dec): the Lottie clover, copied from its source so the two can never drift; /nav-compare/ = current vs Lottie in the real tab bar
+shutil.copy2(HERE.parent.parent / 'Home' / 'assist-tab-motion' / 'lottie' / 'assist-clover.json', SITE / 'assets' / 'assist-clover-lottie.json')
+shutil.copy2(HERE.parent.parent / 'Home' / 'assist-tab-motion' / 'lottie' / 'assist-clover-vector.json', SITE / 'assets' / 'assist-clover-vector-lottie.json')
+shutil.copy2(HERE.parent.parent / 'Home' / 'assist-tab-motion' / 'lottie' / 'assist-clover-blender.json', SITE / 'assets' / 'assist-clover-blender-lottie.json')
+(SITE / 'nav-compare').mkdir(exist_ok=True)
+(SITE / 'nav-compare' / 'index.html').write_text((APP / 'nav-compare.html').read_text())
 (SITE / 'vercel.json').write_text(json.dumps({'cleanUrls': True, 'trailingSlash': True,
     'headers': [{'source': '/(.*)', 'headers': [{'key': 'X-Robots-Tag', 'value': 'noindex, nofollow'}]}]}))
 print(f'Built {SITE}: {len(ROUTES) + 1} routes')

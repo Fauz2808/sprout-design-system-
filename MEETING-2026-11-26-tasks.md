@@ -97,7 +97,7 @@ Scan semua task di atas terhadap chat Tony, transkrip, dan link live. Empat masa
 - [x] **V39.** Slide 4 dan 5 diekspor ulang dari [screenshots-v39-people.html](<08 - Generated Screens/App Store/screenshots-v39-people.html>); slide 1, 2, 3, dan 6 identik piksel dengan V38. [Paket iPhone V39](<08 - Generated Screens/App Store/exports/v39/full-set/Sprout App Store - iPhone Review V39.zip>). Ekspor sekarang `export-v22.mjs --version 39 [--device iphone63]` lalu `make-review-set.py 39`.
 - [x] [Laporan tim](REPORT-2026-11-26.html) diperbarui ke V39, profil direktori, tanggal carpool, dan chat baru.
 - [ ] Ahmad cek di iPhone: `home-v3.html#community` dan slide 4 serta 5 V39.
-- [ ] Konfirmasi ke Tony: foto Tony dipakai sebagai suami Dana di slide 3 dan 4 (persona prototype “Morning, Tony”). Screenshot App Store bersifat publik.
+- [x] Konfirmasi ke Tony: foto Tony dipakai sebagai suami Dana di slide 3 dan 4 (persona prototype “Morning, Tony”). Screenshot App Store bersifat publik. Disetujui Ahmad 27 Nov.
 
 Masih terbuka dari scan, tidak diubah: kendaraan Live Activity berupa bus kuning padahal Priya menyetir mobil; avatar suami di header To-Do website menghadap samping; slide 3 “Monday, July 27” dengan to-do labu Oktober; judul penutup tanpa titik; catatan Ahmad di meeting 20:15 (“description too long”) belum jelas deskripsi yang mana; flow Playdate belum dicek untuk masalah gulir balik.
 
@@ -110,7 +110,7 @@ Dideploy ke [link review](https://sprout-reach-scene-iteration.vercel.app/home-v
 - [x] **Live Activity pakai mobil Carpool** (dari tile Assist), bukan bus. Pin lokasi tertutup avatar Priya di kartu; di lintasan kecil pin masih terlihat. Copy section dipersingkat.
 - [x] **Daily Brief:** avatar suami di header To-Do kini foto depan (edit dari foto dapur). Deskripsi section dipersingkat menjadi satu kalimat.
 - [ ] Mobil clay tanpa pin: generate ulang besok (batas harian gambar ElevenLabs free tier habis).
-- [ ] Ahmad pilih: hero dengan anak jadi default atau tidak.
+- [x] Ahmad pilih: hero dengan anak jadi default atau tidak. Tidak, hero sekarang tetap (27 Nov).
 
 ## Website Version C (26 Nov malam)
 

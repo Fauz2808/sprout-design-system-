@@ -162,6 +162,16 @@ replaced by review actions; those actions do not certify design approval or rele
 
 ## Jangan Lakukan (Anti-patterns)
 
+- **STRICT: never use stale app UI (Ahmad, 30 Nov 2026).** The current Daily Brief is the one in the
+  live Assist prototype (https://sprout-assist-tasks.vercel.app/, source `08 - Generated Screens/AI Assist/
+  task-first-assist/`): "Morning, <name>" greeting + weather pill, optional Assist tile, To-Do List card, docked
+  Assist tab bar. Its Figma source is `15866:59799` (D·01, SSC demo section `15866:54549`). App screens in any new
+  video, post, carousel, ad or prototype are exported fresh from that design for the piece, with node id and export
+  date written next to the file. OLD and banned: anything with the "Your day, in order. / Full, but manageable."
+  header or the "Need your attention" card, including the Dev Ready frames `13266:240565` / `14282:23224`, and every
+  static screen export in `01 - Website/sprout-reach-scene-iteration/assets/` (renamed copies too). Run
+  `python3 tools/ui_guard.py check <folder>` before sharing anything; it fails on denied files (by hash) and on the
+  old header text in coded UI. Not sure a screen is current? Ask Ahmad, don't guess.
 - **Don't trust a frozen export.** `14 - Sprout UI Design Directory` once held 183
   SVG (770 MB) + 183 PNG of Figma screens; they went stale and gave false
   confidence — you end up designing against an outdated look. Deleted 2026-07-13.

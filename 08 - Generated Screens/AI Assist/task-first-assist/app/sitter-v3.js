@@ -54,6 +54,10 @@ const STATE = { 'sitter-v3':'saved', 'sitter-v3-class':'class', 'sitter-v3-none'
 
 /* ---------- family + calendar (today is Monday, July 27) ---------- */
 const KIDS = [{ n:'Maya', age:7, cls:'Miss Taylor’s class', img:A + 'maya.webp' }, { n:'Jake', age:5, cls:'Miss Poole’s class', img:A + 'jake.webp' }];
+/* review only (?kids=3 | 4): more children, to check that every kid shows without sliding (Tony, 1 Dec). Made-up names. */
+{ const extra = [{ n:'Lily', age:4, cls:'Pre-K' }, { n:'Theo', age:9, cls:'Mr. Reyes’s class' }];
+  const n = +new URLSearchParams(location.search).get('kids'); if (n > 2) KIDS.push(...extra.slice(0, n - 2)); }
+const kidFace = k => k.img ? `<span class="uaph" style="background-image:url(${k.img})"></span>` : `<span class="uaph mono">${k.n[0]}</span>`;
 const DAYS = [['Thu', 30, 'Jul'], ['Fri', 31, 'Jul', 1], ['Sat', 1, 'Aug', 1], ['Sun', 2, 'Aug'], ['Mon', 3, 'Aug'], ['Tue', 4, 'Aug'], ['Wed', 5, 'Aug']]
   .map(([w, d, m, free], i) => ({ i, w, d, m, free, short:w, day:`${w}, ${m} ${d}`, long:`${{ Thu:'Thursday', Fri:'Friday', Sat:'Saturday', Sun:'Sunday', Mon:'Monday', Tue:'Tuesday', Wed:'Wednesday' }[w]}, ${m === 'Jul' ? 'July' : 'August'} ${d}`, cancel:'the evening before' }));
 /* S1 (Tony, 20 Nov US): a sitter defaults to today ("I don't know why it's showing Thursday... default to today").
@@ -92,6 +96,13 @@ const MY = STATE === 'saved' ? SAVED.map(x => ({ ...x })) : [];   // the family'
 const remember = s => { const i = MY.findIndex(x => x.n === s.n); if (i < 0) MY.push(s); else MY[i] = { ...MY[i], ...s }; return MY.find(x => x.n === s.n); };
 /* the family's details Sprout fills in, all editable (F4) */
 const FAMILY = { address:'10212 Banks Court, Austin', notes:'Bedtime 8:30. Maya reads first; Jake sleeps with the hall light on.', known:STATE === 'saved' };   // known = saved from an earlier booking
+/* A3 (Tony, 30 Nov standup): a parent who never gave a home address. Carpool's Home asks for it once (no GPS:
+   "what if you're not at home?") and saves it to the profile. Review: /plan-carpool-no-home/ */
+/* Ahmad, 1 Dec: the carpool demo starts like a new parent, with no home address saved (Assist home → Carpool,
+   /plan-carpool/). The saved-home version is /plan-carpool-home-saved/; other carpool review states keep it saved.
+   Only carpool reads homeSaved, so the sitter and playdate demos keep the sample address. */
+const ADDR_SAVED = !['', 'assist', 'plan-carpool', 'plan-carpool-no-home'].includes(route);   // A3d: places saved only in review states
+FAMILY.homeSaved = ADDR_SAVED;
 const face = (s, size = 46) => s.photo ? `<span class="uaph" style="width:${size}px;height:${size}px;background-image:url(${s.photo})"></span>` : `<span class="uaph uamono" style="width:${size}px;height:${size}px${size < 30 ? `;font-size:${Math.round(size * .5)}px` : ''}">${s.n[0]}</span>`;   // small monograms scale the letter to the circle (Ahmad, 22 Nov)
 
 /* ---------- time helpers (minutes since midnight) ---------- */
@@ -151,10 +162,9 @@ function whenCard(p, { mode = 'sitter', preset, canContinue } = {}){
       <div class="qk" style="${strip}" data-end-row>${variant === 'a' ? [2, 3, 4, 5, 6].map(h => `<button class="chip" style="flex:none" data-length="${h}">${h} hrs</button>`).join('') : ''}</div>` : '';
     const c = p.block(`<div class="card"><div class="ctop">${clay('calendar-check')}<div><div class="eyebrow">${dinner ? 'Date night' : birthday ? 'Birthday party' : classEvent ? 'Class event' : 'Sitter'}</div><div class="ttl">${dinner ? 'When are you going out?' : birthday ? 'When is the party?' : classEvent ? 'When is the event?' : 'When do you need a sitter?'}</div></div></div>
       <div class="ua-days">${LIST.map((d, i) => `<button class="ua-day${d.free ? ' free' : ''}" data-i="${i}"><small>${isToday(d) ? 'Today' : d.w}</small><b>${d.d}</b><i></i></button>`).join('')}</div>
-      <div class="ua-legend"><i></i>You and Dana are both free</div>
       <div class="dlabel" style="margin-top:16px">Quick options</div>
       ${sitterDays ? '<div class="ua-lead" data-lead hidden><i class="ph ph-clock-countdown"></i><span></span></div>' : ''}
-      <div class="qk">${QUICK.map(([a, b], i) => `<button class="chip" data-q="${i}">${dinner ? tl(a) : range(a, b)}</button>`).join('')}</div>
+      <div class="qk qk-one">${QUICK.map(([a, b], i) => `<button class="chip" data-q="${i}">${dinner ? tl(a) : range(a, b)}</button>`).join('')}</div>
       ${variant ? chipFields : `<div class="tf">${dinner ? `<button class="tf-f" data-f><small>Table around</small><b data-fv></b><i class="ph ph-caret-down"></i></button><button class="tf-f" data-t><small>Home by</small><b data-tv></b><i class="ph ph-caret-down"></i></button>`
         : `<button class="tf-f" data-f><small>Starts</small><b data-fv></b><i class="ph ph-caret-down"></i></button><button class="tf-f" data-t><small>Ends</small><b data-tv></b><i class="ph ph-caret-down"></i></button>`}</div>`}
       <div class="ua-dur"><i class="ph-fill ph-${dinner ? 'fork-knife' : birthday || classEvent ? 'calendar-blank' : 'moon-stars'}"></i><span data-d></span></div>
@@ -220,7 +230,7 @@ function whenCard(p, { mode = 'sitter', preset, canContinue } = {}){
 function kidsCard(p, cur, { birthday = false } = {}){
   return new Promise(res => {
     const c = p.block(`<div class="card"><div class="ctop">${clay('two-people')}<div><div class="eyebrow">${birthday ? 'Birthday party' : 'Sitter'}</div><div class="ttl">${birthday ? 'Whose birthday is it?' : 'Who is the sitter for?'}</div></div></div>
-      <div class="pd-kids" role="group" style="margin-top:12px">${KIDS.map(k => `<button type="button" class="pd-kid${!birthday && (!cur || cur.some(c => c.n === k.n)) ? ' on' : ''}" data-n="${k.n}"><span class="uaph" style="background-image:url(${k.img})"></span>${k.n}<i class="ph-bold ph-check"></i></button>`).join('')}</div>
+      <div class="pd-kids" role="group" style="margin-top:12px">${KIDS.map(k => `<button type="button" class="pd-kid${!birthday && (!cur || cur.some(c => c.n === k.n)) ? ' on' : ''}" data-n="${k.n}">${kidFace(k)}<span>${k.n}</span><i class="ph-bold ph-check"></i></button>`).join('')}</div>
       <button class="btn" style="margin-top:14px">Next · Maya and Jake</button></div>`).querySelector('.card');
     const btn = c.querySelector('.btn'), picks = [...c.querySelectorAll('.pd-kid')];
     const names = () => picks.filter(x => x.classList.contains('on')).map(x => x.dataset.n);
@@ -311,7 +321,7 @@ async function requestCard(p, w, kids, dinner){
   sug.querySelector('button').onclick = () => { addr.value = '10212 Banks Court, Austin'; paint(); notes.focus(); };
   paint(); p.scroll();
   await new Promise(r => ok.onclick = () => { if (!ok.disabled) r(); });
-  FAMILY.address = addr.value.trim(); FAMILY.notes = notes.value.trim(); FAMILY.known = true;
+  FAMILY.address = addr.value.trim(); FAMILY.notes = notes.value.trim(); FAMILY.known = true; FAMILY.homeSaved = true;
   card.querySelectorAll('input, textarea, button').forEach(b => b.disabled = true); ok.remove(); sug.remove();
   p.me(first ? FAMILY.address + (FAMILY.notes ? ' · notes added' : '') : 'Looks right');
 }
@@ -324,24 +334,102 @@ const CONTACTS = [['Aisha Khan', '(512) 555-0102'], ['Ben Ortiz', '(512) 555-011
   ['Emma Brooks', '(512) 555-0175'], ['Grace Lee', '(512) 555-0133'], ['Jordan Pike', '(512) 555-0148'], ['Mia Torres', '(512) 555-0184'], ['Nina Patel', '(512) 555-0156'], ['Sophie Hart', '(512) 555-0190']];
 /* A2 (Tony, 25 Nov): sharing a sitter starts here, several at once ("no one's gonna have them" saved). multi = tick
    any number, then Add; taken = phones already on the list (shown as Added). Single pick stays for Add a sitter. */
-function pickContact({ multi = false, taken = [] } = {}){
+/* ---------- A4 (Tony, 30 Nov standup): contacts permission ----------
+   iOS asks once: Limit Access / Allow Full Access / Don't Allow. Tony: "a lot of people are gonna probably not say all",
+   and with Limited the picker silently showed only a few people. Now: a Sprout line before the iOS alert (why full
+   access helps), a banner when access is limited (how many, Open Settings, Share more contacts — iOS 18 lets the app
+   show the system picker to add more without leaving), and a clear state when contacts are off.
+   Review: ?contacts=ask | limited | denied on any route (default full, so other demos are unchanged). */
+let CONTACT_ACCESS = new URLSearchParams(location.search).get('contacts') || 'full';
+const SHARED = new Set([0, 3, 5]);   // Limited: Aisha, Dana, Grace were shared
+const limitActs = () => `<div class="ct-limit-acts"><button type="button" data-more><i class="ph ph-plus"></i>Share more contacts</button><button type="button" data-settings><i class="ph ph-gear-six"></i>Open Settings</button></div>`;
+const limitBanner = () => CONTACT_ACCESS !== 'limited' ? '' : `<div class="ct-limit"><i class="ph ph-info"></i><div><b>Sprout can see ${SHARED.size} of your contacts</b><small>You chose which ones to share. To find anyone else, share more or allow all contacts.</small>${limitActs()}</div></div>`;
+/* the iOS permission alert (stand-in for the system one) */
+function iosContactsAlert(){
+  return new Promise(res => {
+    const o = el(`<div class="ios-alert-wrap"><div class="ios-alert" role="alertdialog"><b>“Sprout” Would Like to Access Your Contacts</b>
+      <p>Sprout uses your contacts so you can add sitters and families.</p>
+      <button type="button" data-r="limited">Limit Access…</button><button type="button" data-r="full">Allow Full Access</button><button type="button" data-r="denied">Don’t Allow</button></div></div>`);
+    $('#overlays').appendChild(o);
+    o.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { o.remove(); res(b.dataset.r); });
+  });
+}
+/* Sprout's line before the iOS alert: why full access helps */
+function contactsAsk(){
+  return new Promise(res => {
+    const v = bsheet({ body:`<div class="bh"><span class="icotile"><i class="ph ph-address-book"></i></span><b>Find them in your contacts</b></div>
+      <p class="bsub">On the next screen, choose <b>Allow Full Access</b> so you can pick anyone. Sprout only saves the people you pick.</p>`,
+      foot:`<button type="button" class="btn" data-go>Continue</button><button type="button" class="btn ghost" data-no>Type it in instead</button>`, stack:true, onBack:() => res(null) });
+    v.foot.querySelector('[data-no]').onclick = () => { v.close(); res(null); };
+    v.foot.querySelector('[data-go]').onclick = async () => { v.close(); const r = await iosContactsAlert(); CONTACT_ACCESS = r;
+      if (r === 'limited') toast(`You shared ${SHARED.size} contacts with Sprout`); res(r); };
+  });
+}
+/* stand-in for iOS Settings › Sprout › Contacts, so the change can be tested */
+function contactSettings(){
+  return new Promise(res => {
+    const opt = (k, t, s) => `<button type="button" class="ios-opt${CONTACT_ACCESS === k ? ' on' : ''}" data-k="${k}"><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span><i class="ph-bold ph-check"></i></button>`;
+    const v = bsheet({ body:`<div class="ios-crumb">Settings › Sprout › Contacts</div><div class="ios-note">Stands in for the iPhone Settings app</div>
+      <div class="ios-group">${opt('denied', 'None')}${opt('limited', 'Limited Access', `${SHARED.size} contacts`)}${opt('full', 'Full Access')}</div>`,
+      foot:`<button type="button" class="btn" data-back>Back to Sprout</button>`, onBack:() => res(CONTACT_ACCESS) });
+    v.body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { CONTACT_ACCESS = b.dataset.k; v.body.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); });
+    v.foot.querySelector('[data-back]').onclick = () => { v.close(); res(CONTACT_ACCESS); };
+  });
+}
+/* iOS 18: the app can show the system picker to share a few more contacts without going to Settings */
+function shareMore(){
+  return new Promise(res => {
+    const rest = CONTACTS.map((c, k) => [c, k]).filter(([, k]) => !SHARED.has(k)), pick = new Set();
+    const v = bsheet({ body:`<div class="ios-crumb">Share contacts with Sprout</div><div class="ios-note">iOS screen · only the people you tick are shared</div>
+      <div class="ios-group">${rest.map(([c, k]) => `<button type="button" class="ios-opt" data-k="${k}"><span><b>${c[0]}</b><small>${c[1]}</small></span><i class="ph-bold ph-check"></i></button>`).join('')}</div>`,
+      foot:`<button type="button" class="btn" data-go disabled>Share</button>`, onBack:() => res(0) });
+    const go = v.foot.querySelector('[data-go]');
+    v.body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = +b.dataset.k; pick.has(k) ? pick.delete(k) : pick.add(k); b.classList.toggle('on', pick.has(k)); go.disabled = !pick.size; go.textContent = pick.size ? `Share ${pick.size}` : 'Share'; });
+    go.onclick = () => { if (!pick.size) return; pick.forEach(k => SHARED.add(k)); v.close(); toast(`${pick.size} more shared with Sprout`); res(pick.size); };
+  });
+}
+/* contacts are off: say so, offer Settings or typing it in */
+function contactsOff(){
+  return new Promise(res => {
+    const v = bsheet({ body:`<div class="bh"><span class="icotile"><i class="ph ph-address-book"></i></span><b>Contacts are off for Sprout</b></div>
+      <p class="bsub">Turn them on in Settings to pick from your contacts, or type the name and number in.</p>`,
+      foot:`<button type="button" class="btn" data-set>Open Settings</button><button type="button" class="btn ghost" data-no>Type it in instead</button>`, stack:true, onBack:() => res(false) });
+    v.foot.querySelector('[data-no]').onclick = () => { v.close(); res(false); };
+    v.foot.querySelector('[data-set]').onclick = async () => { v.close(); await contactSettings(); res(CONTACT_ACCESS !== 'denied'); };
+  });
+}
+async function pickContact(opts = {}){
+  if (CONTACT_ACCESS === 'ask' && !await contactsAsk()) return null;
+  if (CONTACT_ACCESS === 'denied' && !await contactsOff()) return null;
+  return contactList(opts);
+}
+function contactList({ multi = false, taken = [] } = {}){
   return new Promise(res => {
     const on = new Set();
-    const rows = q => { const list = CONTACTS.filter(([n]) => n.toLowerCase().includes(q.toLowerCase())); let L = '';
+    const visible = () => CONTACTS.filter((c, k) => CONTACT_ACCESS === 'full' || SHARED.has(k));
+    const rows = q => { const list = visible().filter(([n]) => n.toLowerCase().includes(q.toLowerCase())); let L = '';
+      if (!list.length && CONTACT_ACCESS === 'limited') return `<div class="ct-none"><b>Not in the ${SHARED.size} contacts you shared</b><small>Share more contacts, or allow all of them in Settings.</small>${limitActs()}</div>`;
       return list.length ? list.map(([n, ph]) => { const h = L !== n[0] ? `<div class="ct-l">${(L = n[0])}</div>` : '', k = CONTACTS.findIndex(c => c[0] === n), had = taken.includes(ph);
         return `${h}<button type="button" class="ct-row${on.has(k) ? ' on' : ''}" data-k="${k}"${multi ? ` aria-pressed="${on.has(k)}"` : ''}${had ? ' disabled' : ''}><span class="ct-av">${n.split(' ').map(x => x[0]).join('')}</span><span><b>${n}</b><small>${had ? 'Added' : 'mobile ' + ph}</small></span>${multi ? '<span class="ck"><i class="ph-bold ph-check"></i></span>' : ''}</button>`; }).join('') : '<p class="bp" style="text-align:center;margin-top:18px">No contacts found</p>'; };
     const v = bsheet({ onBack:() => res(null), body:`<div class="ct-head"><b>Contacts</b><small>${multi ? 'Pick your sitters. Sprout only gets the names and numbers you pick.' : 'Pick the sitter. Sprout only gets this one name and number.'}</small></div>
+      <div data-limit>${limitBanner()}</div>
       <label class="ct-search"><i class="ph ph-magnifying-glass"></i><input placeholder="Search" autocomplete="off"></label><div class="ct-list" data-list>${rows('')}</div>`,
       foot:multi ? '<button type="button" class="btn" data-go disabled>Pick someone</button>' : '' });
     const list = v.body.querySelector('[data-list]'), go = v.foot && v.foot.querySelector('[data-go]');
     const first = k => CONTACTS[k][0].split(' ')[0];
     const paint = () => { if (!go) return; const n = [...on]; go.disabled = !n.length; go.textContent = !n.length ? 'Pick someone' : n.length > 2 ? `Add ${n.length} sitters` : `Add ${joinNames(n.map(first))}`; };
-    const bind = () => list.querySelectorAll('.ct-row').forEach(b => b.onclick = () => {
+    let bind = () => list.querySelectorAll('.ct-row').forEach(b => b.onclick = () => {
       const k = +b.dataset.k;
       if (!multi) { v.close(); const [full, phone] = CONTACTS[k]; return res({ full, phone }); }
       on.has(k) ? on.delete(k) : on.add(k); b.classList.toggle('on', on.has(k)); b.setAttribute('aria-pressed', on.has(k)); paint();
     });
-    v.body.querySelector('input').oninput = e => { list.innerHTML = rows(e.target.value); bind(); };
+    const q = v.body.querySelector('.ct-search input');
+    const redraw = () => { v.body.querySelector('[data-limit]').innerHTML = limitBanner(); list.innerHTML = rows(q.value); bind(); wireLimit(); };
+    /* A4 (Tony, 30 Nov): limited access must say so, and give a way out (Open Settings / Share more contacts) */
+    const wireLimit = () => v.body.querySelectorAll('[data-settings]').forEach(b => b.onclick = async () => { await contactSettings(); redraw(); });
+    const wireMore = () => v.body.querySelectorAll('[data-more]').forEach(b => b.onclick = async () => { await shareMore(); redraw(); });
+    const _bind = bind; bind = () => { _bind(); wireLimit(); wireMore(); };
+    q.oninput = () => { list.innerHTML = rows(q.value); bind(); };
     if (go) go.onclick = () => { if (go.disabled) return; v.close(); res([...on].map(k => ({ full:CONTACTS[k][0], phone:CONTACTS[k][1] }))); };
     bind(); paint();
   });
@@ -402,37 +490,129 @@ function addSitter(){
 
 /* ---------- who to ask (E2, 17 Nov): one compact list, every sitter visible at once; tick one or all ---------- */
 function whoCard(p, list, { w, kids, line, add = true, askClass, onReady }){
+  /* 2 Dec (Ahmad, testing Tony's ordered outreach): this card was still "Pick one or more" and texted everyone at once,
+     so two sitters could say yes and the parent had to pick ("Who should you book?"). Now it is ordered like rankCard:
+     everyone starts numbered 1, 2, 3 in list order, tap removes or adds at the end, and sendAndBook texts #1 only
+     (inOrder), the next after a no or an hour, and the first yes is booked. Kept as its own card because sitters
+     shared later by class parents still drop into it (addRow). */
   const hours = (w.to - w.from) / 60;
   return new Promise(res => {
-    const c = p.block(`<div class="card"><div class="ctop">${clay('two-people')}<div><div class="eyebrow">Pick one or more</div><div class="ttl">Who should I ask?</div></div></div>
+    const c = p.block(`<div class="card"><div class="ctop">${clay('two-people')}<div><div class="eyebrow">Tap to set the order</div><div class="ttl">Who should I ask first?</div></div></div>
       <div class="fact"><i class="ph ph-calendar-blank" aria-hidden="true"></i><span>${w.day.day} · ${range(w.from, w.to)}${w.to >= 1440 ? ' next day' : ''} · ${joinNames(kids.map(k => k.n))}</span></div>
+      <div class="fact"><i class="ph ph-list-numbers" aria-hidden="true"></i><span>I text one sitter at a time. If they can’t, or don’t reply within an hour, I text the next.</span></div>
       <div class="sl">${list.map((s, i) => rowHtml(s, i)).join('')}
         ${add ? '<button class="sl-add" data-add><i class="ph ph-plus"></i>Add a sitter</button>' : ''}</div>
       <div class="sl-foot"><button class="textbtn" data-all></button><span data-est></span></div>
       <button class="btn" style="margin-top:10px"></button>${askClass ? '<button class="textbtn skip" data-class>Ask a class group instead</button>' : ''}</div>`).querySelector('.card');
-    function rowHtml(s, i){ return `<button class="sl-row${s.off ? '' : ' on'}" data-i="${i}">${face(s, 36)}
+    function rowHtml(s, i){ return `<button class="sl-row" data-i="${i}">${face(s, 36)}
           <span class="sl-tx"><span class="sl-n">${s.n}${s.pimg ? ` <span class="sl-tag"><i style="background-image:url(${A}${s.pimg})"></i>${s.parent}’s sitter</span>` : ''}</span>
-          <small>${s.added ? `${s.phone} · added by you` : line(s)} · ${s.rate ? `$${s.rate}/hr` : 'rate when they reply'}</small></span><span class="ck"><i class="ph-bold ph-check"></i></span></button>`; }
+          <small>${s.added ? `${s.phone} · added by you` : line(s)} · ${s.rate ? `$${s.rate}/hr` : 'rate when they reply'}</small></span><span class="ck"></span></button>`; }
     const btn = c.querySelector('.btn'), all = c.querySelector('[data-all]');
-    let rows = [...c.querySelectorAll('.sl-row')];
-    const chosen = () => rows.filter(r => r.classList.contains('on')).map(r => list[+r.dataset.i]);
-    const paint = () => { const n = chosen(); btn.disabled = !n.length; btn.textContent = n.length ? 'Ask ' + joinNames(n.map(s => s.n)) : 'Pick at least one';
+    let rows = [...c.querySelectorAll('.sl-row')], order = list.map((s, i) => i).filter(i => !list[i].off);
+    const chosen = () => order.map(i => list[i]);
+    const paint = () => { const n = chosen();
+      rows.forEach(r => { const k = order.indexOf(+r.dataset.i); r.classList.toggle('on', k >= 0); r.querySelector('.ck').textContent = k >= 0 ? k + 1 : ''; });
+      btn.disabled = !n.length; btn.textContent = !n.length ? 'Pick at least one' : n.length > 1 ? `Ask ${n[0].n} first` : `Ask ${n[0].n}`;
       all.textContent = n.length === rows.length ? 'Clear all' : 'Select all';
       const est = n.filter(s => s.rate).map(s => Math.round(s.rate * hours)), lo = Math.min(...est), hi = Math.max(...est);
       c.querySelector('[data-est]').textContent = est.length ? `About $${lo}${hi > lo ? '–$' + hi : ''} for ${hrs(hours)}` : ''; };
-    const bind = r => r.onclick = () => { r.classList.toggle('on'); paint(); };
+    const bind = r => r.onclick = () => { const i = +r.dataset.i; order = order.includes(i) ? order.filter(x => x !== i) : [...order, i]; paint(); };
     rows.forEach(bind);
-    all.onclick = () => { const on = chosen().length !== rows.length; rows.forEach(r => r.classList.toggle('on', on)); paint(); };
-    const finish = v => { closed = true; c.querySelectorAll('button').forEach(b => b.style.pointerEvents = 'none'); btn.remove(); c.querySelector('.sl-foot').remove(); c.querySelector('[data-add]')?.remove(); c.querySelector('[data-class]')?.remove(); res(v); };
+    all.onclick = () => { order = order.length === rows.length ? [] : [...order, ...list.map((s, i) => i).filter(i => !order.includes(i))]; paint(); };
     let closed = false;
+    const finish = v => { closed = true; c.querySelectorAll('button').forEach(b => b.style.pointerEvents = 'none'); btn.remove(); c.querySelector('.sl-foot').remove(); c.querySelector('[data-add]')?.remove(); c.querySelector('[data-class]')?.remove(); res(v); };
     const addRow = (s, on) => { if (closed || list.some(x => x.n === s.n)) return false;
       const i = list.push(s) - 1, r = el(rowHtml(list[i], i)), anchor = c.querySelector('[data-add]');
-      anchor ? anchor.before(r) : c.querySelector('.sl').appendChild(r); r.classList.toggle('on', on); r.classList.add('just'); bind(r);
+      anchor ? anchor.before(r) : c.querySelector('.sl').appendChild(r); if (on) order.push(i); r.classList.add('just'); bind(r);
       rows = [...c.querySelectorAll('.sl-row')]; paint(); p.scroll(); return true; };
     if (add) c.querySelector('[data-add]').onclick = async () => { const s = await addSitter(); if (s) addRow({ ...s, added:true }, true); };
     onReady && onReady({ addRow, isOpen:() => !closed });
     if (askClass) c.querySelector('[data-class]').onclick = () => { p.me('Ask a class group'); finish({ extra:1 }); };
-    btn.onclick = () => { const n = chosen(); p.me('Ask ' + joinNames(n.map(s => s.n))); finish(n); };
+    btn.onclick = () => { const n = chosen(); p.me(n.length > 1 ? n.map((s, k) => `${k + 1}. ${s.n}`).join(' ') : 'Ask ' + n[0].n); finish(n); };
+    paint(); p.scroll();
+  });
+}
+
+/* ---------- F2 + F3 (Tony, 1 Dec): your sitters, in the order to ask them ----------
+   F2: "select which baby sitter is their primary and ask them first, if they can't do it, then ask the next sitter on
+   the list." Ahmad picked the ranked list, same as the regular carpool's "Who should I ask first?": tap sitters in the
+   order to ask them. Sprout texts #1 only; if they can't, or don't reply within an hour, it texts #2, and so on.
+   #1 is saved as the family's first choice, so next time the list starts in that order.
+   F3: "how do I delete a sitter from my saved lists": swipe a sitter left, Remove; or the dots, the sitter's details,
+   Remove from my sitters. Both confirm first. Sitters are per family, so it removes them for the spouse too. */
+function removeSitter(s){
+  return new Promise(res => {
+    const v = bsheet({ body:`<div class="bh"><span class="icotile"><i class="ph ph-user-minus"></i></span><b>Remove ${s.n} from your sitters?</b></div>
+      <p class="bp">Sprout won’t suggest or text ${s.n} again. This removes ${s.n} for you and Dana. Past bookings stay in History.</p>`,
+      foot:`<button type="button" class="btn danger" data-yes>Remove ${s.n}</button><button type="button" class="btn ghost" data-no>Keep ${s.n}</button>`, stack:true, onBack:() => res(false) });
+    v.foot.querySelector('[data-no]').onclick = () => { v.close(); res(false); };
+    v.foot.querySelector('[data-yes]').onclick = () => { v.close(); res(true); };
+  });
+}
+function sitterSheet(s, onRemove){
+  const v = bsheet({ body:`<div class="sd-top">${face(s, 56)}<div><b>${s.n}</b><small>${s.phone || ''}</small></div></div>
+      <div class="fact"><i class="ph ph-currency-dollar"></i><span>${s.rate ? `$${s.rate}/hour` : 'Rate when they reply'}</span></div>
+      <div class="fact"><i class="ph ph-clock-counter-clockwise"></i><span>${s.times || 'New to your family'}</span></div>
+      <div class="fact"><i class="ph ph-user"></i><span>${s.by || 'Saved by you'}</span></div>`,
+    foot:`<button type="button" class="btn danger" data-rm>Remove from my sitters</button><button type="button" class="btn ghost" data-close>Close</button>`, stack:true });
+  v.foot.querySelector('[data-close]').onclick = () => v.close();
+  v.foot.querySelector('[data-rm]').onclick = () => { v.close(); onRemove(); };
+}
+function rankCard(p, list, { w, kids, line, askClass }){
+  const hours = (w.to - w.from) / 60, SWR = 88;
+  return new Promise(res => {
+    let order = list.map((_, i) => i), closed = false;   // everyone, in the saved order: first choice on top
+    const c = p.block(`<div class="card"><div class="ctop">${clay('two-people')}<div><div class="eyebrow">Tap to set the order</div><div class="ttl">Who should I ask first?</div></div></div>
+      <div class="fact"><i class="ph ph-calendar-blank" aria-hidden="true"></i><span>${w.day.day} · ${range(w.from, w.to)}${w.to >= 1440 ? ' next day' : ''} · ${joinNames(kids.map(k => k.n))}</span></div>
+      <div class="fact"><i class="ph ph-list-numbers" aria-hidden="true"></i><span>I text one sitter at a time. If they can’t, or don’t reply within an hour, I text the next.</span></div>
+      <div class="rk" role="list"></div>
+      <button type="button" class="rk-row rk-add" data-add><span class="uaph uamono" style="width:36px;height:36px"><i class="ph ph-user-plus"></i></span><span class="rk-tx"><b>Add a sitter</b><small>From Contacts or a phone number</small></span><i class="ph ph-caret-right rk-go"></i></button>
+      <div class="sl-foot"><span data-hint></span><span data-est></span></div>
+      <button type="button" class="btn" style="margin-top:10px"></button>${askClass ? '<button class="textbtn skip" data-class>Ask a class group instead</button>' : ''}</div>`).querySelector('.card');
+    const rows = c.querySelector('.rk'), btn = c.querySelector('.btn');
+    const rowHtml = (s, i) => { const n = order.indexOf(i);
+      return `<div class="swipe rk-sw" data-i="${i}" role="listitem"><div class="swacts rk-acts"><button type="button" class="sw-cancel" data-rm><i class="ph-bold ph-trash"></i>Remove</button></div>
+        <div class="grow"><div class="rk-row${n >= 0 ? ' on' : ''}" data-pick>${face(s, 36)}<span class="rk-tx"><b>${s.n}${n === 0 && order.length > 1 ? ' <span class="sl-tag">First choice</span>' : ''}</b><small>${line(s)} · ${s.rate ? `$${s.rate}/hr` : 'rate when they reply'}</small></span>
+        <button type="button" class="rk-more" data-more aria-label="${s.n}’s details"><i class="ph ph-dots-three"></i></button><span class="rk-n">${n >= 0 ? n + 1 : '<i class="ph ph-plus"></i>'}</span></div></div></div>`; };
+    const swipe = wrap => { const row = wrap.querySelector('.grow'); let x0 = null, dx = 0, open = false, moved = false;
+      const set = (v, a) => { row.style.transition = a ? 'transform .28s cubic-bezier(.2,.9,.3,1)' : 'none'; row.style.transform = `translateX(${v}px)`; wrap.classList.toggle('sw-on', v < -1); };
+      row.addEventListener('pointerdown', e => { if (closed || e.target.closest('[data-more]')) return; x0 = e.clientX; dx = 0; moved = false; });
+      row.addEventListener('pointermove', e => { if (x0 === null) return; dx = e.clientX - x0;
+        if (!moved && Math.abs(dx) > 6) { moved = true; row.setPointerCapture(e.pointerId); }
+        if (moved) set(Math.max(-SWR - 20, Math.min(0, (open ? -SWR : 0) + dx))); });
+      const up = () => { if (x0 === null) return; x0 = null;
+        if (moved) { wrap.dataset.swiped = 1; open = (open ? -SWR : 0) + dx < -SWR / 2; set(open ? -SWR : 0, true); }
+        else if (open) { wrap.dataset.swiped = 1; open = false; set(0, true); } };
+      row.addEventListener('pointerup', up); row.addEventListener('pointercancel', up);
+      return () => { open = false; set(0, true); }; };
+    const drop = async (i, shut) => { const s = list[i];
+      if (!await removeSitter(s)) { if (shut) shut(); return; }
+      list.splice(i, 1); order = order.filter(x => x !== i).map(x => x > i ? x - 1 : x);
+      const m = MY.findIndex(x => x.n === s.n); if (m >= 0) MY.splice(m, 1);
+      toast(`Removed ${s.n} from your sitters`); paint(); };
+    const paint = () => {
+      rows.innerHTML = list.map(rowHtml).join('');
+      rows.querySelectorAll('.rk-sw').forEach(wrap => { const i = +wrap.dataset.i, shut = swipe(wrap);
+        wrap.querySelector('[data-pick]').onclick = e => {
+          if (closed) return;
+          if (wrap.dataset.swiped) { delete wrap.dataset.swiped; return; }
+          if (e.target.closest('[data-more]')) return;
+          order = order.includes(i) ? order.filter(x => x !== i) : [...order, i]; paint(); };
+        wrap.querySelector('[data-more]').onclick = () => { if (!closed) sitterSheet(list[i], () => drop(i)); };
+        wrap.querySelector('[data-rm]').onclick = () => drop(i, shut); });
+      c.querySelector('[data-hint]').textContent = list.length ? 'Swipe left to remove' : 'No sitters saved';
+      btn.disabled = !order.length;
+      btn.textContent = !list.length ? 'Add a sitter first' : !order.length ? 'Pick at least one sitter' : order.length > 1 ? `Ask ${list[order[0]].n} first` : `Ask ${list[order[0]].n}`;
+      const f = order.length && list[order[0]];
+      c.querySelector('[data-est]').textContent = f && f.rate ? `About $${Math.round(f.rate * hours)} for ${hrs(hours)}` : '';
+    };
+    c.querySelector('[data-add]').onclick = async () => { if (closed) return; const a = await addSitter(); if (!a || list.some(x => x.n === a.n)) return; list.push({ ...a, added:true }); order.push(list.length - 1); paint(); p.scroll(); };
+    const finish = v => { closed = true; c.querySelectorAll('button').forEach(b => b.style.pointerEvents = 'none'); btn.remove(); c.querySelector('.sl-foot').remove(); c.querySelector('[data-add]').remove(); c.querySelector('[data-class]')?.remove(); c.querySelectorAll('.rk-more').forEach(b => b.remove()); res(v); };
+    if (askClass) c.querySelector('[data-class]').onclick = () => { p.me('Ask a class group'); finish({ extra:1 }); };
+    btn.onclick = () => { if (btn.disabled) return; const ranked = order.map(i => list[i]);
+      /* the order is saved: next time the list starts with this first choice */
+      ranked.slice().reverse().forEach(r => { const m = MY.findIndex(x => x.n === r.n); if (m >= 0) MY.unshift(MY.splice(m, 1)[0]); });
+      p.me(ranked.length > 1 ? ranked.map((s, k) => `${k + 1}. ${s.n}`).join('  ') : `Ask ${ranked[0].n}`); finish(ranked); };
     paint(); p.scroll();
   });
 }
@@ -564,8 +744,19 @@ async function payoutLink(p, who, w){
   liveSay(who, `${said} sprout.app/pay/${who.n.toLowerCase()}`, 'Sprout', href);
   return href;
 }
-async function sendAndBook(p, asked, w, kids, { pick } = {}){
+async function sendAndBook(p, asked, w, kids, { pick, inOrder } = {}){
   PAY_KIDS.kids = kids;
+  /* F2 (Tony, 1 Dec): in order = text the first choice only; the next one only after a no (or no reply in an hour).
+     Demo: the first choice can't make it this time, so the review shows Sprout moving down the list. */
+  /* demo: the first choice declines only when someone later on the list can say yes, so the review never dead-ends */
+  const queue = inOrder ? asked.slice(1) : [], first = inOrder && queue.some(s => !s.cant) ? asked[0] : null;
+  /* Tony, 2 Dec (Slack): "since we're moving to asking the parent to prioritize the outreach sequence, we no longer
+     need them to confirm to book the person that says yes... just show the confirmation." The parent already said who
+     they want, in order, so the first yes is booked. Only a request sent to several sitters at once (class group
+     recommendations) can get two yeses, and that one still asks which to book. */
+  const autoBook = inOrder || asked.length === 1;
+  if (inOrder) asked = asked.slice(0, 1);
+  const cantNow = s => s.cant || s === first;
   const sent = await groupTexts(p, asked, w, kids);
   const replied = new Map();
   /* linked (/other-side/): the first sitter asked is the phone on the right; the others still answer on their own */
@@ -579,7 +770,7 @@ async function sendAndBook(p, asked, w, kids, { pick } = {}){
   const H = (w.to - w.from) / 60;
   let ans;
   for (;;) {
-    p.set('Waiting for replies', { when:w.day.short });
+    p.tell = [...sent]; p.set('Waiting for replies', { when:w.day.short });
     const fallback = p.block('<button class="textbtn skip">Someone replied outside this text? Mark it</button>');
     let marking;
     fallback.firstElementChild.onclick = () => {
@@ -612,9 +803,9 @@ async function sendAndBook(p, asked, w, kids, { pick } = {}){
         if (m.t === 'yes' && !s.rate) { const r = /\$(\d+)/.exec(m.text || ''); s.rate = r ? +r[1] : 24; s.rateFromReply = true; remember({ ...s }); }
         continue;
       }
-      const response = s.cant ? 'can’t' : 'free';
+      const response = cantNow(s) ? 'can’t' : 'free';
       await wait(i === 0 ? 2500 : 1500, `${s.n} replied: ${response}`, `In your group text with ${s.n}`);
-      if (!replied.has(s.n)) { replied.set(s.n, s.cant ? 'no' : 'free'); smsIn(p, s, w); }
+      if (!replied.has(s.n)) { replied.set(s.n, cantNow(s) ? 'no' : 'free'); smsIn(p, cantNow(s) && !s.cant ? { ...s, cant:true } : s, w); }
     }
     await marking;
     fallback.remove();
@@ -624,24 +815,39 @@ async function sendAndBook(p, asked, w, kids, { pick } = {}){
       wait:asked.filter(s => !replied.has(s.n)),
     };
     if (ans.free.length) break;
+    if (queue.length && !ans.wait.length) {   /* F2: they said no, so text the next one on the list */
+      const nx = queue.shift(), last = asked[asked.length - 1];
+      await p.say(`${last.n} can’t make it, so I’m texting ${nx.n} next.`, 900);
+      asked = [...asked, nx];
+      (await groupTexts(p, [nx], w, kids)).forEach(n => sent.add(n));
+      continue;
+    }
     const waiting = ans.wait;
     const declined = joinNames(ans.cant.map(s => s.n));
     const noReply = `${joinNames(waiting.map(s => s.n))} ${waiting.length > 1 ? 'haven’t' : 'hasn’t'} replied yet`;
     await p.say(`${declined ? declined + ' can’t make it' + (waiting.length ? ', and ' + noReply : '') : noReply}.`, 900);
-    const opts = [waiting.length ? `Wait for ${joinNames(waiting.map(s => s.n))}` : null, 'Ask a class group', 'Change the time'].filter(Boolean);
+    const nextUp = queue.length ? `Text ${queue[0].n} now` : null;
+    const opts = [waiting.length ? `Wait for ${joinNames(waiting.map(s => s.n))}` : null, nextUp, 'Ask a class group', 'Change the time'].filter(Boolean);
     const k = await p.chips(opts, { stub:[opts.length - 1] });
     if (waiting.length && k === 0) {
-      asked = waiting;
+      if (!inOrder) asked = waiting;
+      continue;
+    }
+    if (nextUp && opts[k] === nextUp) {   /* F2: no reply yet, the parent moves on to the next sitter */
+      const nx = queue.shift(); asked = [...asked, nx];
+      (await groupTexts(p, [nx], w, kids)).forEach(n => sent.add(n));
       continue;
     }
     return classGroup(p, w, kids, { pick });
   }
   const yes = ans.free;
-  p.set(`${joinNames(yes.map(s => s.n))} can do it · pick one`, { when:w.day.short });
+  if (!autoBook) p.set(`${joinNames(yes.map(s => s.n))} can do it · pick one`, { when:w.day.short });
   /* N5 (Tony, 20 Nov): "I did say book here, then it's just gonna show me the price, and I'm gonna say book again...
-     we don't want that." Book Alex is the booking: no estimate card, no second Book. Pay and rate come after. */
+     we don't want that." Book Alex is the booking: no estimate card, no second Book. Pay and rate come after.
+     2 Dec: in an ordered request there is no Book step at all (autoBook above). */
   let who = yes[0], selfReplied = false;
-  if (yes.length > 1) { await p.say(`${joinNames(yes.map(s => s.n))} can both do it. Who should you book?`, 800); who = yes[await p.chips(yes.map(s => `Book ${s.n} · $${s.rate}/hr`))]; }
+  if (autoBook) { /* booked on their yes: straight to the confirmation */ }
+  else if (yes.length > 1) { await p.say(`${joinNames(yes.map(s => s.n))} can both do it. Who should you book?`, 800); who = yes[await p.chips(yes.map(s => `Book ${s.n} · $${s.rate}/hr`))]; }
   else {
     await p.say(`${who.n} can do it, at $${who.rate}/hour${who.rateFromReply ? ` (${pro(who)} said so in the text)` : ''}. Book ${who.n}?`, 800);
     for (;;) {
@@ -668,7 +874,7 @@ async function sendAndBook(p, asked, w, kids, { pick } = {}){
   const others = [...sent].filter(name => name !== who.n && replied.get(name) !== 'no');
   const toldNames = joinNames(others);
   if (others.length && live && others.includes(live.n)) liveSay(live, `Hi! We found a sitter for ${w.day.day}, so we’re all set this time. Thank you! Sprout, for Tony`);
-  await p.say(`${selfReplied ? 'I saw your text, so ' : ''}${who.n} is booked.${others.length ? ` I let ${toldNames} know you found someone.` : ''} It’s in your Daily Brief. When ${who.n} is done, you’ll pay and rate here.`, 900);
+  await p.say(`${selfReplied ? `I saw your text, so ${who.n} is booked.` : autoBook ? `${who.n} said yes and is booked${who.rateFromReply ? ` at $${who.rate}/hour` : ''}.` : `${who.n} is booked.`}${others.length ? ` I let ${toldNames} know you found someone.` : ''} It’s in your Daily Brief. When ${who.n} is done, you’ll pay and rate here.`, 900);
   p.block(`<div class="card">${pick ? `<div class="cover" style="${M.ph(pick.k, 3)}"></div>` : ''}
     <div class="ctop">${clay('calendar-check')}<div><div class="eyebrow">${pick ? 'Date night' : 'Sitter'} · ${w.day.day}</div><div class="ttl">${pick ? 'Your evening' : `${who.n} is booked`}</div></div></div>
     <div class="ua-row on" style="margin-top:12px">${face(who)}<span class="tx"><b>${who.n}</b><small>${range(w.from, w.to)} · $${who.rate}/hr · pay in Sprout when they’re done</small></span><span class="ck"><i class="ph-bold ph-check"></i></span></div>
@@ -678,11 +884,10 @@ async function sendAndBook(p, asked, w, kids, { pick } = {}){
     <div class="fact" data-payout="${who.n}">${payoutFact(who)}${payHref ? `<a class="link" href="${payHref}" target="_blank" rel="noopener">Payout link</a>` : ''}</div>
     <div class="fact"><i class="ph ph-calendar-check"></i>${pick ? 'On the family calendar' : `“${who.n}’s babysitting” on the family calendar`} · Dana has it too</div>
     <div class="fact"><i class="ph ph-bell-ringing"></i>Reminder for you both at ${tl(w.from - 30)}, then the evening on your lock screens</div></div>`);
-  p.set(`Booked · ${pick ? pick.place.n + ' ' + pick.time + ' · ' : ''}${who.n} ${range(w.from, w.to)}`, { when:w.day.short, done:false });
-  const d = await p.chips(['Text Dana the plan', 'Done']);
-  if (d === 0) await textDana(p, w, kids, who, pick);
-  else await p.say('All set.', 700);
-  if (d === 1) X.closeSheet();
+  p.set(`Booked · ${pick ? pick.place.n + ' ' + pick.time + ' · ' : ''}${who.n} ${range(w.from, w.to)}`, { when:w.day.short, done:false, sitter:who });
+  p.tell = [who.n];
+  /* A2: one ending for every flow; the evening, pay and rating still come back as "Needs you" */
+  await p.finish([{ label:'Text Dana the plan', run:() => textDana(p, w, kids, who, pick) }]);
   /* I1: the rest happens on the family's clock (review panel): morning of, 30 min before, the evening, the morning after */
   await CLOCK.book({ p, i:w.day.i, S:w.from, E:w.to, D:pick ? pick.mins : null, place:pick ? pick.place : null, k:pick ? pick.k : null, who, kids, amt:Math.round(who.rate * H) });
   await payTonight(p, who, w, kids, H, { clock:true });
@@ -902,7 +1107,7 @@ async function payTonight(p, who, w, kids, H, opt = {}){
   const n = (who.times5 || (MY.find(m => m.n === who.n)?.count ?? (who.parent || who.by === 'Added by you' ? 0 : 1))) + 1;
   remember({ ...who, count:n, times5:n, stars:r.stars, note:r.note, times: n === 1 ? 'Sat for you once' : n === 2 ? 'Sat for you twice' : `Sat for you ${n} times` });
   await p.say(`Thanks${r.note ? ', that note helps the next family' : ''}. It’s ticked off your to-do list. ${who.n} has sat for you ${n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'} now${r.stars >= 4 ? `, and I’ll suggest ${who.n} first next time` : ''}.`, 900);
-  p.set(`${who.n} · paid ${total}`, { when:w.day.short, done:true, attn:false }); X.renderHome();
+  p.set(`${who.n} · paid ${total}`, { when:w.day.short, done:true, attn:false, sitter:who }); X.renderHome();
 }
 
 /* ---------- no sitters anywhere: ask a class group; parents share name + number ---------- */
@@ -976,7 +1181,7 @@ async function classGroup(p, w, kids, opt){
     const a = await addSitter();
     if (!a) { await p.say('No problem. Start again anytime from Book a sitter.', 600); p.set('Request cancelled', { when:w.day.short, done:true }); return; }
     const who = await whoCard(p, [{ ...a, added:true }], { w, kids, line:x => x.phone });
-    return sendAndBook(p, who.map(x => MY.find(m => m.n === x.n) || x), w, kids, opt);
+    return sendAndBook(p, who.map(x => MY.find(m => m.n === x.n) || x), w, kids, { ...opt, inOrder:who.length > 1 });
   }
 
   if (first !== 'replies') {   /* added a sitter while waiting: the class request keeps going */
@@ -987,7 +1192,7 @@ async function classGroup(p, w, kids, opt){
     wc.querySelector('[data-x]').onclick = () => { if (!live) return; live = false; setWait('Class request cancelled', `${where} · parents can’t reply to it now`, 'ph-x-circle'); closeLive('cancel'); toast('Class request cancelled'); };
     const who = await whoCard(p, [{ ...a, added:true }], { w, kids, line:x => x.phone, onReady:api => list = api });
     if (live) { live = false; setWait('Class request closed', `You picked ${joinNames(who.map(x => x.n))}, so I stopped asking ${where}`, 'ph-check-circle'); closeLive('found'); }
-    return sendAndBook(p, who.map(x => MY.find(m => m.n === x.n) || x), w, kids, opt);
+    return sendAndBook(p, who.map(x => MY.find(m => m.n === x.n) || x), w, kids, { ...opt, inOrder:who.length > 1 });
   }
 
   live = false;
@@ -999,9 +1204,9 @@ async function classGroup(p, w, kids, opt){
   p.block(`<div class="card"><div class="ctop">${clay('person-plus')}<div><div class="eyebrow">Shared by class parents</div><div class="ttl">${nS} new sitter${nS > 1 ? 's' : ''}</div></div></div>
     ${LEADS.map(l => `<div class="lead">${face(l, 44)}<div><div class="v">${l.n} · ${l.phone}</div><div class="fs">${l.pimg ? `<i class="ucp" style="background-image:url(${A}${l.pimg})"></i>` : ''}From ${l.parent}, ${l.rel || l.kid + '’s mom'}</div>${l.note ? `<q>${playdateEscape(l.note)}</q>` : ''}</div></div>`).join('')}
     <div class="foot ok"><i class="ph ph-check-circle"></i>Saved to your sitters</div></div>`);
-  await p.say('Who should I ask?', 600);
+  await p.say('Put them in order: I’ll text one at a time, and only text the next if they can’t.', 600);
   const who = await whoCard(p, LEADS.map(s => ({ ...MY.find(m => m.n === s.n) })), { w, kids, line:s => s.phone, onReady:api => list = api });   /* G4: Add a sitter here too */
-  return sendAndBook(p, who, w, kids, opt);
+  return sendAndBook(p, who, w, kids, { ...opt, inOrder:who.length > 1 });
 }
 
 /* ---------- who to ask (F1, 17 Nov): your saved sitters if you have any; otherwise add one or ask a class group ---------- */
@@ -1013,7 +1218,7 @@ async function chooseAndSend(p, w, kids, opt = {}){
     if (i === 1) { const s = await addSitter(); if (s) return sendAndBook(p, [s], w, kids, opt); }
     await p.say('3 parents in your kids’ classes shared their sitter. I send the request, so their number stays private until they reply.', 1100);
     const who = await whoCard(p, CLASS_SITTERS.map(s => ({ ...s })), { w, kids, line:s => `${s.kid}’s mom · ${s.cls}` });
-    return sendAndBook(p, who, w, kids, opt);
+    return sendAndBook(p, who, w, kids, { ...opt, inOrder:who.length > 1 });
   }
   if (!MY.length) {
     await p.say(`You don’t have any sitters saved yet. Add someone you know, or I can ask ${classes.replace(/classes$/, 'class groups').replace(/class$/, 'class group')}: parents there can recommend one.`, 1100);
@@ -1024,10 +1229,10 @@ async function chooseAndSend(p, w, kids, opt = {}){
       if (s) { await p.say(`Saved ${s.n} to your sitters. Add anyone else?`, 700); break; }
       await p.say('No problem. Add someone, or ask a class group.', 600);
     }
-  } else await p.say('Who should I ask? These are your sitters.', 700);
-  const r = await whoCard(p, MY.map(x => ({ ...x })), { w, kids, line:s => s.times || s.by, askClass:true });
+  } else await p.say('These are your sitters. Put them in order: I’ll text one at a time, and only text the next if they can’t.', 800);
+  const r = await rankCard(p, MY.map(x => ({ ...x })), { w, kids, line:s => s.times || s.by, askClass:true });   /* F2 + F3 (1 Dec) */
   if (r.extra === 1) return classGroup(p, w, kids, opt);
-  return sendAndBook(p, r.map(x => MY.find(m => m.n === x.n) || x), w, kids, opt);
+  return sendAndBook(p, r.map(x => MY.find(m => m.n === x.n) || x), w, kids, { ...opt, inOrder:r.length > 1 });
 }
 
 /* ======================= C1 · Book a sitter ======================= */
@@ -1119,7 +1324,7 @@ X.flows.dateE = async (p, opt = {}) => {
   const sat = DAYS.find(d => d.w === 'Sat');
   let w0 = { day:sat, from:19 * 60, to:22 * 60 + 30 };
   if (!opt.restaurantReview) {
-    await p.say(opt.fromPush ? 'Let’s plan it. You and Dana are both free Saturday after 6, so I started there. Change anything.' : 'Let’s plan it. When are you going out?', 1000);
+    await p.say(opt.fromPush ? 'Let’s plan it. I started with Saturday after 6. Change anything.' : 'Let’s plan it. When are you going out?', 1000);
     w0 = await whenCard(p, { mode:'dinner', preset: opt.fromPush ? { w:'Sat', from:19 * 60, to:22 * 60 + 30 } : null });
   }
   const night = w0.day; sub(p, `Date night · ${night.day}`); p.title = `Date night · ${night.day}`; p.set('Just started', { when:night.short });
@@ -1177,14 +1382,13 @@ X.flows.dateE = async (p, opt = {}) => {
     p.block(`<div class="card"><div class="cover" style="${M.ph(k, 3)}"></div><div class="ctop">${clay('calendar-check')}<div><div class="eyebrow">Date night · ${night.day}</div><div class="ttl">Your evening</div></div></div>
       <hr><div class="fact"><i class="ph ph-fork-knife"></i>${pl.n} · ${time} · table for 2</div><div class="fact"><i class="ph ph-clock"></i>${range(slots[ti], w0.to)} · home by ${tl(w0.to)}</div><div class="fact"><i class="ph ph-calendar-check"></i>On the family calendar · Dana has it too</div><div class="fact"><i class="ph ph-bell-ringing"></i>Reminder for you both at ${tl(slots[ti] - 30)}, 30 minutes before dinner</div></div>`);
     p.set(`Booked · ${pl.n} ${time}`, { when:night.short, done:false });
-    const d = await p.chips(['Text Dana the plan', 'Done']);
-    if (d === 0) {
+    p.tell = [pl.n];
+    await p.finish([{ label:'Text Dana the plan', run: async () => {
       const sent = await compose({ n:'Dana', ch:'Messages', photo:A + 'dana.webp' }, w0, [], `Date night ${night.day}: ${pl.n} at ${time}. It's on our calendar.`, 'From your phone.');
       await p.say(sent ? 'Sent to Dana.' : `Okay. Dana still gets the reminder at ${ampm(slots[ti] - 30)}.`, 700);
-    } else await p.say('Have a lovely night.', 700);
-    if (d === 1) X.closeSheet();
+    } }]);
     await CLOCK.book({ p, i:DAYS.indexOf(night), S:null, E:w0.to, D:slots[ti], place:pl, k, who:null, kids:[], amt:0 });
-    p.set(`${pl.n} · ${night.day}`, { when:night.short, done:true }); X.renderHome();
+    p.set(`${pl.n} · ${night.day}`, { when:night.short }); X.renderHome();
     return;
   }
   await p.say('Who is it for?', 500);
@@ -1216,8 +1420,8 @@ X.flows.shareSitter = async p => {
    13670:17472): a glass card, the clover tile (or the parent's photo with a clover badge), the title with "now",
    an optional subtitle, then the body. */
 function pushNote({ title, sub = '', body = '', when = 'now', photo = '', tag = 'button', attrs = '' }){
-  const av = photo ? `<span class="pn-av person" style="background-image:url(${photo})"><i><img src="/assets/push-clover.png" alt=""></i></span>`
-    : '<span class="pn-av"><img src="/assets/push-clover.png" alt=""></span>';
+  const av = photo ? `<span class="pn-av person" style="background-image:url(${photo})"><i><img src="/assets/assist-clover-knit.png" alt=""></i></span>`
+    : '<span class="pn-av"><img src="/assets/assist-clover-knit.png" alt=""></span>';
   return `<${tag} ${tag === 'button' ? 'type="button" ' : 'role="button" '}class="lnote pn" aria-label="Open the Sprout notification" ${attrs}>${av}<span class="pn-tx"><span class="pn-row"><b>${title}</b><small>${when}</small></span>${sub ? `<span class="pn-sub">${sub}</span>` : ''}${body ? `<span class="pn-body">${body}</span>` : ''}</span></${tag}>`;
 }
 function lockScreen({ date, time, title, body, onOpen }){
@@ -1232,7 +1436,7 @@ const setTiles = () => { X.TILES.nights.splice(0, X.TILES.nights.length,
 setTiles();   /* F1 (17 Nov): Book a sitter + Plan a date night are the app's tiles on every route, not just the review ones */
 if (route === 'date-night-v3') {
   setTiles(); const h = $('.dbhead .mid span'); if (h) h.textContent = 'Thursday, July 30';
-  lockScreen({ date:'Thursday, July 30', time:'4:12', title:'Saturday night is free', body:'You and Dana are both free after 6. Want me to plan a date night?', onOpen:() => X.start('dateE', { fromPush:true }) });
+  lockScreen({ date:'Thursday, July 30', time:'4:12', title:'Saturday night is free', body:'Want me to plan a date night after 6?', onOpen:() => X.start('dateE', { fromPush:true }) });
 }
 if (route === 'happening-am' || route === 'happening-pm') {   /* Saturday Daily Brief with the booked date night */
   const pm = route === 'happening-pm';
@@ -1697,25 +1901,36 @@ X.flows.playdate = async (p, opt = {}) => {
      defaulted, there's quick options." Kids first, as one row of photo chips with no class label ("that's not how parents
      look at their own kids... Maya or Jake or both"); quick times, places on one line each, so the card stays short
      even with four kids. */
+  /* 27 Nov (Tony, 26 Nov US): the first card got long enough to scroll back up for the question. "Plan a playdate for
+     Jake" now holds only who and when (kids, day, times); where and pickup are their own short card after it. */
   let picked = [KIDS[0]], pickup = false;
   let place = FAMILY.address, where = 0;
   const options = ['Our place', 'A park', 'Lunch spot', 'Somewhere else'];
-  await p.say('Fun. Who’s it for, when and where? Then I’ll message the other parent for you.', 800);
-  const w = await playdateTime(p, { canContinue:() => picked.length > 0, addFields:next => {
-    const card = next.closest('.card');
-    const kidsRow = el(`<div><div class="dlabel" style="margin-top:14px">For</div><div class="pd-kids">${KIDS.map(k => `<button type="button" class="pd-kid${picked.includes(k) ? ' on' : ''}" data-kid="${k.n}" aria-pressed="${picked.includes(k)}"><span class="uaph" style="background-image:url(${k.img})"></span>${k.n}<i class="ph-bold ph-check"></i></button>`).join('')}</div></div>`);
+  const forTitle = () => `Plan a playdate for ${joinNames(picked.map(k => k.n))}`;
+  await p.say('Fun. Who’s it for, and when? Then I’ll message the other parent for you.', 800);
+  const w = await playdateTime(p, { title:forTitle(), canContinue:() => picked.length > 0, addFields:next => {
+    const card = next.closest('.card'), ttl = card.querySelector('.ttl');
+    const kidsRow = el(`<div><div class="dlabel" style="margin-top:14px">For</div><div class="pd-kids">${KIDS.map(k => `<button type="button" class="pd-kid${picked.includes(k) ? ' on' : ''}" data-kid="${k.n}" aria-pressed="${picked.includes(k)}">${kidFace(k)}<span>${k.n}</span><i class="ph-bold ph-check"></i></button>`).join('')}</div></div>`);
     card.querySelector('.ctop').after(kidsRow);
-    const fields = el(`<div><div class="dlabel" style="margin-top:16px">Where</div><div class="qk pd-strip">${options.map((label, i) => `<button type="button" class="chip${i === where ? ' sel' : ''}" aria-pressed="${i === where}" data-where="${i}">${label}</button>`).join('')}</div>
-      <button type="button" class="ua-row pk" data-pickup aria-pressed="false" style="margin-top:12px"><span class="uaph uamono" style="width:40px;height:40px"><i class="ph ph-car-profile"></i></span><span class="tx"><b>We can pick up and drop off</b><small>Said in the invite, so the other parent knows</small></span><span class="ck"><i class="ph-bold ph-check"></i></span></button></div>`);
-    next.before(fields);
     card.querySelector('.qk').classList.add('pd-strip');   // the quick times, one line too
-    const kidBtns = [...kidsRow.querySelectorAll('[data-kid]')], places = [...fields.querySelectorAll('[data-where]')], pk = fields.querySelector('[data-pickup]');
+    const kidBtns = [...kidsRow.querySelectorAll('[data-kid]')];
     kidBtns.forEach(b => b.onclick = () => {
       const k = KIDS.find(x => x.n === b.dataset.kid);
       picked = picked.includes(k) ? picked.filter(x => x !== k) : KIDS.filter(x => x === k || picked.includes(x));
       kidBtns.forEach(x => { const on = picked.some(k2 => k2.n === x.dataset.kid); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+      ttl.textContent = picked.length ? forTitle() : 'Plan a playdate';
       next.disabled = !picked.length;
     });
+  } });
+  const kids = picked;
+  const kidNames = joinNames(kids.map(k => k.n));
+  /* the second card: where, and whether we do pickup. One full-width button that says what happens next. */
+  await new Promise(res => {
+    const card = p.block(`<div class="card"><div class="ctop">${clay('club')}<div><div class="eyebrow">Playdate · ${playdateEscape(w.day.day)}</div><div class="ttl">Where should they play?</div></div></div>
+      <div class="qk pd-strip" style="margin-top:12px">${options.map((label, i) => `<button type="button" class="chip${i === where ? ' sel' : ''}" aria-pressed="${i === where}" data-where="${i}">${label}</button>`).join('')}</div>
+      <button type="button" class="ua-row pk" data-pickup aria-pressed="false" style="margin-top:12px"><span class="uaph uamono" style="width:40px;height:40px"><i class="ph ph-car-profile"></i></span><span class="tx"><b>We can pick up and drop off</b></span><span class="ck"><i class="ph-bold ph-check"></i></span></button>
+      <button class="btn" style="margin-top:14px">Next · Pick a parent</button></div>`).querySelector('.card');
+    const places = [...card.querySelectorAll('[data-where]')], pk = card.querySelector('[data-pickup]'), btn = card.querySelector('.btn');
     pk.onclick = () => { pickup = !pickup; pk.classList.toggle('on', pickup); pk.setAttribute('aria-pressed', pickup); };
     let placeKey = null, placeShort = '';
     places.forEach(b => b.onclick = async () => {
@@ -1729,9 +1944,13 @@ X.flows.playdate = async (p, opt = {}) => {
       });
       b.scrollIntoView({ block:'nearest', inline:'nearest' });
     });
-  } });
-  const kids = picked;
-  const kidNames = joinNames(kids.map(k => k.n));
+    btn.onclick = () => {
+      card.querySelectorAll('button').forEach(b => b.style.pointerEvents = 'none'); btn.remove();
+      p.me(`${where ? placeShort : options[0]}${pickup ? ', we’ll do pickup' : ''}`);
+      res();
+    };
+    p.scroll();
+  });
   sub(p, `Playdate · ${w.day.day}`);
   p.title = `Playdate · ${kidNames}`;
   let family, widget, withoutLily = false, acceptedTheirs = false;
@@ -1743,7 +1962,7 @@ X.flows.playdate = async (p, opt = {}) => {
     sending.done(`Messaged ${family.ask}`, `${playdateWhen(w)} · in Sprout`, 'ph-chat-circle-text');
     widget = playdateWidget(p, { w, kidNames, family, place, pickup });
     const status = `Waiting on ${family.ask}`;
-    p.set(status, { when:w.day.short });
+    p.tell = [family.ask]; p.set(status, { when:w.day.short });
     if (link) {
       const r = await playdateLinked(p, { w, kids, kidNames, family, place, pickup, widget, status });
       if (r === 'cant') { without.push(family.kid); await p.say(`${family.ask} can’t make it this time. Ask another family?`, 700); continue; }
@@ -1795,15 +2014,11 @@ X.flows.playdate = async (p, opt = {}) => {
   widget.confirmed(`${acceptedTheirs ? `You accepted ${family.ask}’s time` : `${family.ask} confirmed`} · on your calendar · Dana has it too`);
   widget.card.insertAdjacentHTML('beforeend', `<div class="fact"><i class="ph ph-bell-ringing"></i>Reminder for you both at ${ampm(w.from - 30)}</div>`);
   sub(p, `Playdate · ${w.day.day}`);
-  p.set(`Confirmed · ${family.kid} · ${playdateWhen(w)}`, { when:w.day.short, done:true });
+  p.set(`Confirmed · ${family.kid} · ${playdateWhen(w)}`, { when:w.day.short });
   await p.say(`It’s set. ${joinNames([...kids.map(k => k.n), family.kid])} on ${playdateWhen(w)}.`, 700);
   const booked = CLOCK.book({ p, i:w.day.i, S:w.from, E:w.to, playdate:{ place, kids:joinNames([...kids.map(k => k.n), family.kid]) } });
-  for (;;) {
-    widget.card.querySelector('.chips')?.remove();
-    const k = await p.chips([`Message ${family.reply}`, 'Done'], { into:widget.card, echo:false });
-    if (k === 1) { p.me('Done'); break; }
-    await playdateDM(family, w, kidNames, place, pickup);
-  }
+  widget.card.querySelector('.chips')?.remove();
+  await p.finish([{ label:`Message ${family.reply}`, again:true, run:() => playdateDM(family, w, kidNames, place, pickup) }]);
   await booked;
 };
 
@@ -1831,7 +2046,7 @@ if (route === 'plan-carpool-new-time') TEAM[0].offer = [15, 30];
    anyone in the kid's class (closest first, however far) or a number for a family not on Sprout yet, who gets a text.
    Review state /plan-carpool-none/: nobody lives near, so Sprout offers the class chat, the class list or a number. */
 const CP_NONE = route === 'plan-carpool-none';
-const cpWhere = g => g.near.replace(/^Lincoln · /, '');
+const cpWhere = g => g.near.split(' · ').pop();
 const cpIn = g => (/team/.test(g.near) ? 'on ' : g.near.startsWith('Pinecrest') ? 'among ' : 'in ') + cpWhere(g);   // on Jake’s team, in Miss Poole’s class
 /* the class beyond the nearby list. TEAM are the nearby families, so they never show here; distances are samples */
 const cpRoster = (kid, skip) => PLAYDATE_FAMILIES[kid.n].filter(f => ![...TEAM, ...skip].some(s => s.n === f.n))
@@ -1886,22 +2101,181 @@ async function cpNobody(p, g, kid){
     await p.say('Nobody added yet. Post in the chat, or pick who?', 500);
   }
 }
-/* the places Sprout already knows for each kid (registrations + home), Tony: "Home, School, Soccer, whatever we have" */
+/* Schools come with an address and pin. Each school row lists the children enrolled there. */
+const twoSchools = route === 'plan-carpool-two-schools';
+/* B5 fix (2 Dec): on the two-schools route Jake is at Oak Hill Montessori, so his class, class chat and classmates
+   (Elena, Marcus: the Jake families in TEAM) move with him. Maya, Priya and Aisha stay at Lincoln. */
+if (twoSchools) KIDS[1].cls = 'Ms. Hart’s class';
+const CP_SCHOOLS = [
+  { k:'school', n:'Lincoln Elementary', s:'Bell at 7:45 AM', addr:'2809 Lincoln Drive, Austin', c:[30.22781, -97.81874], kids:twoSchools ? ['Maya'] : ['Maya', 'Jake'] },
+  ...(twoSchools ? [{ k:'oak-hill', n:'Oak Hill Montessori', s:'Bell at 8:15 AM', addr:'6201 Oak Hill Drive, Austin', c:[30.23681, -97.86974], kids:['Jake'] }] : []),
+].map(x => ({ ...x, kind:'school', ico:'graduation-cap', say:x.n }));
 const CP_PLACES = [
-  { k:'home', n:'Home', s:'10212 Banks Court', ico:'house', kids:['Maya', 'Jake'], say:'home' },
-  { k:'school', n:'School', s:'Lincoln Elementary · bell at 7:45 AM', ico:'graduation-cap', kids:['Maya', 'Jake'], say:'Lincoln Elementary' },
-  { k:'soccer', n:'Soccer', s:'SSC Kids · Lakeline Park · Sat 10 AM', ico:'soccer-ball', kids:['Jake'], say:'soccer at Lakeline Park' },
-  { k:'camp', n:'Summer camp', s:'Pinecrest Day Camp · 9 AM–3 PM', ico:'tent', kids:['Maya'], say:'Pinecrest camp' },
-  { k:'else', n:'Somewhere else', s:'Type an address', ico:'map-pin', kids:['Maya', 'Jake'] },
+  { k:'home', n:'Home', s:'', ico:'house', kids:['Maya', 'Jake'], say:'home' },
+  ...CP_SCHOOLS,
+  { k:'soccer', n:'Soccer', s:'SSC Kids · Lakeline Park · Sat 10 AM', addr:'1200 Lakeline Boulevard, Cedar Park', c:[30.50352, -97.80112], ico:'soccer-ball', kids:['Jake'], say:'soccer at Lakeline Park', saved:ADDR_SAVED },
+  { k:'camp', n:'Summer camp', s:'Pinecrest Day Camp · 9 AM–3 PM', addr:'5400 Pinecrest Road, Austin', c:[30.21468, -97.86203], ico:'tent', kids:['Maya'], say:'Pinecrest camp', saved:ADDR_SAVED },
+  { k:'else', n:'Another address', s:'Type it once, save it for next time', ico:'map-pin', kids:['Maya', 'Jake'] },
 ];
+const street = a => String(a || '').split(',')[0];
+const placeSaved = x => x.k === 'home' ? FAMILY.homeSaved : x.kind === 'school' || (x.k !== 'else' && !!x.saved);
+const cpAddr = x => !placeSaved(x) ? '' : x.k === 'home' ? FAMILY.address + (FAMILY.homeDetail ? ' · ' + FAMILY.homeDetail : '') : (x.addr || '') + (x.detail ? ' · ' + x.detail : '');
+/* ---------- A3b (Ahmad, 1 Dec): one address field for home and saved places ----------
+   1 type → suggestions from Google Maps (Places autocomplete in the app; sample Austin addresses here),
+   2 a map preview of the pick, 3 "Set it on the map": drag the map under a fixed pin (no GPS, Tony 30 Nov),
+   4 details Google doesn't know (unit, gate code, parking). Real map tiles (OpenStreetMap), same as the place maps. */
+const ADDR_SUGGEST = [
+  { main:'10212 Banks Court', sub:'Austin, TX 78745', c:[30.19312, -97.82743] },
+  { main:'10210 Brodie Lane', sub:'Austin, TX 78748', c:[30.18452, -97.84107] },
+  { main:'1021 Barton Hills Drive', sub:'Austin, TX 78704', c:[30.25387, -97.78201] },
+  { main:'4512 Duval Street', sub:'Austin, TX 78751', c:[30.31279, -97.72489] },
+  { main:'2101 Bluebonnet Lane', sub:'Austin, TX 78704', c:[30.24951, -97.78437] },
+  { main:'1902 South Lamar Boulevard', sub:'Austin, TX 78704', c:[30.25113, -97.76716] },
+  { main:'3801 Speedway', sub:'Austin, TX 78751', c:[30.30049, -97.73211] },
+  { main:'7800 Shoal Creek Boulevard', sub:'Austin, TX 78757', c:[30.35124, -97.74303] },
+  /* places by name, like Google Places returns them */
+  ...CP_SCHOOLS.map(x => ({ main:x.k === 'school' ? 'Lincoln Elementary School' : x.n, sub:x.addr + ', TX', c:x.c })),
+  { main:'Lakeline Park', sub:'1200 Lakeline Boulevard, Cedar Park, TX', c:[30.50352, -97.80112] },
+  { main:'Pinecrest Day Camp', sub:'5400 Pinecrest Road, Austin, TX', c:[30.21468, -97.86203] },
+];
+const TILE = 256, ZOOM = 17, WORLD = TILE * 2 ** ZOOM;
+const toPx = ([lat, lng]) => { const s = Math.sin(lat * Math.PI / 180); return { x:WORLD * (lng + 180) / 360, y:WORLD * (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) }; };
+const toLL = ({ x, y }) => { const n = Math.PI - 2 * Math.PI * y / WORLD; return [180 / Math.PI * Math.atan(.5 * (Math.exp(n) - Math.exp(-n))), x / WORLD * 360 - 180]; };
+/* a map whose center is at `c`; draggable when `drag`, calls onMove(latlng) as the center changes */
+function miniMap(host, c, { drag = false, onMove } = {}){
+  host.classList.add('amap'); host.innerHTML = `<div class="amap-tiles"></div><span class="amap-pin"><i class="ph-fill ph-map-pin"></i></span>`;
+  const tilesEl = host.querySelector('.amap-tiles'); let center = toPx(c);
+  const paint = () => {
+    const w = host.clientWidth, h = host.clientHeight, ox = center.x - w / 2, oy = center.y - h / 2;
+    const tx1 = Math.floor(ox / TILE), tx2 = Math.floor((ox + w) / TILE), ty1 = Math.floor(oy / TILE), ty2 = Math.floor((oy + h) / TILE);
+    tilesEl.innerHTML = '';
+    for (let tx = tx1; tx <= tx2; tx++) for (let ty = ty1; ty <= ty2; ty++) {
+      const img = document.createElement('img'); img.alt = ''; img.draggable = false;
+      img.src = `https://tile.openstreetmap.org/${ZOOM}/${tx}/${ty}.png`;
+      img.style.cssText = `left:${tx * TILE - ox}px;top:${ty * TILE - oy}px`; tilesEl.append(img);
+    }
+  };
+  requestAnimationFrame(paint);
+  if (drag) {
+    let s = null; host.style.touchAction = 'none';
+    host.addEventListener('pointerdown', e => { s = { x:e.clientX, y:e.clientY, c:{ ...center } }; try { host.setPointerCapture(e.pointerId); } catch {} host.classList.add('moving'); });
+    host.addEventListener('pointermove', e => { if (!s) return; center = { x:s.c.x - (e.clientX - s.x), y:s.c.y - (e.clientY - s.y) }; paint(); onMove && onMove(toLL(center)); });
+    const up = () => { if (s) { s = null; host.classList.remove('moving'); } };
+    host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+  }
+  return { get(){ return toLL(center); }, set(ll){ center = toPx(ll); paint(); } };
+}
+/* nearest known address to a point (stands in for Google reverse geocoding in the prototype) */
+const metres = (a, b) => { const p = toPx(a), q = toPx(b); return Math.hypot(p.x - q.x, p.y - q.y) * 156543.03 * Math.cos(a[0] * Math.PI / 180) / 2 ** ZOOM; };
+function nearest(ll){ let best = null; ADDR_SUGGEST.forEach(x => { const d = metres(ll, x.c); if (!best || d < best.d) best = { x, d }; }); return best; }
+const fullAddr = x => /^\d/.test(x.main) ? `${x.main}, ${x.sub.split(',')[0]}` : `${x.main}, ${x.sub.split(',').slice(0, 2).join(',').trim()}`;
+const DEFAULT_CENTER = [30.19455, -97.82590];   // a South Austin street near the family's area (no GPS)
+/* A3e (Ahmad, 1 Dec: "just like how you set up location in Grab, Gojek or Uber"): full-screen map, search bar on
+   top, drag the map under a fixed pin, the address under the pin in a card at the bottom, Confirm location. */
+function mapPicker(start, title){
+  return new Promise(res => {
+    const o = el(`<div class="mp-full" role="dialog" aria-label="${title}">
+      <div class="mp-map" data-map></div>
+      <div class="mp-top"><button type="button" class="mp-back" aria-label="Back"><i class="ph ph-arrow-left"></i></button>
+        <label class="mp-search"><i class="ph ph-magnifying-glass"></i><input data-q placeholder="Search an address or place" autocomplete="off"></label></div>
+      <div class="addr-sug mp-sug" data-list hidden></div>
+      <div class="mp-hint" data-hint>Move the map to put the pin on the spot</div>
+      <div class="mp-card"><div class="mp-eyebrow">${title}</div><div class="mp-addr"><i class="ph-fill ph-map-pin"></i><span><b data-a></b><small data-s></small></span></div>
+        <button type="button" class="btn" data-ok>Confirm location</button></div></div>`);
+    $('#overlays').appendChild(o); requestAnimationFrame(() => o.classList.add('on'));
+    let here = { addr:'', c:start };
+    const a = o.querySelector('[data-a]'), sm = o.querySelector('[data-s]');
+    const show = ll => {
+      const n = nearest(ll), near = n && n.d < 80;
+      here = { addr: near ? fullAddr(n.x) : `Pinned spot (${ll[0].toFixed(5)}, ${ll[1].toFixed(5)})`, c:ll };
+      a.textContent = near ? n.x.main : 'Pinned spot'; sm.textContent = near ? n.x.sub : 'Move the map or search to set the exact address';
+    };
+    let t = null;
+    const m = miniMap(o.querySelector('[data-map]'), start, { drag:true, onMove:ll => { o.querySelector('[data-hint]').hidden = true; clearTimeout(t); a.textContent = 'Finding the address…'; sm.textContent = ''; t = setTimeout(() => show(ll), 260); } });
+    show(start);
+    const q = o.querySelector('[data-q]'), list = o.querySelector('[data-list]');
+    q.oninput = () => {
+      const v = q.value.trim().toLowerCase();
+      const hits = v.length < 2 ? [] : ADDR_SUGGEST.filter(x => (x.main + ' ' + x.sub).toLowerCase().includes(v)).slice(0, 5);
+      list.hidden = !hits.length;
+      list.innerHTML = hits.map((x, i) => `<button type="button" data-i="${i}"><i class="ph ph-map-pin"></i><span><b>${x.main}</b><small>${x.sub}</small></span></button>`).join('') + (hits.length ? '<div class="addr-src">Suggestions from Google Maps</div>' : '');
+      list.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const x = hits[+b.dataset.i]; m.set(x.c); show(x.c); q.value = x.main; list.hidden = true; q.blur(); });
+    };
+    const close = v => { o.classList.remove('on'); setTimeout(() => o.remove(), 300); res(v); };
+    o.querySelector('.mp-back').onclick = () => close(null);
+    o.querySelector('[data-ok]').onclick = () => close(here);
+  });
+}
+/* the field itself, inside any sheet: type with Google suggestions, or tap the map (always shown) to open the picker */
+function addressField(host, { label = 'Address', placeholder = 'Start typing your address', detailLabel = 'Apt, gate code, parking (optional)', onChange, init = null, title = 'Set the location' } = {}){
+  host.innerHTML = `<label class="field in"><div style="width:100%"><div class="l">${label}</div><input data-addr placeholder="${placeholder}" autocomplete="off"></div></label>
+    <div class="addr-sug" data-list hidden></div>
+    <div class="addr-picked"><button type="button" class="addr-map" data-prev aria-label="Open the map to set the location"></button>
+      <div class="addr-row"><span data-line>Or tap the map to set it</span><button type="button" class="link" data-pin>Open map</button></div></div>
+    <label class="field in" data-detail hidden><div style="width:100%"><div class="l">${detailLabel}</div><input data-det placeholder="Unit 4, gate 1234, park on the left"></div></label>`;
+  const q = host.querySelector('[data-addr]'), list = host.querySelector('[data-list]'), det = host.querySelector('[data-detail]'), line = host.querySelector('[data-line]');
+  const st = { addr:'', c:null, pinned:false, detail:'' };
+  const changed = () => onChange && onChange(st);
+  const prev = host.querySelector('[data-prev]');
+  const mm = miniMap(prev, (init && init.c) || DEFAULT_CENTER);
+  prev.insertAdjacentHTML('beforeend', '<span class="addr-tap"><i class="ph ph-hand-tap"></i>Tap to set on the map</span>');
+  const choose = (a, c, how) => {
+    Object.assign(st, { addr:a, c, pinned:how === 'map' }); q.value = a; list.hidden = true; det.hidden = false;
+    line.textContent = how === 'map' ? 'Set on the map' : how === 'saved' ? 'Saved address' : 'From Google Maps';
+    prev.classList.add('set'); mm.set(c); changed();
+  };
+  const paint = () => {
+    const t = q.value.trim().toLowerCase(); st.addr = ''; st.c = null; prev.classList.remove('set'); line.textContent = 'Or tap the map to set it'; changed();
+    const hits = t.length < 2 ? [] : ADDR_SUGGEST.filter(x => (x.main + ' ' + x.sub).toLowerCase().includes(t)).slice(0, 4);
+    list.hidden = !hits.length;
+    list.innerHTML = hits.map((x, i) => `<button type="button" data-i="${i}"><i class="ph ph-map-pin"></i><span><b>${x.main}</b><small>${x.sub}</small></span></button>`).join('')
+      + (hits.length ? '<div class="addr-src">Suggestions from Google Maps</div>' : '');
+    list.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const x = hits[+b.dataset.i]; choose(fullAddr(x), x.c, 'google'); });
+  };
+  q.oninput = paint;
+  host.querySelector('[data-det]').oninput = e => { st.detail = e.target.value.trim(); changed(); };
+  const open = async () => { const r = await mapPicker(st.c || mm.get(), title); if (r) choose(r.addr, r.c, 'map'); };
+  prev.onclick = open; host.querySelector('[data-pin]').onclick = open;
+  if (init && init.addr) { choose(init.addr, init.c, 'saved'); host.querySelector('[data-det]').value = st.detail = init.detail || ''; }
+  return { focus(){ q.focus(); }, state:st };
+}
+/* one sheet for every place: x = a place, or null for "Another address". Prefilled when the place is saved.
+   Resolves with the place to use (updated in place, or a new saved/one-off place), or null when closed. */
+function placeForm(x){
+  const another = !x, home = !another && x.k === 'home', saved = !another && placeSaved(x);
+  const init = !saved ? null : home ? { addr:FAMILY.address, c:FAMILY.homeCoords || [30.19312, -97.82743], detail:FAMILY.homeDetail || '' } : { addr:x.addr, c:x.c, detail:x.detail || '' };
+  return new Promise(res => {
+    const v = bsheet({ body:`<div class="bh"><span class="icotile"><i class="ph ph-${another ? 'map-pin' : x.ico}"></i></span><b>${another ? 'Another address' : home ? 'Where’s home?' : x.n}</b></div>
+      <p class="bsub">${another ? 'Give it a name and it shows up in your places next time.' : home ? 'Saved to your profile, so carpools, sitters and playdates already know it.' : `${x.s.split(' · ')[0]}. Saved for your next carpool.`}</p>
+      <div class="fields" data-field></div>
+      <div class="fields"><label class="field in"><div style="width:100%"><div class="l">Save it as${another ? ' (optional)' : ''}</div><input data-name placeholder="Grandma’s, Piano, Swim" value="${another ? '' : x.n}"></div></label></div>
+      <div class="foot"><i class="ph ph-lock-simple"></i>${home ? 'Only families you carpool with and sitters you book see it.' : 'Only families you carpool with see it.'}</div>`,
+      foot:`<button type="button" class="btn" data-ok disabled></button>`, onBack:() => res(null) });
+    const name = v.body.querySelector('[data-name]'), ok = v.foot.querySelector('[data-ok]');
+    let f = null;   // the field reports its prefill before it returns, so paint waits for it
+    const paint = () => { if (!f) return; const n = name.value.trim(); ok.disabled = !f.state.c || (!another && !n); ok.textContent = n ? `Save ${n}` : 'Use this address'; };
+    f = addressField(v.body.querySelector('[data-field]'), { label:home ? 'Home address' : 'Address', placeholder:home ? 'Start typing your address' : 'Start typing the address',
+      detailLabel:home ? 'Apt, gate code, parking (optional)' : 'Drop-off spot, gate, parking (optional)', onChange:paint, init,
+      title: another ? 'Another address' : home ? 'Set your home' : `Set ${x.n}` });
+    name.oninput = paint; paint();
+    ok.onclick = () => {
+      if (ok.disabled) return; const st = f.state, n = name.value.trim(); v.close();
+      if (home) { Object.assign(FAMILY, { address:st.addr, homeCoords:st.c, homeDetail:st.detail, homeSaved:true }); x.n = n; toast(`${n} saved to your places`); return res(x); }
+      if (!another) { Object.assign(x, { addr:st.addr, c:st.c, detail:st.detail, saved:true, n }); toast(`${n} saved to your places`); return res(x); }
+      if (n) { const k = 'saved-' + CP_PLACES.length; CP_PLACES.splice(CP_PLACES.length - 1, 0, { k, n, s:'Saved place', addr:st.addr, c:st.c, detail:st.detail, saved:true, ico:'bookmark-simple', kids:['Maya', 'Jake'], say:n }); toast(`${n} saved to your places`); return res(CP_PLACES.find(y => y.k === k)); }
+      res({ ...CP_PLACES[CP_PLACES.length - 1], addr:st.addr, c:st.c, detail:st.detail });
+    };
+    setTimeout(() => f.focus(), 350);
+  });
+}
 const cpSay = x => x.k === 'else' ? playdateEscape(x.addr) : x.say;
 const cpShort = x => x.k === 'else' ? playdateEscape(x.addr) : x.n;
 /* the place as the other family knows it (Tony's own labels are Home, School, Soccer) */
-const cpThere = x => ({ home:'Banks Court', school:'Lincoln Elementary', soccer:'Lakeline Park', camp:'Pinecrest Day Camp' }[x.k] || x.addr);
+const cpThere = x => x.kind === 'school' ? x.say : ({ home:street(FAMILY.address), soccer:'Lakeline Park', camp:'Pinecrest Day Camp' }[x.k] || x.addr);
 /* who shares the activity: the group chat Sprout can post in, and why each family shows up */
-const cpGroup = (act, kid) => ({
+const cpGroup = (act, kid, school) => ({
   soccer:{ chat:'Jake’s team chat', size:'SSC Kids · U6 Blue · 12 families', near:'Jake’s team', look:'Kids on Jake’s SSC team', doing:f => `${f.kid} plays too` },
-  school:{ chat:`${kid.cls} chat`, size:'Lincoln Elementary · 18 families', near:`Lincoln · ${kid.cls}`, look:`Lincoln families in ${kid.cls}`, doing:f => `${f.kid} goes to Lincoln` },
+  school:{ chat:`${kid.cls} chat`, size:`${school} · 18 families`, near:`${school} · ${kid.cls}`, look:`${school} families in ${kid.cls}`, doing:f => `${f.kid} goes to ${school}` },
   camp:{ chat:`${kid.cls} chat`, size:'4 families there have kids at Pinecrest', near:'Pinecrest families', look:'Lincoln kids at Pinecrest', doing:f => `${f.kid} is at Pinecrest too` },
 }[act]);
 const CP_BASE = new Date(2026, 6, 27);   // the demo's today, Monday, July 27
@@ -1927,11 +2301,11 @@ async function cpKind(p){
 /* 2 · when: who, the date (or days + until) and one specific pickup time */
 function cpWhen(p, kind){
   return new Promise(res => {
-    let kids = [KIDS[1]], day = DAYS.find(d => d.w === 'Sat'), days = [6], until = CP_UNTIL[1], at = 570;   // N11 (Tony, 20 Nov): "I need the option to select multiple kids"
+    let kids = twoSchools ? KIDS.slice(0, 2) : [KIDS[1]], day = DAYS.find(d => d.w === 'Sat'), days = [6], until = CP_UNTIL[1], at = 570;   // N11 (Tony, 20 Nov): "I need the option to select multiple kids"
     const once = kind === 'once';
     const c = p.block(`<div class="card"><div class="ctop">${clay('calendar-check')}<div><div class="eyebrow">Carpool · ${once ? 'one time' : 'regular'}</div><div class="ttl">${once ? 'Plan a ride' : 'Plan a regular carpool'}</div></div></div>
       <div class="dlabel" style="margin-top:14px">For</div>
-      <div class="pd-kids" role="group">${KIDS.map(k => `<button type="button" class="pd-kid" data-kid="${k.n}" aria-pressed="false"><span class="uaph" style="background-image:url(${k.img})"></span>${k.n}<i class="ph-bold ph-check"></i></button>`).join('')}</div>
+      <div class="pd-kids" role="group">${KIDS.map(k => `<button type="button" class="pd-kid" data-kid="${k.n}" aria-pressed="false">${kidFace(k)}<span>${k.n}</span><i class="ph-bold ph-check"></i></button>`).join('')}</div>
       ${once ? `<div class="dlabel" style="margin-top:16px">Date</div><div class="ua-days">${DAYS.map((d, i) => `<button type="button" class="ua-day" data-i="${i}"><small>${d.w}</small><b>${d.d}</b><i></i></button>`).join('')}</div>`
         : `<div class="dlabel" style="margin-top:16px">Every</div><div class="qk cp-wd">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="chip" data-wd="${d}" aria-pressed="false">${WD[d]}</button>`).join('')}</div>
         <div class="dlabel" style="margin-top:16px">Until</div><div class="qk">${CP_UNTIL.map((u, i) => `<button type="button" class="chip" data-until="${i}">${i ? `Through ${u[0]}` : u[0]}</button>`).join('')}</div>`}
@@ -1978,14 +2352,25 @@ function cpPlace(p, { kids, title, eyebrow, not }){
   return new Promise(res => {
     const list = CP_PLACES.filter(x => kids.some(k => x.kids.includes(k.n)) && (x.k === 'else' || x.k !== not));
     const forWho = x => kids.length > 1 && !kids.every(k => x.kids.includes(k.n)) ? ` · ${joinNames(kids.filter(k => x.kids.includes(k.n)).map(k => k.n))}` : '';
+    /* A3d: a saved place shows its address + the map button (same sheet, prefilled); an unsaved one says "Add the address" */
+    const row = x => {
+      if (x.k === 'else') return `<div class="cp-r"><button type="button" class="ua-row pk" data-k="else" role="radio" aria-checked="false"><span class="uaph uamono"><i class="ph ph-${x.ico}"></i></span><span class="tx"><b>${x.n}</b><small>${x.s}</small></span><span class="ck"><i class="ph-bold ph-check"></i></span></button></div>`;
+      const saved = placeSaved(x), info = x.k === 'home' ? '' : `<small>${x.s}${forWho(x)}</small>`;
+      return `<div class="cp-r"><button type="button" class="ua-row pk${saved ? ' has-ed' : ''}" data-k="${x.k}" role="radio" aria-checked="false"><span class="uaph uamono"><i class="ph ph-${x.ico}"></i></span><span class="tx"><b data-n>${x.n}</b>${info}<small class="${saved ? 'cp-addr' : 'cp-add'}" data-a>${saved ? cpAddr(x) : x.k === 'home' ? 'Add your home address' : 'Add the address'}</small></span><span class="ck"><i class="ph-bold ph-check"></i></span></button>${saved ? `<button type="button" class="cp-edit" data-ed="${x.k}" aria-label="See or change ${x.n}’s address"><i class="ph ph-map-trifold"></i></button>` : ''}</div>`;
+    };
     const c = p.block(`<div class="card"><div class="ctop">${clay('calendar-check')}<div><div class="eyebrow">${eyebrow}</div><div class="ttl">${title}</div></div></div>
-      <div class="ua-rows" role="radiogroup">${list.map(x => `<button type="button" class="ua-row pk" data-k="${x.k}" role="radio" aria-checked="false"><span class="uaph uamono"><i class="ph ph-${x.ico}"></i></span><span class="tx"><b>${x.n}</b><small>${x.s}${forWho(x)}</small></span><span class="ck"><i class="ph-bold ph-check"></i></span></button>`).join('')}</div>
-      <div class="foot"><i class="ph ph-info"></i>From ${joinNames(kids.map(k => k.n + '’s'))} registrations and your address</div></div>`).querySelector('.card');
+      <div class="ua-rows" role="radiogroup">${list.map(row).join('')}</div>
+      <div class="foot"><i class="ph ph-info"></i>Places you save show up here next time</div></div>`).querySelector('.card');
+    const refresh = (b, x) => { b.querySelector('[data-n]').textContent = x.n; const a = b.querySelector('[data-a]'); a.textContent = cpAddr(x); a.className = 'cp-addr'; b.classList.add('has-ed'); };
+    const wireEdit = e => e.onclick = async () => { const x = list.find(y => y.k === e.dataset.ed); if (!await placeForm(x)) return; refresh(c.querySelector(`[data-k="${x.k}"]`), x); };
+    c.querySelectorAll('[data-ed]').forEach(wireEdit);
     c.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
       let x = list.find(y => y.k === b.dataset.k);
-      if (x.k === 'else') { const a = await editText('Address', '', { rows:2 }); if (!a) return; x = { ...x, addr:a }; }
+      if (x.k === 'else') { const r = await placeForm(null); if (!r) return; x = r; }
+      else if (!placeSaved(x)) { if (!await placeForm(x)) return; refresh(b, x); }
       c.querySelectorAll('[data-k]').forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-checked', y === b); y.style.pointerEvents = 'none'; });
-      if (x.k === 'else') b.querySelector('small').textContent = x.addr;
+      c.querySelectorAll('[data-ed]').forEach(e => e.remove());
+      if (x.k === 'else' || x.k.startsWith('saved-')) { b.querySelector('b').textContent = x.n; b.querySelector('small').textContent = cpAddr({ ...x, saved:true }) || x.addr; }
       p.me(cpShort(x)); res(x);
     });
     p.scroll();
@@ -2163,7 +2548,7 @@ async function cpRegular(p, ctx){
     job.done(`Asked ${f.ask}`, i ? `${ranked[i - 1].ask} couldn’t, so ${f.ask} was next` : `First on your list${ranked.length > 1 ? ` · ${ranked.slice(1).map(x => x.ask).join(', ')} only if needed` : ''}`, 'ph-chat-circle-text');
     p.block(`<div class="preview gtx"><small>${face(TONY, 18)}You to ${f.n} · ${f.invite ? 'text message' : 'in Sprout'}</small><p></p></div>`).querySelector('p').textContent = askText(f);
     const status = `Waiting on ${f.ask}`;
-    p.set(status, { when:'Now' });
+    p.tell = [...new Set([...(p.tell || []), f.ask])]; p.set(status, { when:'Now' });
     let no;
     if (link && !f.invite) {
       liveAsk(f, { kind:'regular', who:{ n:f.n, ask:f.ask, kid:f.kid, photo:f.photo }, label:`${f.ask}, ${f.rel}`, sub:i ? `Asked because ${ranked[i - 1].ask} couldn’t.` : 'First on Tony’s list. Gets the ask in Sprout.',
@@ -2197,7 +2582,7 @@ async function cpPostRegular(p, ctx){
   p.block(`<div class="preview gtx"><small>${face(TONY, 18)}You in ${g.chat}</small><p></p></div>`).querySelector('p').textContent =
     `Hi everyone! Want to share ${riders}’s rides from ${route}? ${whenTxt.replace(/^./, x => x.toUpperCase())}, pickup at ${tl(w.at)}${back ? `, back at ${tl(back)}` : ', one way'}. We’d take turns driving. Tony`;
   const f = cpRoster(kid, [])[0];
-  p.set(`Waiting for replies in ${g.chat}`, { when:'Now' });
+  p.tell = [g.chat]; p.set(`Waiting for replies in ${g.chat}`, { when:'Now' });
   await later(p, { status:`Waiting for replies in ${g.chat}`, small:`${riders}’s carpool`, ms:2500, title:`${f.ask} replied in ${g.chat}`, body:'We’re in!' });
   cpReply(p, f, `We’re in! We’re ${f.mi} miles from you, happy to take turns.`, `in ${g.chat}`);
   return cpSplit(p, ctx, f);
@@ -2229,26 +2614,39 @@ async function cpSplit(p, { w, kids, riders, from, to, back, rides, whenTxt }, p
     <div class="fact"><i class="ph ph-clock"></i>${run.pick}</div>
     <div class="fact"><i class="ph ph-calendar-check"></i>Every turn is on both families’ calendars · Dana has it too</div>
     <div class="fact"><i class="ph ph-arrows-left-right"></i>Can’t drive a turn? Tell me and I’ll ask ${partner.ask} to swap</div></div>`);
-  p.set(`${run.title}`, { when:turns[0].d.split(',')[0], done:true });
-  await p.chips(['Done']);
+  p.set(`${run.title}`, { when:turns[0].d.split(',')[0] });
+  await p.finish();
 }
 X.flows.carpool = async p => {
   await p.say('Happy to set up a carpool. Is it one ride, or the same ride every week?', 800);
   const kind = await cpKind(p), once = kind === 'once';
   sub(p, once ? 'Carpool · one time' : 'Carpool · regular');
-  const w = await cpWhen(p, kind), kids = w.kids, riders = joinNames(kids.map(k => k.n));
+  const w = await cpWhen(p, kind);
+  let kids = w.kids, riders = joinNames(kids.map(k => k.n));
+  /* B5 fix (2 Dec): a school only carries the kids who go there. Picking Oak Hill with Maya and Jake selected makes
+     it Jake's ride, and Sprout says so once, so the request never sends Maya to a school she doesn't attend. */
+  const narrow = async x => {
+    if (x.kind !== 'school') return;
+    const only = kids.filter(k => x.kids.includes(k.n));
+    if (!only.length || only.length === kids.length) return;
+    kids = only; riders = joinNames(kids.map(k => k.n));
+    await p.say(`Only ${riders} goes to ${x.n}, so this ride is just for ${riders}.`, 600);
+  };
   const from = await cpPlace(p, { kids, eyebrow:`Carpool · ${riders}`, title:'Pick up from?' });
+  await narrow(from);
   const to = await cpPlace(p, { kids, eyebrow:`Carpool · ${riders}`, title:'Drop off at?', not:from.k });
+  await narrow(to);
   const back = await cpWay(p, from, to, w.at);
   /* the activity decides who is "going the same way": the drop-off first, then the pickup, else the kid's school */
-  const act = [to, from].find(x => ['soccer', 'school', 'camp'].includes(x.k))?.k || 'school';
-  const actPlace = CP_PLACES.find(x => x.k === act), kid = kids.find(k => actPlace.kids.includes(k.n)) || kids[0];   // whose group chat to ask in
-  const g = cpGroup(act, kid);
-  let near = CP_NONE ? [] : act === 'school' && kid.n === 'Maya' ? [TEAM[0], TEAM[1], TEAM[3], TEAM[2]] : TEAM;
+  const actPlace = [to, from].find(x => x.kind === 'school' || x.k === 'soccer' || x.k === 'camp')
+    || CP_SCHOOLS.find(x => x.kids.includes(kids[0].n)) || CP_SCHOOLS[0];
+  const act = actPlace.kind || actPlace.k, kid = kids.find(k => actPlace.kids.includes(k.n)) || kids[0];
+  const g = cpGroup(act, kid, actPlace.say);
+  let near = CP_NONE ? [] : actPlace.k === 'oak-hill' ? [TEAM[2], TEAM[3]] : act === 'school' && kid.n === 'Maya' ? [TEAM[0], TEAM[1], TEAM[3], TEAM[2]] : TEAM;
   const rides = once ? [] : cpDates(w.days, w.until);
   const whenTxt = once ? w.day.day : `${w.days.map(d => WDL[d] + 's').join(', ')} through ${w.until[1] === 28 ? cpDate(rides[rides.length - 1]) : w.until[0]}`;
   const route = `${cpSay(from)} to ${cpSay(to)}`, backTxt = back ? `, and back at ${tl(back)}` : '';
-  p.title = once ? `Ride for ${riders} · ${w.day.short}` : `${riders}’s carpool · ${act === 'soccer' ? 'soccer' : act === 'camp' ? 'camp' : 'school'}`;
+  p.title = once ? `Ride for ${riders} · ${w.day.short}` : `${riders}’s carpool · ${act === 'soccer' ? 'soccer' : act === 'camp' ? 'camp' : actPlace.say}`;
   p.set('Checking families nearby', { when:once ? w.day.short : 'Now' });
   const look = p.work('Checking families near home', g.look);
   await sleep(1300);
@@ -2266,7 +2664,7 @@ X.flows.carpool = async p => {
       : `Hi everyone! Want to share ${riders}’s rides from ${route}? ${whenTxt}, pickup at ${tl(w.at)}${back ? `, back at ${tl(back)}` : ', one way'}. We’d take turns driving. Tony`);
   let sent;
   if (near.length) {
-    await p.say(`${near[0].ask} and ${near[1].ask} live closest, and their kids ${act === 'soccer' ? 'play on Jake’s team' : act === 'camp' ? 'are at Pinecrest' : 'go to Lincoln'} too. Should I post in ${g.chat}, or ask parents you pick?`, 900);
+    await p.say(`${near[0].ask} and ${near[1].ask} live closest, and their kids ${act === 'soccer' ? 'play on Jake’s team' : act === 'camp' ? 'are at Pinecrest' : `go to ${actPlace.say}`} too. Should I post in ${g.chat}, or ask parents you pick?`, 900);
     sent = await cpSend(p, g, near, text, { kid });
   } else {
     const pick = await cpNobody(p, g, kid);
@@ -2293,7 +2691,7 @@ X.flows.carpool = async p => {
       liveAsk(live, { kind:group ? 'chat' : 'dm', who:{ n:live.n, ask:live.ask, kid:live.kid, photo:live.photo }, label:`${live.ask}, ${live.rel}`,
         sub:group ? `Gets a push, opens ${g.chat}, sees the ride card.` : 'Gets Tony’s ask in their Sprout DM, with the ride card.',
         chat:g.chat, size:g.size, act, riders, text:sent.text, at:{ m:w.at, l:tl(w.at) }, day:w.day.day, back:back ? tl(back) : null,
-        from:cpThere(from), to:cpThere(to), pickAddr:from.k === 'home' ? '10212 Banks Court' : cpShort(from), dist:`${live.mi} mi from you · ${g.doing(live)}`, slots });
+        from:cpThere(from), to:cpThere(to), pickAddr:from.k === 'home' ? street(FAMILY.address) : cpShort(from), dist:`${live.mi} mi from you · ${g.doing(live)}`, slots });
     }
     for (const [i, f] of order.entries()) {
       let ans = null;
@@ -2360,13 +2758,9 @@ X.flows.carpool = async p => {
       ${back ? `<div class="fact"><i class="ph ph-arrow-left"></i>${tl(back)} · back to ${cpShort(from)}</div>` : ''}
       <div class="fact"><i class="ph ph-calendar-check"></i>On both families’ calendars · Dana has it too</div>
       <div class="fact"><i class="ph ph-bell-ringing"></i>Reminder for you and ${yes.ask} at ${ampm(w.at - 30)}</div></div>`).querySelector('.card');
-    p.set(`${yes.ask} drives ${riders} · ${w.day.short} ${tl(w.at)}`, { when:w.day.short, done:true });
-    for (;;) {
-      done.querySelector('.chips')?.remove();
-      const k = await p.chips([`Message ${yes.ask}`, 'Done'], { into:done, echo:false });
-      if (k === 1) { p.me('Done'); break; }
-      await carpoolDM(yes, group ? `Thanks so much, ${yes.ask}! Here’s our address: 10212 Banks Court. ${riders} will be ready at ${tl(w.at)}.` : text(yes), group ? 'See you then!' : `Happy to! ${yes.kid} is going anyway.`, `${yes.ask} is driving · ${w.day.day}`, g.near);
-    }
+    p.set(`${yes.ask} drives ${riders} · ${w.day.short} ${tl(w.at)}`, { when:w.day.short });
+    p.tell = [yes.ask];
+    await p.finish([{ label:`Message ${yes.ask}`, again:true, run:() => carpoolDM(yes, group ? `Thanks so much, ${yes.ask}! Here’s our address: ${street(FAMILY.address)}. ${riders} will be ready at ${tl(w.at)}.` : text(yes), group ? 'See you then!' : `Happy to! ${yes.kid} is going anyway.`, `${yes.ask} is driving · ${w.day.day}`, g.near) }]);
     return;
   }
 
@@ -2649,8 +3043,7 @@ X.flows.classEvent = async (p, { covers, coverCard }) => {
 
   p.receipt(`Invited ${audience}`);
   p.set('Waiting for RSVPs', { when:when.day.short });
-  await p.chips(['Done']);
-  X.closeSheet();
+  await p.finish();
 };
 
 function editEventClass(classes, current){
@@ -3405,15 +3798,58 @@ async function ongoing(){
   X.showHome(); X.openSheet(); X.renderHome();
 }
 
+function seedClosedPlans(){
+  const now = Date.now(), D = 86400000;
+  /* finished: only these live in History */
+  const done = (kind, title, icon, line, when, ago, outcome, text) => {
+    const p = X.makePlan(kind, { title, sub:title, icon });
+    Object.assign(p, { line, when, started:now - ago - 3 * D, touched:now - ago, done:true, outcome, closedAt:now - ago });
+    p.add(X.el(`<div class="row"><div class="from"><span class="orb sm"></span>Sprout</div><div class="bub">${text}</div></div>`)); return p;
+  };
+  done('sitterC1', 'Sitter · Sat, Jul 25', 'person-plus', 'Alex · paid $88 · rated 5 stars', 'Jul 25', 6 * D, 'done', 'Alex is paid: $88 through Sprout. Thanks for rating the evening.').sitter = SAVED[0];
+  done('sports', 'Fall soccer · Jake', 'sports', 'Registered · first game Sat, Sep 12', 'Jul 22', 9 * D, 'done', 'Jake is signed up for SSC Kids Fall.');
+  const ex = done('playdate', 'Playdate with Kai', 'club', 'No reply from Priya in 2 days', 'Jul 20', 11 * D, 'expired',
+    'Priya didn’t answer in 2 days, so I closed this playdate. Nothing is on your calendar.');
+  ex.block('<div class="chips"><button class="chip">Ask someone else</button></div>');
+  done('carpool', 'Carpool to Lincoln', 'two-people', 'Cancelled · Aisha and Priya were told', 'Jul 18', 13 * D, 'cancelled', 'You cancelled this carpool. I let Aisha and Priya know it’s off.');
+}
+
+/* A2 review state (/assist-closing/): how a plan ends. Three plans in progress to swipe (Done / Cancel), and a
+   History that only holds finished ones, tagged Done, Cancelled or Didn't happen (a playdate nobody answered). */
+function closingDemo(){
+  const now = Date.now(), H = 3600000;
+  const say = (p, html) => p.add(X.el(`<div class="row"><div class="from"><span class="orb sm"></span>Sprout</div><div class="bub">${html}</div></div>`));
+  const seed = (kind, title, icon, o) => { const p = X.makePlan(kind, { title, sub:title, icon }); Object.assign(p, o); return p; };
+  /* in progress */
+  const pd = seed('playdate', 'Playdate with AJ', 'calendar-check', { line:'Waiting on AJ', when:'Sat', started:now - 26 * H, touched:now - 26 * H, tell:['AJ'] });
+  pd.me('Plan a playdate'); say(pd, 'I messaged AJ about Saturday at 10 AM at Zilker Park. I’ll tell you when he answers.');
+  bookedEvening().tell = ['Alex', 'Olive & Ember'];
+  const st = seed('sitterC1', 'Sitter · Fri, Aug 7', 'person-plus', { line:'Asked Alex, Sam and Riley', when:'Fri', started:now - 40 * 60000, touched:now - 40 * 60000, tell:['Alex', 'Sam', 'Riley'] });
+  st.me('Book a sitter'); say(st, 'I texted Alex, Sam and Riley for Friday, 6 to 10 PM. I’ll show you who can do it.');
+  seedClosedPlans();
+  X.showHome(); X.openSheet(); X.renderHome();
+}
+
 const DIRECT = {
+  'assist-closing': closingDemo,
   'assist-ongoing': ongoing,
   'book-a-sitter': () => X.start('sitterC1', { echo:'Book a sitter' }),
+  /* 2 Dec (Ahmad: "this link for contact limited access is not working"): the sitter-v3 routes only set the family
+     state and opened on the Daily Brief. They now start the sitter flow; with ?contacts= (the A4 review links) they
+     open Add a sitter right away, so one tap on "Choose from Contacts" shows that permission state. */
+  'sitter-v3': () => X.start('sitterC1', { echo:'Book a sitter' }),
+  'sitter-v3-class': () => X.start('sitterC1', { echo:'Book a sitter' }),
+  'sitter-v3-none': () => {
+    if (!new URLSearchParams(location.search).has('contacts')) return X.start('sitterC1', { echo:'Book a sitter' });
+    X.showHome(); X.openSheet(); setTimeout(() => addSitter(), 450);
+  },
   'book-a-sitter-saved': () => X.start('sitterC1', { echo:'Book a sitter', review }),
   'plan-a-date-night': () => X.start('dateE', { echo:'Plan a date night', restaurantReview:review === 'restaurants' }),
   'booked-evening': () => { const p = bookedEvening(); X.showPlan(p); X.openSheet(); },
   'chat-history': () => { bookedEvening(); X.showHome(); X.openSheet(); setTimeout(() => { const b = $('#historyBtn'); if (b) b.click(); }, 500); },
   'add-account': () => { X.showHome(); X.openSheet(); setTimeout(() => { X.openWallet(true); setTimeout(() => { const b = document.querySelector('[data-addacc]'); if (b) b.click(); }, 350); }, 450); },
 };
+if (route === 'assist' || !route) seedClosedPlans();
 if (DIRECT[route]) setTimeout(DIRECT[route], 500);
 /* 20 Nov: the one place-search map, shared so camps and after school (flows.js) use the same UI as birthday and
    date night (Tony, 20 Nov: "use the previous UI that we had, the map ... be able to slide it over"). */

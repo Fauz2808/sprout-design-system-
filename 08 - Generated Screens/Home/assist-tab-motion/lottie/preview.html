@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Assist Clover Lottie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/thin/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+<style>
+:root{--bg:#f4f1ea;--page:#e9e5dc;--surface-raised:#eae6db;--brand:#186338;--brand-subtle:#e2e9e3;--text:#4d525b;--text-subtle:#7d715e;--text-strong:#1e3e2b;--border:#ddd6c8;--card:#f7f5ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:40px 16px 80px}
+h1{font:500 34px/1.15 "Playfair Display",serif;color:var(--text-strong);margin:0 0 8px}
+h2{font:500 24px/1.2 "Playfair Display",serif;color:var(--text-strong);margin:48px 0 6px}
+.lede{max-width:820px;margin:0 0 8px}
+.sub{max-width:820px;margin:0 0 18px;font-size:14px}
+code{font-size:12.5px;background:#ece7dc;padding:1px 5px;border-radius:5px;color:#3e4a3f}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0}
+.controls button{font:500 14px "Playfair Display",serif;border:1px solid var(--border);background:var(--card);color:var(--text-strong);padding:9px 16px;border-radius:999px;cursor:pointer}
+.controls button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.controls label{font-size:13px;display:flex;gap:6px;align-items:center;margin-left:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:20px}
+.card h3{font:500 19px "Playfair Display",serif;color:var(--text-strong);margin:0 0 2px}
+.card p{margin:0 0 12px;font-size:13px;min-height:40px}
+.stage{position:relative;height:420px;border-radius:18px;background:var(--bg);overflow:hidden;display:grid;place-items:center}
+.lot{width:384px;height:384px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-bottom:8px}
+.tag.bad{background:#f3e3df;color:#8a3b2c}.tag.good{background:#dfeee3;color:#1e5a33}
+/* scrubber */
+.scrub{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:start}
+.zoom{width:512px;height:512px;border-radius:18px;background:var(--bg);border:1px solid var(--border)}
+.scrub input[type=range]{width:100%}
+.segs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.segs button{font:500 12px Inter;border:1px solid var(--border);background:#fff;border-radius:8px;padding:5px 9px;cursor:pointer}
+.readout{font:500 13px Inter;color:var(--text-strong)}
+/* real-size bar */
+.barwrap{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end}
+.bar{position:relative;width:393px;height:260px;border-radius:28px;background:var(--bg);overflow:hidden;border:1px solid var(--border)}
+.bar .hint{position:absolute;left:0;right:0;top:40px;text-align:center;font-size:13px;color:var(--text-subtle)}
+.nav{position:absolute;left:0;bottom:0;width:393px;height:86px;display:flex;justify-content:space-between;padding:9px 22px 0}
+.notch{position:absolute;left:0;top:0;width:393px;height:86px;z-index:0;overflow:visible;filter:drop-shadow(0 -4px 14px rgba(14,14,16,.07))}
+.tab{position:relative;z-index:1;width:56px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--text-subtle)}
+.tab i{font-size:24px;line-height:24px}.tab.active{color:var(--text-strong)}
+.tab .count{position:absolute;top:-4px;left:30px;width:16px;height:16px;border-radius:8px;background:var(--brand);color:#fff;font:500 10px/16px Inter;text-align:center}
+.tab-gap{width:72px}
+.homeind{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#151515}
+.barlot{position:absolute;width:128px;height:128px;left:132.5px;top:110px;z-index:2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.state{font-size:13px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;font-size:13.5px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-weight:600;color:var(--text-strong);background:#f0ece2}
+tr:last-child td{border-bottom:0}
+pre{background:#1f2a22;color:#e7efe6;border-radius:16px;padding:16px;font-size:12.5px;line-height:1.55;overflow:auto}
+/* ---- old method (copied from docked-vs-split.html, 14 Nov handoff) ---- */
+.hero{position:absolute;border-radius:50%;background:var(--brand-subtle);box-shadow:inset 0 0 0 4px var(--surface-raised),0 6px 16px rgba(24,99,56,.18),0 2px 4px rgba(0,0,0,.06);border:0;padding:0}
+.ripple{position:absolute;inset:0;border-radius:50%;border:2px solid var(--brand);opacity:0;pointer-events:none}
+.clover{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.clover .spin{position:absolute;inset:0;transform-origin:50% 50%}
+.clover .leaf{position:absolute;transform-origin:50% 46%;will-change:transform}
+.leaf.tl{clip-path:polygon(0 0,50.4% 0,50.4% 46.7%,0 46.7%)}
+.leaf.tr{clip-path:polygon(49.6% 0,100% 0,100% 46.7%,49.6% 46.7%)}
+.leaf.bl{clip-path:polygon(0 45.9%,50.4% 45.9%,50.4% 72%,48.4% 72%,48.4% 100%,0 100%)}
+.leaf.br{clip-path:polygon(49.6% 45.9%,100% 45.9%,100% 100%,48.4% 100%,48.4% 72%,49.6% 72%)}
+@media (max-width:860px){.pair,.scrub{grid-template-columns:1fr}.stage{height:auto;aspect-ratio:1}.lot{width:100%;height:auto;aspect-ratio:1}.zoom{width:100%;height:auto;aspect-ratio:1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Sprout Assist button, as a Lottie file</h1>
+<p class="lede">Tony, 30 Nov: the clover's animation looks like “a broken four leaf clover”. The cause: the clover was cut into 4 straight rectangles through its center, so every turn or bloom shows the straight cut edges. Here each leaf is a whole heart cut from your knitted clover, the stem and center knot are their own pieces, and the motion never pulls the leaves apart.</p>
+<p class="sub">The right side is <code>assist-clover.json</code> playing in lottie-web. The app plays the same file with <code>lottie-react-native</code>, so what you see here is what ships. Nothing gets re-animated by hand.</p>
+
+<div class="controls" id="ctl">
+  <button data-s="idle" class="on">Idle (loops)</button>
+  <button data-s="suggestion">New suggestion</button>
+  <button data-s="tap">Tap</button>
+  <button data-s="working">Working</button>
+  <label><input type="checkbox" id="slow"> Slow motion ×4</label>
+  <label><input type="checkbox" id="rm"> Reduce Motion</label>
+</div>
+<div class="pair">
+  <div class="card"><span class="tag bad">Before · 14 Nov handoff</span><h3>PNG cut into 4 rectangles</h3><p>The prototype method Syed built from. Watch the straight edges at the center when the leaves wave and bloom.</p><div class="stage" id="old"></div></div>
+  <div class="card"><span class="tag good">After · Lottie</span><h3>Whole leaves, one file</h3><p>Same knitted clover. Leaves pulse around the knot instead of separating; the whole clover turns on tap.</p><div class="stage"><div class="lot" id="new"></div></div></div>
+</div>
+
+<h2>Frame by frame</h2>
+<p class="sub">Drag through every frame at 4× to check that no seam or gap shows at any point. 60 fps.</p>
+<div class="scrub">
+  <div class="zoom" id="zoom"></div>
+  <div>
+    <input type="range" id="frame" min="0" max="401" value="0">
+    <div class="readout" id="readout">Frame 0</div>
+    <div class="segs" id="segs"></div>
+  </div>
+</div>
+
+<h2>In the tab bar, real size</h2>
+<p class="sub">393 pt wide, the docked bar Tony approved on 14 Nov. Press and hold the clover, then let go: press, release turn, 2.4 s working, back to idle.</p>
+<div class="barwrap">
+  <div class="bar" id="bar">
+    <div class="hint">Tap the clover</div>
+    <nav class="nav" aria-label="Tab bar">
+      <svg class="notch" viewBox="0 0 393 86" aria-hidden="true"><path id="nf" fill="#f4f1ea"/><path id="ne" fill="none" stroke="#e6e7ea" stroke-width="1"/></svg>
+      <div class="tab active"><i class="ph-fill ph-sun-horizon"></i>Daily Brief</div>
+      <div class="tab"><i class="ph-thin ph-compass"></i>Events</div>
+      <div class="tab-gap"></div>
+      <div class="tab"><i class="ph-thin ph-chat-circle-dots"></i>Chat<span class="count">2</span></div>
+      <div class="tab"><i class="ph-light ph-users"></i>Clubs</div>
+    </nav>
+    <div class="homeind"></div>
+    <div class="barlot" id="barlot" role="button" aria-label="Sprout Assist"></div>
+  </div>
+  <div class="state" id="barstate">State: idle</div>
+</div>
+
+<h2>Segments in the file</h2>
+<table>
+  <tr><th>Segment</th><th>Frames</th><th>When</th><th>What moves</th></tr>
+  <tr><td><code>idle</code></td><td>0–120 (2 s), loop</td><td>Resting in the tab bar</td><td>Every 2 s: button hops 7 pt with a squash on landing; the 4 leaves pulse one after another, clockwise (scale 1.10, tilt 2.5°).</td></tr>
+  <tr><td><code>suggestion</code></td><td>120–180 (1 s), once</td><td>New Assist suggestion (with the badge and bubble)</td><td>Leaves pulse 1.14 in turn, green ripple rings out to 1.8×, button bumps 1.04.</td></tr>
+  <tr><td><code>press</code></td><td>180–188, hold last frame</td><td>Finger down</td><td>Button to 0.9, clover to 0.9 (whole).</td></tr>
+  <tr><td><code>release</code></td><td>188–230 (0.7 s), once</td><td>Finger up, then open Assist</td><td>Spring back through 1.1; the whole clover turns one full turn with a small overshoot.</td></tr>
+  <tr><td><code>working</code></td><td>240–384 (2.4 s), loop</td><td>Assist is thinking</td><td>Whole clover turns once per loop, breathing 0.97. Let the loop finish, then go to idle.</td></tr>
+  <tr><td><code>release_reduced</code></td><td>390–402, once</td><td>Reduce Motion on, finger up</td><td>Button 0.9 back to 1, no turn. With Reduce Motion, show frame 0 still and use only press + this.</td></tr>
+</table>
+
+<h2>For Syed</h2>
+<pre id="code"></pre>
+</main>
+
+<script>
+(async () => {
+  const data = await (await fetch('assist-clover.json')).json();
+  const SEG = Object.fromEntries(data.markers.map(m => [m.cm, [m.tm, m.tm + m.dr]]));
+  const mk = (el, opts={}) => lottie.loadAnimation({container:el, renderer:'svg', loop:false, autoplay:false, animationData:JSON.parse(JSON.stringify(data)), rendererSettings:{preserveAspectRatio:'xMidYMid meet'}, ...opts});
+  let reduced = false, slow = false;
+
+  // ---------- Lottie player with a tiny state machine (this is the whole app-side logic) ----------
+  function player(anim, onState){
+    let after = null;
+    anim.addEventListener('complete', () => { const f = after; after = null; f && f(); });
+    const api = {
+      idle(){ anim.loop = !reduced; if (reduced){ anim.goToAndStop(0, true); } else anim.playSegments(SEG.idle, true); onState && onState('idle'); },
+      once(name, then){ anim.loop = false; after = then || (() => api.idle()); anim.playSegments(SEG[name], true); onState && onState(name); },
+      suggestion(){ if (reduced) return; api.once('suggestion'); },
+      pressIn(){ anim.loop = false; after = null; anim.playSegments(SEG.press, true); onState && onState('press'); },
+      pressOut(then){ api.once(reduced ? 'release_reduced' : 'release', then); },
+      working(times=2){ if (reduced){ onState && onState('working (still)'); setTimeout(api.idle, 2400*times); return; }
+        anim.loop = true; anim.playSegments(SEG.working, true); onState && onState('working');
+        setTimeout(() => { anim.loop = false; after = () => api.idle(); }, 2400*times - 200); },
+      speed(s){ anim.setSpeed(s); }
+    };
+    return api;
+  }
+  const P = player(mk(document.getElementById('new')));
+  const bar = player(mk(document.getElementById('barlot')), s => document.getElementById('barstate').textContent = 'State: ' + s);
+  P.idle(); bar.idle();
+
+  // ---------- old method (verbatim logic from the 14 Nov prototype) ----------
+  const IMG = '../assets/assist-clover-ahmad-700.png', VIEW = {x:120,y:120,w:460};
+  const DIRS = {tl:[-1,-1],tr:[1,-1],bl:[-1,1],br:[1,1]}, OUT = 'cubic-bezier(.34,1.56,.64,1)', leafNames = ['tl','tr','br','bl'];
+  function makeHero(host, size){
+    const b = document.createElement('div'); b.className = 'hero'; b.style.width = b.style.height = size+'px';
+    b.style.left = '50%'; b.style.top = '50%'; b.style.marginLeft = b.style.marginTop = (-size/2)+'px';
+    const ripple = document.createElement('div'); ripple.className = 'ripple'; b.appendChild(ripple);
+    const cloverPx = Math.round(size*0.66), c = document.createElement('div'); c.className = 'clover'; c.style.width = c.style.height = cloverPx+'px';
+    const spin = document.createElement('div'); spin.className = 'spin'; c.appendChild(spin);
+    const k = cloverPx/VIEW.w, imgPx = 700*k, leaves = {};
+    for (const n of ['bl','br','tl','tr']){ const d = document.createElement('div'); d.className = 'leaf '+n;
+      Object.assign(d.style,{width:imgPx+'px',height:imgPx+'px',left:(-VIEW.x*k)+'px',top:(-VIEW.y*k)+'px',background:`url(${IMG}) 0 0/100% 100% no-repeat`}); spin.appendChild(d); leaves[n] = d; }
+    b.appendChild(c); host.appendChild(b);
+    return {el:b, ripple, clover:{spin, leaves}, size, anims:[], angle:0};
+  }
+  const H = makeHero(document.getElementById('old'), 192);
+  const sp = () => slow ? 4 : 1;
+  const A = (el, kf, o) => el.animate(kf, {...o, duration:o.duration*sp(), delay:(o.delay||0)*sp()});
+  function stopAll(){ H.anims.forEach(a=>a.cancel()); H.anims=[]; clearInterval(H.timer); clearTimeout(H.t1);
+    if (H.work){ H.work.cancel(); H.work=null; } }
+  function wave(){ if (reduced) return;
+    A(H.el,[{transform:'translateY(0) scale(1,1)'},{transform:'translateY(-21px) scale(.97,1.04)',offset:.35},{transform:'translateY(0) scale(1.05,.94)',offset:.62},{transform:'translateY(0) scale(1,1)'}],{duration:620,easing:'ease-out',composite:'add'});
+    leafNames.forEach((n,i)=>A(H.clover.leaves[n],[{transform:'rotate(0deg)'},{transform:'rotate(14deg)',offset:.4},{transform:'rotate(-6deg)',offset:.75},{transform:'rotate(0deg)'}],{duration:420,delay:180+i*90,easing:'ease-in-out',composite:'add'})); }
+  function oldIdle(){ stopAll(); if (reduced) return;
+    H.anims.push(A(H.el,[{transform:'scale(1)'},{transform:'scale(1.03)'},{transform:'scale(1)'}],{duration:3200,iterations:Infinity,easing:'ease-in-out'}));
+    H.t1 = setTimeout(()=>{ wave(); H.timer = setInterval(wave, 2000*sp()); }, 300); }
+  function oldBloom(){ if (reduced) return;
+    leafNames.forEach((n,i)=>{ const top = n[0]==='t', [dx,dy] = DIRS[n], d = top ? 2*(H.size/64)/Math.SQRT2 : 0, rot = (n==='tl'||n==='br') ? (top?-8:-4) : (top?8:4);
+      A(H.clover.leaves[n],[{transform:'translate(0,0) rotate(0deg)'},{transform:`translate(${dx*d}px,${dy*d}px) rotate(${rot}deg)`,offset:.45},{transform:'translate(0,0) rotate(0deg)'}],{duration:520,delay:i*70,easing:OUT,composite:'add'}); });
+    A(H.ripple,[{opacity:.5,transform:'scale(1)'},{opacity:0,transform:'scale(1.8)'}],{duration:900,easing:'cubic-bezier(.2,.7,.3,1)'}); }
+  function turnTo(deg, dur, easing){ const from = H.angle; H.angle = deg;
+    A(H.clover.spin,[{transform:`rotate(${from}deg)`},{transform:`rotate(${deg}deg)`}],{duration:dur,easing,fill:'forwards'}); }
+  function oldTap(){ stopAll();
+    A(H.el,[{transform:'scale(1)'},{transform:'scale(.9)'}],{duration:120,easing:'ease-out',fill:'forwards'});
+    if (!reduced) leafNames.forEach(n=>A(H.clover.leaves[n],[{transform:'scale(1)'},{transform:'scale(.88)'}],{duration:120,easing:'ease-out',fill:'forwards'}));
+    setTimeout(()=>{ H.el.getAnimations().forEach(a=>a.cancel()); leafNames.forEach(n=>H.clover.leaves[n].getAnimations().forEach(a=>a.cancel()));
+      A(H.el,[{transform:'scale(.9)'},{transform:'scale(1.1)',offset:.35},{transform:'scale(.97)',offset:.65},{transform:'scale(1.02)',offset:.85},{transform:'scale(1)'}],{duration:520,easing:'ease-out'});
+      if (!reduced){ leafNames.forEach(n=>A(H.clover.leaves[n],[{transform:'scale(.88)'},{transform:'scale(1.06)',offset:.5},{transform:'scale(1)'}],{duration:520,easing:'ease-out'}));
+        turnTo(H.angle+90, 600, 'cubic-bezier(.2,.9,.25,1.15)'); }
+      H.t1 = setTimeout(oldIdle, 900*sp()); }, 160*sp()); }
+  function oldWorking(){ stopAll(); if (reduced) return;
+    H.work = A(H.clover.spin,[{transform:`rotate(${H.angle}deg)`},{transform:`rotate(${H.angle+360}deg)`}],{duration:2400,iterations:2,easing:'linear'});
+    H.t1 = setTimeout(oldIdle, 4800*sp()); }
+  oldIdle();
+
+  // ---------- controls ----------
+  const btns = [...document.querySelectorAll('#ctl button')];
+  function run(s){
+    btns.forEach(b=>b.classList.toggle('on', b.dataset.s===s));
+    if (s==='idle'){ oldIdle(); P.idle(); }
+    if (s==='suggestion'){ oldBloom(); P.suggestion(); }
+    if (s==='tap'){ oldTap(); P.pressIn(); setTimeout(()=>P.pressOut(), 160*sp()); }
+    if (s==='working'){ oldWorking(); P.working(); }
+    if (s!=='idle') setTimeout(()=>btns.forEach(b=>b.classList.toggle('on', b.dataset.s==='idle')), 1200*sp());
+  }
+  btns.forEach(b=>b.onclick=()=>run(b.dataset.s));
+  document.getElementById('slow').onchange = e => { slow = e.target.checked; P.speed(slow ? .25 : 1); run('idle'); };
+  document.getElementById('rm').onchange = e => { reduced = e.target.checked; run('idle'); bar.idle(); };
+
+  // ---------- scrubber ----------
+  const Z = mk(document.getElementById('zoom'));
+  const fr = document.getElementById('frame'), ro = document.getElementById('readout');
+  const label = f => (Object.entries(SEG).find(([,r])=>f>=r[0]&&f<=r[1])||['between'])[0];
+  const show = f => { Z.goToAndStop(+f, true); ro.textContent = `Frame ${f} · ${(f/60).toFixed(2)} s · ${label(+f)}`; };
+  fr.oninput = () => show(fr.value); show(0);
+  const segs = document.getElementById('segs');
+  Object.entries(SEG).forEach(([n,[a,b]])=>{ const x = document.createElement('button'); x.textContent = `${n} ${a}–${b}`;
+    x.onclick = () => { let f = a; const t = setInterval(()=>{ fr.value = f; show(f); if (++f > b) clearInterval(t); }, 1000/15); }; segs.appendChild(x); });
+
+  // ---------- real-size bar ----------
+  function notchPaths(W, Hh, cx, r, gap, f){ const R_ = r+gap, d = Math.sqrt((R_+f)**2-f*f), k = R_/(R_+f), lx = cx-d, rx = cx+d, tx = d*k, ty = f*k;
+    const top = y0 => `M0,${y0} L${lx},${y0} A${f},${f} 0 0 1 ${cx-tx},${ty+y0} A${R_},${R_} 0 0 0 ${cx+tx},${ty+y0} A${f},${f} 0 0 1 ${rx},${y0} L${W},${y0}`;
+    return {edge:top(.5), fill:top(0)+` L${W},${Hh} L0,${Hh} Z`}; }
+  const N = notchPaths(393, 86, 196.5, 32, 6, 10);
+  document.getElementById('nf').setAttribute('d', N.fill); document.getElementById('ne').setAttribute('d', N.edge);
+  // button centre sits on the bar's top edge: bar top = 260 - 86 = 174 → comp top = 174 - 64
+  const bl = document.getElementById('barlot'); bl.style.top = (174-64)+'px';
+  bl.addEventListener('pointerdown', e => { e.preventDefault(); bar.pressIn(); });
+  bl.addEventListener('pointerup', () => bar.pressOut(() => bar.working(1)));
+  bl.addEventListener('pointerleave', e => { if (e.buttons) bar.pressOut(); });
+
+  // ---------- RN snippet ----------
+  const s = SEG;
+  document.getElementById('code').textContent =
+`// npm i lottie-react-native  (native module: ships with a store build, not OTA)
+import LottieView from 'lottie-react-native';
+import { AccessibilityInfo, Pressable } from 'react-native';
+const SEG = { idle:[${s.idle}], suggestion:[${s.suggestion}], press:[${s.press}],
+  release:[${s.release}], working:[${s.working}], releaseReduced:[${s.release_reduced}] };
+
+// 128 x 128 pt view, centred on the button centre (the button is 64 pt inside it).
+// Badge "1" and the suggestion bubble stay normal RN views on top.
+<Pressable
+  onPressIn={() => ref.current?.play(...SEG.press)}
+  onPressOut={() => { ref.current?.play(...(reduceMotion ? SEG.releaseReduced : SEG.release)); openAssistAfter(700); }}
+  accessibilityLabel={hasSuggestion ? 'Sprout Assist, 1 new suggestion' : 'Sprout Assist'}>
+  <LottieView ref={ref} source={require('./assist-clover.json')} style={{ width: 128, height: 128 }}
+    autoPlay={false} loop={false} onAnimationFinish={backToIdle} />
+</Pressable>
+
+// idle:       ref.current.play(...SEG.idle) with loop on.  Reduce Motion: ref.current.play(0, 0) (still frame).
+// suggestion: play(...SEG.suggestion) once, then back to idle.
+// working:    play(...SEG.working) with loop on while Assist loads; when the answer lands, let the loop end, then idle.
+// Do not add any Animated / Reanimated transform on this view: every motion is in the file.`;
+})();
+</script>
+</body>
+</html>

@@ -16,6 +16,8 @@ root = Path(__file__).resolve().parents[1]
 src = root / "exports" / f"v{version}"
 dest = src / "full-set"
 names = ["Community", "Gmail", "Family Daily Brief", "Assist", "Class Chat", "Parent Profile"]
+if int(version) >= 41:  # V41 (Tony, 26 Nov US): the directory before the chat
+    names = ["Community", "Gmail", "Family Daily Brief", "Assist", "Parent Profile", "Class Chat"]
 sizes = {"iPhone 6.9": lambda i: src / f"{i}.png", "iPhone 6.3": lambda i: src / "iphone-6.3" / f"0{i}.png"}
 
 def font(px):

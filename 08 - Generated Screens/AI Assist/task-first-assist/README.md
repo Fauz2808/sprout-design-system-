@@ -1,5 +1,92 @@
 # Sprout Assist prototype (rebuilt 16 Nov 2026, last review 20 Nov US)
 
+## 2 Dec · B1 · Implementation handoff for Syed
+
+[The approved batch](HANDOFF-SYED-2026-12-02.md) links the review routes to their source functions, including
+`p.finish()` on `/assist-closing/`, `rankCard()` on `/book-a-sitter-saved/` and `cpPlace()` on `/plan-carpool-two-schools/`.
+
+## 2 Dec · Sitter booked on the first yes (Tony, Slack)
+
+"Since we're moving to asking the parent to prioritize the outreach sequence, we no longer need them to confirm to book
+the person that says yes." In `sendAndBook()`, `autoBook` is true for an ordered request (`inOrder`) or a single sitter:
+no "Book Sam" chips, Sprout says "Sam said yes and is booked." and shows the booked card. Every list is ordered now:
+`whoCard()` (first-time parent, class-shared sitters) became "Who should I ask first?" with numbers 1, 2, 3, and its
+callers pass `inOrder`, so there is no "Who should you book?" anywhere. Demo: the first choice declines only when someone
+later on the list can say yes. Review: `/book-a-sitter-saved/`, `/book-a-sitter/` → Ask a class group, `/sitter-v3-class/`.
+
+## 2 Dec · B5 · Carpool schools
+
+On `/plan-carpool/`, `cpPlace()` selects Lincoln Elementary directly. Its map opens with the school’s address and pin.
+Home and activities still use `placeForm()` the first time. Try `/plan-carpool-home-saved/` for the saved version.
+On `/plan-carpool-two-schools/`, both children start selected so the rows show Maya at Lincoln and Jake
+at Oak Hill Montessori. `CP_SCHOOLS` supplies the rows, and `cpGroup()` and `cpThere()` carry the chosen school into the request.
+Fix (2 Dec): picking a school narrows the ride to the kids who go there (`narrow()` in `X.flows.carpool`), and Sprout says
+"Only Jake goes to Oak Hill Montessori, so this ride is just for Jake." On this route Jake's class is Ms. Hart's class and
+his nearby classmates are Elena and Marcus; Maya, Priya and Aisha stay at Lincoln (Miss Taylor's class).
+
+## 2 Dec · B4 · Plan History
+
+On `/assist/`, History lists closed plans by close time. `histRow()` uses the booked sitter’s `face()` or the plan’s clay icon.
+`seedClosedPlans()` shares the examples with `/assist-closing/`, where swiping Done adds a row. `/chat-history/`
+still opens History and shows its empty state. The review index already omits that route.
+
+## 2 Dec · B3 · Sitter time card
+
+On `/book-a-sitter/` and `/book-a-sitter-saved/`, `whenCard()` shows the free-day dots, earliest start and quick times.
+The availability legend is gone in every mode (Ahmad, 2 Dec: "remove all of this text across all flow"), and
+"You and Dana are both free" is out of the date night messages, push and lock screen too. The day dots stay.
+
+## 1 Dec · A4: contacts permission (Tony, 30 Nov standup)
+
+Every "Choose from Contacts" (Add a sitter, share sitters, add a carpool family) goes through `pickContact()`:
+- first time (`?contacts=ask`): Sprout line "choose Allow Full Access so you can pick anyone", then the iOS alert
+  (Limit Access… / Allow Full Access / Don't Allow);
+- limited (`?contacts=limited`): banner "Sprout can see 3 of your contacts" + Share more contacts + Open Settings;
+  a search that finds nobody says "Not in the 3 contacts you shared" with the same buttons;
+- off (`?contacts=denied`): "Contacts are off for Sprout" + Open Settings / Type it in instead.
+Settings and the share-more picker are stand-ins for iOS screens so the change can be tested. Default (no param) =
+full access, so other demos are unchanged. Review: `/sitter-v3-none/?contacts=limited` opens Add a sitter directly
+(since 2 Dec; before that the route sat on the Daily Brief), then tap Choose from Contacts.
+For Mohit: `CNContactStore.authorizationStatus` (.limited is iOS 18), `UIApplication.openSettingsURLString` for
+Open Settings, `ContactAccessPicker` / `contactAccessPicker` (iOS 18) for Share more contacts; re-read contacts when
+the app returns to the foreground.
+
+## 1 Dec · A3: carpool addresses (Tony + Mohit, 30 Nov standup)
+
+Carpool's "Pick up from? / Drop off at?" card: **Home** shows the saved address; with none saved it reads
+"Add your home address" and opens one sheet (address + autofill suggestion, no GPS: "what if you're not at home?"),
+saved to the profile, so the sitter request and playdates have it too. **School** comes from the school's own data
+(set when the school is created in admin). **Another address** (was "Somewhere else"): type it once, optionally
+"Save it as" a name (Grandma's, Piano); named places join the list next time. Review: `/plan-carpool/` and Assist home → Carpool now start with no home saved (Ahmad, 1 Dec);
+`/plan-carpool-home-saved/` is the saved-home version (`/plan-carpool-no-home/` still works).
+Address field (Ahmad, 1 Dec): Google Places autocomplete as you type (sample Austin addresses in the prototype) →
+map preview of the pick → "Set it on the map" (drag the map under a fixed pin, shows how far it moved) → details
+(unit, gate code, parking). "Can't find it? Pin it on the map" keeps a typed address Google doesn't know. Same field
+for Home and Another address.
+**Map picker (Ahmad, 1 Dec, latest):** the place sheet shows a live map from the start ("Tap to set on the map").
+Tapping it opens a full-screen picker like Grab / Gojek / Uber: back + search bar on top (Google suggestions), drag
+the map under a fixed pin, a bottom card with the address under the pin (reverse geocoding; nearest sample address
+in the prototype), Confirm location. For Mohit: Places Autocomplete + Geocoding (reverse) + a map SDK.
+**Default (Ahmad, 1 Dec, latest): no place has an address.** Home, School, Soccer and camp each read "Add the
+address"; tapping one opens the one place sheet (title, one line, Address with Google suggestions + map + pin +
+details, "Save it as" prefilled with the place's name, lock note, "Save School"). Another address uses the same sheet
+with "Save it as" optional. Saved places show their address + a map button that reopens the sheet prefilled.
+`/plan-carpool-home-saved/` = every place already saved. NOTE for Tony: he said the school address comes from admin;
+this default has parents type it (Ahmad's call, 1 Dec).
+Earlier: every place row shows its real address (School = the school's address from admin, Soccer = the
+field, saved places); tapping the row picks it, the map button on the row opens the same field prefilled to see or
+change it (e.g. School's side gate). Places keep `{addr, coords, detail}`.
+For Mohit: Places Autocomplete (session tokens) + a map SDK for the pin; profile stores `home_address`, `home_coords`,
+`home_detail`, and saved places `{name, address, coords, detail}` per family.
+
+## 1 Dec · A2: how a plan ends (Tony 30 Nov standup, Ahmad's ending)
+
+Every booking flow now ends with "Anything else I can help with?" → its extras + All done + Plan something else
+(`p.finish`). Swipe a plan on the Assist home for Done / Cancel (Cancel names who is told). History holds finished
+plans only, tagged Done / Cancelled / Didn't happen. Review: `/assist-closing/`. Rules + open questions:
+`A2-session-lifecycle.md`. Also 1 Dec: the nav clover is the A1 **Lottie knit** by default (Ahmad's pick); `?clover=png|vector|blender` swaps it,
+`/nav-compare/` shows them side by side.
+
 Live: https://sprout-assist-tasks.vercel.app/assist/ · local: `python3 build.py`, then serve `site/` (preview config `assist-tasks`, port 4330).
 
 ## 22 Nov · new sitter signs up on their own (Ahmad, direction A)

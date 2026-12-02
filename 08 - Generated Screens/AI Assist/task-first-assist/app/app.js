@@ -49,6 +49,23 @@ window.Sprout = (() => {
     p.me = text => p.add(el(`<div class="row me"><div class="bub">${text}</div></div>`));
     p.block = html => p.add(el(`<div class="row indent">${html}</div>`));
     p.set = (line, extra = {}) => { Object.assign(p, { line, touched: Date.now() }, extra); renderHome(); };
+    /* A2 (Tony, 30 Nov standup; Ahmad, 1 Dec): every plan closes the same way.
+       close(): Done / Cancelled / Didn't happen. A closed plan leaves "Pick up where you left off" and lives in
+       History; follow-ups (pay the sitter, Live Activity, reminders) still come back as "Needs you".
+       finish(): the one ending for every booking flow: "Anything else I can help with?" with the flow's own
+       extras (Text Dana, Message Ana) plus All done and Plan something else. */
+    p.close = (outcome = 'done') => { Object.assign(p, { done: true, outcome, closedAt: Date.now(), attn: false, touched: Date.now() }); renderHome(); };
+    p.finish = async (extras = []) => {
+      for (;;) {
+        await p.say('Anything else I can help with?', 600);
+        const k = await p.chips([...extras.map(e => e.label), 'All done', 'Plan something else']);
+        if (k < extras.length) { const e = extras[k]; if (!e.again) extras.splice(k, 1); await e.run(); continue; }
+        p.close('done');
+        if (k === extras.length) { closeSheet(); toast('Done · it’s in History'); }
+        else showHome();
+        return;
+      }
+    };
     /* chips under a message or card. The tapped chip turns green, the rest fade; the parent's answer
        appears as their bubble (same as SSC). stub = chips that only show "Not part of this demo". */
     p.chips = (opts, { echo = true, stub = [], into = null } = {}) => new Promise(res => {
@@ -400,7 +417,7 @@ window.Sprout = (() => {
     const going = activePlans().sort((a, b) => (b.attn - a.attn) || (b.started - a.started));
     homeView.innerHTML = `<div class="home uhome">
       <div class="ugreet"><b>What can I take off your plate?</b><span>I can get these done for you in a few taps.</span></div>
-      ${going.length ? uHead('Pick up where you left off') + `<div class="going">${going.map(goRow).join('')}</div>` : ''}
+      ${going.length ? uHead('Pick up where you left off') + `<div class="going">${going.map(p => `<div class="swipe gsw" data-sw="${p.id}"><div class="gsw-act gsw-l"><button type="button" class="gsw-ico gsw-done" data-act="done" aria-label="Mark as done"><i class="ph-bold ph-check"></i></button></div><div class="gsw-act gsw-r"><button type="button" class="gsw-ico gsw-del" data-act="delete" aria-label="Delete this chat"><i class="ph-bold ph-x"></i></button></div>${goRow(p)}</div>`).join('')}</div>` : ''}
       ${uHead('Plan something')}<div class="ugrid ug-m">${EIGHT.plan.slice(0, 3).map(t => `<button class="ut ut-m" data-k="${t.k}" data-echo="${t.e}" aria-label="${t.t}"><img src="${ill(t.ill)}" alt=""><b>${t.t}</b></button>`).join('')}</div>
       <div class="ugrid ug-p" style="margin-top:8px">${EIGHT.plan.slice(3).map(wTile).join('')}</div>
       ${uHead('Register my kids')}<div class="ugrid ug-s">${EIGHT.kids.map(t => eTile(t)).join('')}</div>
@@ -408,8 +425,47 @@ window.Sprout = (() => {
       <button class="status" data-wallet><span class="icotile uill"><img src="${ill('wallet')}" alt=""></span><div class="stxt"><span>Accounts and cards</span><small>${wallet.accounts.length} account${wallet.accounts.length === 1 ? '' : 's'} · ${wallet.cards.length} cards</small></div><i class="ph ph-caret-right" style="margin-left:auto;color:var(--subtle)"></i></button>
     </div>`;
     homeView.querySelectorAll('.ut').forEach(b => b.onclick = () => start(b.dataset.k, { echo: b.dataset.echo }));
-    homeView.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => showPlan(plans.find(p => p.id === +b.dataset.plan)));
+    homeView.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { if (b.dataset.swiped) { delete b.dataset.swiped; return; } showPlan(plans.find(p => p.id === +b.dataset.plan)); });
+    homeView.querySelectorAll('.swipe').forEach(swipeRow);
     homeView.querySelector('[data-wallet]').onclick = openWallet;
+  }
+  /* A2 (Tony, 30 Nov: "I should be able to slide this and end it") + Ahmad, 1 Dec: a swipe never acts by itself.
+     Swipe left shows a red ✕ circle: tap it to delete the chat. Swipe right shows a green ✓ circle: tap it to mark
+     the plan done (into History). Unlike clearing a notification, nothing is deleted until the parent taps the icon,
+     so a swipe made by accident does nothing. Tap the row, or swipe back, to close it. */
+  const SW = 76;
+  function swipeRow(w){
+    const row = w.querySelector('.grow'), p = plans.find(x => x.id === +w.dataset.sw);
+    let x0 = null, dx = 0, pos = 0, moved = false;
+    const set = (v, anim) => { row.style.transition = anim ? 'transform .28s cubic-bezier(.2,.9,.3,1)' : 'none'; row.style.transform = `translateX(${v}px)`;
+      w.classList.toggle('sw-on-r', v < -1); w.classList.toggle('sw-on-l', v > 1); w.style.setProperty('--p', Math.min(1, Math.abs(v) / SW).toFixed(3)); };
+    row.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; moved = false; });
+    row.addEventListener('pointermove', e => {
+      if (x0 === null) return; dx = e.clientX - x0;
+      if (!moved && Math.abs(dx) > 6) { moved = true; row.setPointerCapture(e.pointerId); }
+      if (moved) set(Math.max(-SW - 20, Math.min(SW + 20, pos + dx)));
+    });
+    const up = () => {
+      if (x0 === null) return; x0 = null;
+      if (moved) { row.dataset.swiped = 1; const v = pos + dx; pos = v < -SW / 2 ? -SW : v > SW / 2 ? SW : 0; set(pos, true); }
+      else if (pos) { row.dataset.swiped = 1; pos = 0; set(0, true); }
+    };
+    row.addEventListener('pointerup', up); row.addEventListener('pointercancel', up);
+    w.querySelector('[data-act=done]').onclick = () => { p.close('done'); toast('Marked as done · it’s in History'); };
+    w.querySelector('[data-act=delete]').onclick = () => deletePlan(p, w);
+  }
+  /* delete: the chat is gone (not in History). Anyone Sprout already asked is told it's off, so nobody holds the date. */
+  function deletePlan(p, w){
+    const tell = [...new Set(p.tell || [])];
+    const names = tell.length > 1 ? tell.slice(0, -1).join(', ') + ' and ' + tell[tell.length - 1] : tell[0] || '';
+    w.style.height = w.offsetHeight + 'px'; w.classList.add('gsw-out');
+    requestAnimationFrame(() => { w.style.height = '0px'; });
+    setTimeout(() => {
+      const i = plans.indexOf(p); if (i >= 0) plans.splice(i, 1);
+      if (current === p) current = null;
+      renderHome();
+    }, 300);
+    toast(tell.length ? `Chat deleted · I let ${names} know it’s off` : 'Chat deleted');
   }
   function renderHome(){
     paintHistoryBadge();
@@ -428,45 +484,29 @@ window.Sprout = (() => {
     homeView.querySelector('[data-wallet]').onclick = openWallet;
   }
 
-  /* G3 (17 Nov): plans live behind the history button. The badge counts plans still in progress
-     (and turns solid when one needs you); chats without a plan sit below a divider. */
+  /* Active plans stay on the Assist home. History shows closed plans. */
   const isPlan = p => p.kind !== 'chat';
-  const activePlans = () => plans.filter(p => isPlan(p) && !p.done);
+  const activePlans = () => plans.filter(p => isPlan(p) && (!p.done || p.attn));   /* a closed plan comes back only when it needs you (pay the sitter) */
+  const closedPlans = () => plans.filter(p => isPlan(p) && p.done && !p.attn);
+  const OUTCOME = { done:['Done', 'ok'], cancelled:['Cancelled', 'off'], expired:['Didn’t happen', 'off'], closed:['Closed', 'off'] };
   function paintHistoryBadge(){
     const b = $('#historyBtn'); if (!b) return;
-    const n = activePlans().length, attn = plans.some(p => p.attn);
-    let d = b.querySelector('.hb'); if (!d) { d = el('<b class="hb"></b>'); b.appendChild(d); }
-    d.textContent = n; d.hidden = !n; d.classList.toggle('attn', attn);
-    b.setAttribute('aria-label', n ? `History, ${n} active plan${n > 1 ? 's' : ''}` : 'History');
+    /* A2: plans in progress live on the Assist home, so History no longer counts them */
+    const d = b.querySelector('.hb'); if (d) d.hidden = true;
+    b.setAttribute('aria-label', 'History');
   }
   const histRow = p => {
-    const chat = !isPlan(p), live = isPlan(p) && !p.done;
-    return `<button class="status hrow${p.attn ? ' attn' : ''}${live ? ' live' : ''}" data-plan="${p.id}"><span class="icotile">${chat ? '<i class="ph ph-chat-circle-dots"></i>' : `<img src="${clay(p.icon)}" alt="">`}</span>
-      <div class="stxt"><span>${p.title}</span><small>${p.line}</small></div><span class="hmeta">${live ? `<em>${p.attn ? 'Needs you' : 'Active'}</em>` : ''}<span class="when">${p.when}</span></span></button>`;
+    const [tag, tone] = OUTCOME[p.outcome || 'closed'];
+    const icon = p.sitter ? window.Sprout.sv.face(p.sitter, 32) : `<span class="icotile"><img src="${clay(p.icon)}" alt=""></span>`;
+    return `<button class="status hrow" data-plan="${p.id}">${icon}
+      <div class="stxt"><span>${p.title}</span><small>${p.line}</small></div><span class="hmeta"><em class="oc ${tone}">${tag}</em><span class="when">${p.when}</span></span></button>`;
   };
   function openHistory(){
-    const byNew = (a, b) => b.started - a.started;
-    const act = activePlans().sort((a, b) => (b.attn - a.attn) || byNew(a, b));
-    const fin = plans.filter(p => isPlan(p) && p.done).sort(byNew);
-    const chats = plans.filter(p => !isPlan(p)).sort(byNew);
-    const body = (act.length || fin.length ? `<div class="hsec"><b>Plans</b><span>Things Sprout is doing for you</span></div>${[...act, ...fin].map(histRow).join('')}` : '')
-      + (chats.length ? `<div class="hsec hdiv"><b>Chats</b><span>Questions and ideas, nothing to book</span></div>${chats.map(histRow).join('')}` : '');
-    const v = overlay({ title:'History', sub: act.length ? `${act.length} plan${act.length > 1 ? 's' : ''} in progress` : 'Your plans and chats with Sprout',
-      body: body || `<div class="empty">Plans and chats you start with Sprout show up here.</div>` });
+    const byClosed = (a, b) => (b.closedAt || b.started) - (a.closedAt || a.started);
+    const fin = closedPlans().sort(byClosed);
+    const v = overlay({ title:'History', sub:'Plans you’ve finished, cancelled, or that didn’t happen',
+      body:fin.length ? `<div class="hsec"><b>Plans</b><span>Finished, cancelled, or didn’t happen</span></div>${fin.map(histRow).join('')}` : '<div class="empty">Plans you finish with Sprout show up here.</div>' });
     v.o.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { v.close(); showPlan(plans.find(p => p.id === +b.dataset.plan)); });
-  }
-  /* plain chats from earlier this week, so History shows both kinds (no plan, nothing to book) */
-  function seedChats(){
-    const day = 86400000, now = Date.now();
-    [['Is school open on Monday?', 'Yesterday', 1, [['me', 'Is school open on Monday?'], ['s', 'Yes. Monday, Aug 3 is a normal school day. Drop-off opens at 7:35 AM.']]],
-     ['Rainy Saturday ideas', 'Sun', 3, [['me', 'Ideas for a rainy Saturday with a 5 and 7 year old?'], ['s', 'A few close to home: the children’s museum (opens 10 AM), the public library story hour at 11, or a blanket fort and a movie. Want me to plan one?'], ['me', 'Not now, thanks']]],
-     ['Maya’s spelling words', 'Mon', 4, [['me', 'What are Maya’s spelling words this week?'], ['s', 'From Miss Taylor’s Friday email: cloud, proud, sound, found, mouth, south. The quiz is Friday.']]]]
-    .forEach(([title, when, ago, msgs]) => {
-      const p = makePlan('chat', { title, sub:title, icon:'chat' });
-      Object.assign(p, { when, line: msgs[msgs.length - 1][1], started: now - ago * day, done:true });
-      msgs.forEach(([who, t]) => who === 'me' ? p.me(t) : p.add(el(`<div class="row"><div class="from"><span class="orb sm"></span>Sprout</div><div class="bub">${t}</div></div>`)));
-    });
-    renderHome();
   }
   /* ---------- H1 (17 Nov): Accounts and cards. Every row opens a detail sheet (Ahmad picked direction A).
      Card numbers can't be edited anywhere (Stripe): a new number = add a card, remove the old one. Sprout never
@@ -696,7 +736,6 @@ window.Sprout = (() => {
   }
   $('#close').onclick = closeSheet; scrim.onclick = closeSheet;
   $('#historyBtn').onclick = openHistory;
-  seedChats();
   $('#assistBtn').onclick = () => { if (pendingOpen) { showPlan(pendingOpen); pendingOpen = null; } else showHome(); openSheet(); };
 
   /* a plan needs the parent while Assist is closed: badge + peek on the clover (approved navbar motion) */

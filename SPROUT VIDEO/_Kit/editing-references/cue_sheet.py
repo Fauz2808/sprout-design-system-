@@ -38,7 +38,16 @@ HOP = 256
 NFFT = 1024
 TRANSIENT_HZ = 3000         # SFX (whoosh, click, pop) live above most speech energy
 MIN_TRANSIENT_GAP = 0.15
-DEFAULT_MODEL = Path.home() / ".cache/whisper/ggml-small.bin"
+# First model that exists wins. ggml-small.bin went missing on 2026-11-30 and the
+# script died with "failed to initialize whisper context", so fall back instead.
+# Multilingual models first: the script passes "-l auto".
+_MODEL_CANDIDATES = [
+    Path.home() / ".cache/whisper/ggml-small.bin",
+    Path.home() / ".cache/whisper/ggml-base.bin",
+    Path.home() / "AI Video Editor/research/style-references/raymond-workspace-2026-11-06/speech-model/ggml-base.bin",
+    Path.home() / ".cache/whisper/ggml-base.en.bin",
+]
+DEFAULT_MODEL = next((p for p in _MODEL_CANDIDATES if p.exists()), _MODEL_CANDIDATES[0])
 
 
 def run(cmd, **kw):
