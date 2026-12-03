@@ -774,6 +774,15 @@ window.Sprout = (() => {
   }
   $('#close').onclick = closeSheet; scrim.onclick = closeSheet;
   $('#historyBtn').onclick = openHistory;
+  /* Daily Brief invite card: the OS share sheet where the browser has one, else copy the personal link */
+  const inviteLink = 'https://joinsprout.co/i/tony';
+  const inviteBtn = $('[data-invite]'), inviteLater = $('[data-invite-later]');
+  if (inviteBtn) inviteBtn.onclick = async () => {
+    const msg = { title:'You’re Invited to Sprout', text:'Join me on Sprout, our school’s parent community.', url:inviteLink };
+    if (navigator.share) { try { await navigator.share(msg); } catch (e) {} return; }
+    try { await navigator.clipboard.writeText(inviteLink); toast('Invite link copied'); } catch (e) { toast('joinsprout.co/i/tony'); }
+  };
+  if (inviteLater) inviteLater.onclick = () => { $('#brief-invite').hidden = true; toast('Hidden for today'); };
   $('#assistBtn').onclick = () => { if (pendingOpen) { showPlan(pendingOpen); pendingOpen = null; } else showHome(); openSheet(); };
 
   /* a plan needs the parent while Assist is closed: badge + peek on the clover (approved navbar motion) */
