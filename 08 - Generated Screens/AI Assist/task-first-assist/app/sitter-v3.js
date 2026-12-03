@@ -3701,15 +3701,35 @@ function laState(r, m){
   if (w) return { t:`${w.n} is done`, s:`Pay $${r.amt} and say how it went`, r:'Now', pay:true };
   return { t:'Hope it was lovely', s:'See you tomorrow', r:'Done', end:true };
 }
+/* The agreed ride uses the same three milestones as the carpool reference.
+   The moving car sits at the join between the travelled and remaining route. */
+const rideStopArt = new Map([
+  ['Home', 'la-home.webp'], ['Lincoln Elementary', 'la-school.webp'],
+  ['Soccer', 'illus/sports.webp'], ['Summer camp', 'illus/camps.webp'],
+]);
+function rideActivityTrack(r, m){
+  const progress = m < r.S ? 12 : m >= r.E ? 100 : 50 + 50 * (m - r.S) / (r.E - r.S);
+  const marker = place => {
+    const art = rideStopArt.get(place);
+    return `<span class="ride-stop">${art ? `<img src="${A}${art}" alt="">` : ''}</span>`;
+  };
+  return `<div class="ride-track" style="--progress:${progress}%">
+    <div class="ride-road" aria-hidden="true"><span class="ride-complete"></span><span class="ride-remaining"></span><img class="ride-car" src="${A}la-car.webp" alt=""></div>
+    <div class="ride-stops" aria-hidden="true">${marker('Home')}${marker(r.ride.from)}${marker(r.ride.to)}</div>
+    <span class="ride-pickup">Pickup</span><span class="ride-dropoff">Drop-off</span>
+  </div>`;
+}
 function laHtml(r, m){
-  /* S5 (Tony, 20 Nov US): "I don't like this extra space... make sure these two are indented the same way...
-     put the dot in the middle so the line looks good." The bar starts at the first stop and ends at the last,
-     the track is inset the same on both sides, and each label is centred under its dot. */
-  const st = laState(r, m), sp = stops(r), x0 = sp[0][0], x1 = sp[sp.length - 1][0], pc = v => x1 > x0 ? Math.max(0, Math.min(100, (v - x0) / (x1 - x0) * 100)) : 0;
+  const st = laState(r, m);
+  const sp = r.who && !r.place
+    ? [[r.S, `${r.who.n} ${ampm(r.S)}`], [r.E, `Home ${ampm(r.E)}`]]
+    : stops(r);
+  const x0 = sp[0][0], x1 = sp[sp.length - 1][0], pc = v => x1 > x0 ? Math.max(0, Math.min(100, (v - x0) / (x1 - x0) * 100)) : 0;
   const up = sp.map(([v], i) => i > 0 && i < sp.length - 1 && pc(v) - pc(sp[i - 1][0]) < 30);
+  const track = r.ride ? rideActivityTrack(r, m) : `<div class="trk${up.some(Boolean) ? ' has-up' : ''}"><div class="bar"></div><div class="fill" style="width:${pc(m)}%"></div>${sp.map(([v, l], i) => `<span class="stop${m >= v ? ' on' : ''}${i === 0 ? ' s0' : i === sp.length - 1 ? ' sn' : ''}" style="left:${pc(v)}%"></span><span class="lbl${up[i] ? ' up' : ''}${i === 0 ? ' s0' : i === sp.length - 1 ? ' sn' : ''}" style="left:${pc(v)}%">${l}</span>`).join('')}</div>`;
   return `<div class="la"><div class="la-top"><img src="/assets/app-icon-180.png" alt=""><b>${recTitle(r)}</b>· Sprout<span class="r">${st.r}</span></div>
     <div class="la-t">${st.t}</div><div class="la-s">${st.s}</div>
-    <div class="trk${up.some(Boolean) ? ' has-up' : ''}"><div class="bar"></div><div class="fill" style="width:${pc(m)}%"></div>${sp.map(([v, l], i) => `<span class="stop${m >= v ? ' on' : ''}${i === 0 ? ' s0' : i === sp.length - 1 ? ' sn' : ''}" style="left:${pc(v)}%"></span><span class="lbl${up[i] ? ' up' : ''}${i === 0 ? ' s0' : i === sp.length - 1 ? ' sn' : ''}" style="left:${pc(v)}%">${l}</span>`).join('')}</div>
+    ${track}
     ${r.ride ? '<div class="la-acts"><button type="button" data-plan><i class="ph ph-car-profile"></i>View ride</button></div>' : r.playdate ? '<div class="la-acts"><button type="button" data-playdate><i class="ph ph-calendar-check"></i>View playdate</button></div>' : st.end ? ''
       : st.pay ? `<div class="la-acts"><button type="button" class="la-pay" data-pay><i class="ph-bold ph-currency-dollar"></i>Pay ${r.who.n}</button><button data-t="Opens Messages to ${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button></div>`
       : `<div class="la-acts">${r.who ? `<button data-t="Opens Messages to ${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button>` : ''}${r.place && !st.soon ? `<button data-t="Opens Maps to ${r.place.n}"><i class="ph-bold ph-map-trifold"></i>Directions</button>` : ''}${r.place && st.soon ? `<button data-t="Opens Maps home"><i class="ph-bold ph-house-line"></i>Directions home</button>` : ''}</div>`}</div>`;
