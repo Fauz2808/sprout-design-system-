@@ -107,10 +107,9 @@ async function summary(p, { name, night, ev, pick }){
     <hr><div class="fact"><i class="ph ph-baby"></i>${name} · ${ev.label} · about $${est(name, ev)}</div>
     ${pick ? `<div class="fact"><i class="ph ph-fork-knife"></i>${pick.place.n} · ${pick.time} PM · table for 2</div>` : ''}
     <div class="fact"><i class="ph ph-calendar-check"></i>On the family calendar · Dana has it too</div></div>`);
-  p.set(`${pick ? pick.place.n + ' ' + pick.time + ' · ' : ''}${name} ${ev.label}`, { when:night.short, done:true });
-  const d = await p.chips(['Text Dana the plan', 'Done']);
-  await p.say(d === 0 ? 'Sent Dana the plan from you. Have a lovely night.' : 'Have a lovely night.', 700);
-  if (d === 1) X.closeSheet();
+  p.set(`${pick ? pick.place.n + ' ' + pick.time + ' · ' : ''}${name} ${ev.label}`, { when:night.short });
+  p.tell = [name, ...(pick ? [pick.place.n] : [])];
+  await p.finish([{ label:'Text Dana the plan', run:() => p.say('Sent Dana the plan from you.', 700) }]);
 }
 /* nobody can come: the table stays booked until you decide */
 async function noSitter(p, { night, pick, asked }){
@@ -137,7 +136,7 @@ async function waitForReplies(p, asked, night, ev, yesOverride){
 
 /* ======================= A · step by step (Tony's order, one question at a time) ======================= */
 X.flows.dateA = async p => {
-  await p.say('A date night, love it. Which night? You and Dana are both free Friday and Saturday evening.', 1000);
+  await p.say('A date night, love it. Which night?', 1000);
   const n = await p.chips(['Fri, Jul 31', 'Sat, Aug 1', 'Another night'], { stub:[2] });
   const night = n === 0 ? NIGHTS.fri : NIGHTS.sat; sub(p, `Date night · ${night.day}`); p.title = `Date night · ${night.day}`;
   await p.say('What are you in the mood for?', 700);
@@ -190,9 +189,9 @@ X.flows.dateB = async p => {
   const c = p.block(`<div class="card">
     <div class="ctop"><span class="icotile"><i class="ph ph-moon-stars"></i></span><div><div class="eyebrow">Date night · your plan</div><div class="ttl">Night out for you and Dana</div></div></div>
     <div class="fields"></div><div class="qwrap"></div><div class="prog"></div></div>`).querySelector('.card');
-  const n = await ask(p, c, 'Which night? You and Dana are both free Friday and Saturday.', ['Fri, Jul 31', 'Sat, Aug 1']);
+  const n = await ask(p, c, 'Which night?', ['Fri, Jul 31', 'Sat, Aug 1']);
   const night = n === 0 ? NIGHTS.fri : NIGHTS.sat; sub(p, `Date night · ${night.day}`); p.title = `Date night · ${night.day}`;
-  addField(c, { l:'Night', v:night.day, s:'You and Dana are both free' });
+  addField(c, { l:'Night', v:night.day });
   const hb = await ask(p, c, 'Home by?', ['10 PM', '10:30 PM', '11 PM']);
   const homeBy = ['10:00', '10:30', '11:00'][hb];
   addField(c, { l:'Home by', v:['10 PM', '10:30 PM', '11 PM'][hb] });
@@ -258,11 +257,10 @@ X.flows.dateB = async p => {
     row('sitter', ok(`${name} · ${ev.label}`, `Confirmed · about $${est(name, ev)}, paid to ${name}`, 'ph-baby'));
     setSitter(name, `${ev.label} · confirmed`);
     c.querySelector('.ttl').textContent = 'Your night is set';
-    p.set(`${pick ? pick.place.n + ' ' + pick.time + ' · ' : ''}${name} ${ev.label}`, { when:night.short, done:true });
+    p.set(`${pick ? pick.place.n + ' ' + pick.time + ' · ' : ''}${name} ${ev.label}`, { when:night.short });
     await p.say(`${name} confirmed. Both are on the family calendar, so Dana has it too.`, 900);
-    const e = await p.chips(['Text Dana the plan', 'Done']);
-    await p.say(e === 0 ? 'Sent Dana the plan from you. Have a lovely night.' : 'Have a lovely night.', 700);
-    if (e === 1) X.closeSheet();
+    p.tell = [name, ...(pick ? [pick.place.n] : [])];
+    await p.finish([{ label:'Text Dana the plan', run:() => p.say('Sent Dana the plan from you.', 700) }]);
     return;
   }
 };
@@ -270,7 +268,7 @@ X.flows.dateB = async p => {
 /* ======================= C · Sprout suggests the whole night ======================= */
 X.flows.dateC = async p => {
   const night = NIGHTS.sat, pick0 = { place:PLACES[0], time:'7:00' }, ev0 = evening('7:00');
-  await p.say('You and Dana are both free Saturday after 6. Your last night out was 5 weeks ago, so I put one together.', 1100);
+  await p.say('Your last night out was 5 weeks ago, so I put one together for Saturday after 6.', 1100);
   const c = p.block(`<div class="card">
     <div class="ctop"><span class="icotile"><i class="ph ph-moon-stars"></i></span><div><div class="eyebrow">Suggested · ${night.day}</div><div class="ttl">Date night</div></div></div>
     <hr><div class="fact"><i class="ph ph-fork-knife"></i>Olive &amp; Ember · 7:00 PM · table for 2 is open</div>
@@ -334,7 +332,7 @@ const R = {
   'date-night-b': () => dateTile('dateB'),
   'date-night-c': () => {   /* Daily Brief first; Sprout reaches out (approved clover peek), tap the clover to open */
     const p = X.makePlan('dateC', { title:'Date night · Sat, Aug 1', sub:'Date night · Sat, Aug 1', icon:'calendar-check' });
-    setTimeout(() => X.notify(p, 'Free Saturday night?', 'You and Dana are both free. Date night?'), 900);
+    setTimeout(() => X.notify(p, 'Free Saturday night?', 'Want me to plan a date night?'), 900);
     const t = setInterval(() => { if (X.isOpen()) { clearInterval(t); setTimeout(() => X.flows.dateC(p), 500); } }, 150);
   },
 };

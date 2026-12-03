@@ -146,11 +146,10 @@ X.flows.sports = async p => {
   await sleep(500);
   p.receipt('Registered · Jake, SSC Kids Fall, Pre-K &amp; K');
   X.S.sscDone = true;
-  p.set('Registered · first game Sat, Sep 12', { when:'Sep 12', done:true });
+  p.set('Registered · first game Sat, Sep 12', { when:'Sep 12' });
   await sleep(400);
   await p.say(`Jake is signed up for SSC Kids. They email his team and practice night in early September (you asked for ${practice} first). I'll watch for it and add them to your to-dos.`, 1100);
-  const d = await p.chips(['Thanks', "Open Jake's profile"], { stub:[1] });
-  if (d === 0) await p.say("Anytime. I'll tell you when the team and schedule email comes in.", 800);
+  await p.finish();
 };
 
 /* ======================= Summer camps · M4 (Tony, 19 Nov chat, 4:26 AM) =======================
@@ -568,8 +567,8 @@ X.flows.camps = async (p, opt = {}) => {
     const left = kids.reduce((a, x) => a + need[x.n].size, 0);
     if (!left) {
       await p.say(`Every week you picked is covered${kids.length > 1 ? ' for both kids' : ''}. It’s all on the family calendar, and I’ll keep watching the camp emails.`, 1000);
-      p.set(`Summer covered · ${weekList(weeks)}`, { when:'June', done:true });
-      await p.chips(['Thanks']);
+      p.set(`Summer covered · ${weekList(weeks)}`, { when:'June' });
+      await p.finish();
       return;
     }
     p.set(`${left} camp week${left === 1 ? '' : 's'} still open`, { when:'June' });
@@ -699,8 +698,8 @@ X.flows.afterschool = async p => {
     <div class="fact"><i class="ph ph-user"></i>${WHO[a]} ${a === 2 ? 'pick' : 'picks'} up at 6</div>
     <div class="fact"><i class="ph ph-calendar-check"></i>On the family calendar every week · Dana has it too</div>
     <div class="fact"><i class="ph ph-receipt"></i>I’ll ask before each ${weekly ? '4 weeks' : 'month'} is charged</div></div>`);
-  p.set(`${kid.n} · ${prog.n} · ${days.join(', ')}`, { when:'Aug 17', done:true });
-  await p.chips(['Thanks']);
+  p.set(`${kid.n} · ${prog.n} · ${days.join(', ')}`, { when:'Aug 17' });
+  await p.finish();
 };
 
 const TUTORS = [
@@ -744,8 +743,8 @@ X.flows.tutoring = async p => {
     <div class="fact"><i class="ph ph-map-pin"></i>${where === 'Online' ? 'Online · Sprout sends the link before each lesson' : '10212 Banks Court, Austin'}</div>
     <div class="fact"><i class="ph ph-calendar-check"></i>On the family calendar · Dana has it too</div>
     <div class="fact"><i class="ph ph-note-pencil"></i>${t.n}’s notes after each lesson come to you here</div></div>`);
-  p.set(`${kid.n} · ${subject} with ${t.n}`, { when:slot.split(' ')[0], done:true });
-  await p.chips(['Thanks']);
+  p.set(`${kid.n} · ${subject} with ${t.n}`, { when:slot.split(' ')[0] });
+  await p.finish();
 };
 
 /* ======================= Sitters · A8 (A: your sitters, B: class families) ======================= */
@@ -1002,7 +1001,7 @@ const NAV = [
     ['/plan-a-date-night/', 'Date night'], ['/birthdays/', 'Birthday', 1], ['/sports/', 'Sports · SSC Kids'], ['/after-school/', 'After school'], ['/summer-camps/', 'Camps'], ['/tutoring/', 'Tutoring']]],
   ['The other side', [['/other-side/', 'Both sides of a request', 1], ['/sitter-signup/', 'Sitter sign-up, start to finish', 1], ['/pay/?n=Alex', 'Sitter pay link', 1],
     ['/sitter-profile/?s=login', 'Sitter log in', 1], ['/date-night-live/', 'Lock screen · Live Activity', 1]]],
-  ['Review pages', [['/review/', 'All 8 flows on one page']]],
+  ['Review pages', [['/review/', 'All 8 flows on one page'], ['/assist-closing/', 'How a plan ends (A2)', 1], ['/plan-carpool-home-saved/', 'Carpool, home already saved (A3)', 1], ['/sitter-v3-none/?contacts=ask', 'Contacts, first time (A4)', 1], ['/sitter-v3-none/?contacts=limited', 'Contacts, limited access (A4)', 1]]],
 ];
 const route = location.pathname.split('/').filter(Boolean)[0] || '';
 const review = new URLSearchParams(location.search).get('review');
@@ -1017,12 +1016,13 @@ const ROUTE = {
   birthdays: () => X.start('party', { echo:'Plan a birthday party' }),
   'create-event': () => X.start('event', review === 'class-event' ? { echo:'Class event', kind:2 } : { echo:'Plan an event' }),
   playdate: () => X.start('playdate', { echo:'Plan a playdate' }),
-  'playdate-new-time': () => X.start('playdate', { echo:'Plan a playdate' }), 'playdate-cant': () => X.start('playdate', { echo:'Plan a playdate' }),
+  'playdate-new-time': () => X.startQuiet('playdate', { pendingCounteroffer:true }), 'playdate-cant': () => X.start('playdate', { echo:'Plan a playdate' }),
   'create-club': () => X.start('club', { echo:'Start a club' }),
   'birthday-invite': () => X.flows.birthdayInvite(COVERS.bday),
   'accounts-payments': () => { X.showHome(); X.openSheet(); setTimeout(X.openWallet, 500); },
   /* N1 carpool in Tony's order (20 Nov), flow in sitter-v3.js; the 19 Nov A/B links open it too */
-  'plan-carpool': () => X.start('carpool', { echo:'Set up a carpool' }), 'plan-carpool-none': () => X.start('carpool', { echo:'Set up a carpool' }), 'plan-carpool-new-time': () => X.start('carpool', { echo:'Set up a carpool' }), 'carpool-a': () => X.start('carpool', { echo:'Set up a carpool' }), 'carpool-b': () => X.start('carpool', { echo:'Set up a carpool' }),
+  'plan-carpool-two-schools': () => X.start('carpool', { echo:'Set up a carpool' }),
+  'plan-carpool': () => X.start('carpool', { echo:'Set up a carpool' }), 'plan-carpool-no-home': () => X.start('carpool', { echo:'Set up a carpool' }), 'plan-carpool-home-saved': () => X.start('carpool', { echo:'Set up a carpool' }), 'plan-carpool-none': () => X.start('carpool', { echo:'Set up a carpool' }), 'plan-carpool-new-time': () => X.start('carpool', { echo:'Set up a carpool' }), 'carpool-a': () => X.start('carpool', { echo:'Set up a carpool' }), 'carpool-b': () => X.start('carpool', { echo:'Set up a carpool' }),
 };
 if (ROUTE[route]) setTimeout(ROUTE[route], 500);
 })();

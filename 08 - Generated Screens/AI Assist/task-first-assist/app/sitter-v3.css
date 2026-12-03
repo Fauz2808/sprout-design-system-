@@ -204,6 +204,9 @@
 .sl-foot .textbtn{width:auto;padding:4px 0;font-size:13px;color:var(--brand)}
 /* E4: quick options are just the times */
 .qk .chip{padding:9px 14px;font-size:14px}
+/* Tony, 1 Dec: quick options on one line: even columns, never wrap */
+.card .qk.qk-one.qk-one{overflow:visible;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.card .qk.qk-one.qk-one .chip{width:100%;align-items:center;min-width:0;margin:0;padding:9px 4px;font-size:13px;white-space:nowrap;text-align:center;justify-content:center;letter-spacing:-.1px}
 
 /* clay avatars fill their circle */
 .sl-row .uaph,.ua-row .uaph,.cmp-to .uaph,.for .uaph,.lead .uaph,.mk .uaph{background-size:cover!important;background-position:center!important;background-color:#f2eee6!important}
@@ -602,8 +605,9 @@
 .card.pc [data-tl][hidden]{display:none}
 
 /* P1 (20 Nov US): playdate kids as one row of photo chips, quick times and places on one line each */
-.pd-kids{display:flex;gap:8px;margin-top:6px;overflow-x:auto}
-.pd-kid{display:inline-flex;align-items:center;gap:8px;flex:none;height:44px;padding:0 14px 0 5px;border-radius:999px;background:#fff;border:1.5px solid rgba(0,0,0,.1);font:600 14.5px var(--sans);color:var(--strong)}
+/* Tony, 1 Dec: "so I can see all the kids without needing to slide it": two even columns that wrap, never a sideways scroll */
+.pd-kids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.pd-kid{display:flex;align-items:center;gap:8px;min-width:0;height:44px;padding:0 12px 0 5px;border-radius:999px;background:#fff;border:1.5px solid rgba(0,0,0,.1);font:600 14.5px var(--sans);color:var(--strong)}
 .pd-kid .uaph{width:34px;height:34px;border-radius:50%;background-size:cover;background-position:center}
 .pd-kid i{display:none;font-size:13px;color:var(--brand)}
 .pd-kid.on{border-color:var(--brand);background:var(--brand-subtle)}
@@ -659,22 +663,199 @@
    title semibold + "now", subtitle semibold, body regular. */
 .lock .lnote.pn{display:flex;align-items:center;gap:8px;margin-top:40px;padding:8px;border-radius:16px;background:rgba(244,241,234,.1);border:1px solid rgba(255,255,255,.1);
   -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);box-shadow:1px 4px 25px 2px rgba(13,13,18,.2);color:#fff;text-align:left;font:400 10px/1.55 Inter,var(--sans),system-ui,sans-serif;cursor:pointer}
-.lock.fam .lnote.pn{margin-top:0}
+.lock.fam .lnote.pn{margin-top:0;width:100%}
 .lock .lnote.pn .pn-av{position:relative;flex:none;width:40px;height:40px;border-radius:10px;background:linear-gradient(#f2edea,#e7d8d2);display:grid;place-items:center;
   filter:drop-shadow(-1.25px -1.25px 0 rgba(14,14,16,.02)) drop-shadow(1.25px 1.25px 0 rgba(14,14,16,.02))}
 .lock .lnote.pn .pn-av img{width:24.875px;height:27.639px;border-radius:0}
 .lock .lnote.pn .pn-av.person{border-radius:50%;background:center/cover #ddd}
 .lock .lnote.pn .pn-av.person i{position:absolute;right:-2px;bottom:-2px;width:16px;height:16px;border-radius:5px;background:linear-gradient(#f2edea,#e7d8d2);display:grid;place-items:center;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}
-.lock .lnote.pn .pn-av.person i img{width:10px;height:11px}
+.lock .lnote.pn .pn-av.person.group{border-radius:10px;background-color:#fff;background-size:contain;background-repeat:no-repeat}
+.lock .lnote.pn .pn-av.person i{overflow:hidden}
+.lock .lnote.pn .pn-av.person i img{width:17.28px;height:auto;max-width:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .lock .lnote.pn .pn-tx{flex:1;min-width:0;display:flex;flex-direction:column}
 .lock .lnote.pn .pn-row{display:flex;gap:8px;white-space:nowrap}
 .lock .lnote.pn .pn-row b{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:10px;color:#fff}
 .lock .lnote.pn .pn-row small{font-size:10px;font-weight:400;color:#fff}
 .lock .lnote.pn .pn-sub{font-weight:600}
 .lock .lnote.pn .pn-body{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+/* Existing Figma lock screen, 14270:21839. The clock and booking content come from the demo. */
+.lock.fam.push-lock{display:flex;flex-direction:column;align-items:center;padding:0;color:#fff;text-align:center;background:#1e3e2b;font-family:Inter,var(--sans),sans-serif}
+.push-lock .push-status{box-sizing:border-box;width:100%;height:40px;flex:none;padding:12px 36px 12px 47px;
+  display:flex;align-items:center;justify-content:space-between;color:#b3b8c1;font-size:16px;font-weight:500;line-height:16px}
+.push-lock .push-status span:last-child{display:flex;align-items:center;gap:5px}
+.push-lock .push-status img,.push-lock .push-home img{display:block;flex:none}
+.lock.push-lock .ldate{margin:32px 0 0;opacity:1;font:500 16px/25px Inter,var(--sans),sans-serif}
+.lock.push-lock .ltime{margin:4px 0 40px;font:700 68px/84px Inter,var(--sans),sans-serif;letter-spacing:-.68px}
+.lock.fam.push-lock .lstack{box-sizing:border-box;display:flex;flex-direction:column;gap:8px;width:100%;margin:0;padding:0 12px;overflow-y:auto;min-height:0;flex:1}
+.push-lock .push-home{height:34px;flex:none;width:100%;overflow:hidden;display:flex;justify-content:center}
+.lock.push-lock .lnote.pn{flex:none;line-height:15px;border-color:rgba(255,255,255,.2);box-shadow:1px 4px 25px rgba(13,13,18,.2);
+  -webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px)}
+/* The navigation texture includes transparent padding around the knitted mark. */
+.lock.push-lock .pn-av:not(.person){overflow:hidden}
+.lock.push-lock .lnote.pn .pn-av:not(.person) img{position:absolute;left:50%;top:50%;width:43.2px;height:auto;max-width:none;transform:translate(-50%,-50%)}
 /* Ahmad, 22 Nov: the Live Activity track runs edge to edge; the first label starts at the left edge, the last ends at the right */
 .lock.fam .trk{margin:10px 0 0}
 .lock.fam .trk .stop.s0{margin-left:0}
 .lock.fam .trk .stop.sn{margin-left:-13px}
 .lock.fam .trk .lbl.s0{transform:none}
 .lock.fam .trk .lbl.sn{transform:translateX(-100%)}
+
+/* ---------- A2 (Tony, 30 Nov; Ahmad, 1 Dec): how a plan ends ---------- */
+/* swipe a plan on the Assist home: Done (quiet) or Cancel (says who is told) */
+.swipe{position:relative;border-radius:16px;overflow:hidden}
+.swipe .grow{position:relative;z-index:1;touch-action:pan-y;will-change:transform}
+.swacts{position:absolute;inset:0 0 0 auto;display:flex;width:152px;visibility:hidden}
+.swipe.sw-on .swacts{visibility:visible}
+.swacts button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;font:600 12px var(--sans);color:#fff;cursor:pointer}
+.swacts button i{font-size:18px}
+.swacts .sw-done{background:var(--brand)}
+.swacts .sw-cancel{background:#b4432f}
+/* History outcome tags */
+.hrow .hmeta em.oc{font-style:normal;font:600 11px var(--sans);padding:2px 8px;border-radius:999px}
+.hrow .hmeta em.oc.ok{background:var(--brand-subtle);color:var(--brand)}
+.hrow .hmeta em.oc.off{background:#efe9e1;color:var(--subtle)}
+/* Cancel sheet */
+.btn.danger{background:#b4432f;color:#fff}
+
+/* A3 (30 Nov): Home with no saved address reads as an action */
+.ua-row small.cp-add{color:var(--brand);font-weight:600}
+
+/* ---------- A3b (1 Dec): address field = Google suggestions + map preview + pin on the map + details ---------- */
+.addr-sug{margin-top:6px;background:var(--white);border:1px solid var(--border-soft);border-radius:14px;overflow:hidden}
+.addr-sug button{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;text-align:left;border:0;background:none;cursor:pointer;border-bottom:1px solid var(--border-soft)}
+.addr-sug button i{font-size:18px;color:var(--subtle)}
+.addr-sug button span{display:flex;flex-direction:column}
+.addr-sug button b{font:500 14px var(--sans);color:var(--strong)}
+.addr-sug button small{font-size:12px;color:var(--subtle)}
+.addr-src{font-size:11px;color:var(--subtle);padding:6px 12px;text-align:right}
+.addr-picked{margin-top:8px}
+.addr-picked [data-prev]{height:120px;border-radius:14px}
+.addr-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12.5px;color:var(--subtle)}
+.addr-row .link{border:0;background:none;color:var(--brand);font:600 13px var(--sans);cursor:pointer;padding:4px 0}
+.addr-manual{display:block;margin-top:8px;font-size:13px;color:var(--brand);background:none;border:0;padding:4px 0;cursor:pointer}
+[data-detail]{margin-top:8px}
+.amap{position:relative;overflow:hidden;background:#e8e4da;border:1px solid var(--border-soft)}
+.amap-tiles{position:absolute;inset:0}
+.amap-tiles img{position:absolute;width:256px;height:256px;user-select:none;pointer-events:none}
+.amap-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:34px;color:var(--brand);filter:drop-shadow(0 3px 4px rgba(0,0,0,.3));pointer-events:none;transition:transform .15s}
+.amap.moving .amap-pin{transform:translate(-50%,-112%)}
+.amap-full{height:340px;border-radius:16px;margin:4px 0 10px;cursor:grab}
+.amap-full.moving{cursor:grabbing}
+/* hidden must win over display rules inside the address field */
+.fields [hidden],.addr-manual[hidden]{display:none!important}
+
+/* A3c (1 Dec): every carpool place shows its address; the map button sees or changes it */
+.cp-r{position:relative}
+.ua-row .tx small.cp-addr{display:block;margin-top:2px;font-size:12px;color:var(--strong);opacity:.75}
+.ua-row.has-ed .tx{padding-right:42px}
+.ua-row .tx small{display:block}
+.cp-edit{position:absolute;right:48px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;background:var(--white);border:1px solid var(--border-soft);color:var(--brand);display:grid;place-items:center;font-size:18px;cursor:pointer}
+.fields[hidden]{display:none!important}
+
+/* ---------- A3e (Ahmad, 1 Dec): map in the sheet from the start + full-screen picker like Grab / Gojek / Uber ---------- */
+.addr-map{display:block;position:relative;width:100%;height:132px;border-radius:14px;padding:0;cursor:pointer;margin-top:8px}
+.addr-map .amap-tiles{border-radius:14px;overflow:hidden}
+.addr-tap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:6px;white-space:nowrap;background:rgba(255,255,255,.94);padding:5px 11px;border-radius:999px;font:600 12px var(--sans);color:var(--strong);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.addr-map.set .addr-tap{display:none}
+.mp-full{position:absolute;inset:0;z-index:60;background:var(--bg);opacity:0;transform:translateY(18px);transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.3,1)}
+.mp-full.on{opacity:1;transform:none}
+.mp-map{position:absolute;inset:0;border:0;border-radius:0;cursor:grab}
+.mp-map.moving{cursor:grabbing}
+.mp-map .amap-pin{transform:translate(-50%,-100%) translateY(-70px)}
+.mp-map.moving .amap-pin{transform:translate(-50%,-112%) translateY(-70px)}
+.mp-top{position:absolute;top:calc(var(--st, 47px) + 8px);left:12px;right:12px;z-index:3;display:flex;gap:8px}
+.mp-back{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.14);display:grid;place-items:center;font-size:20px;color:var(--strong);cursor:pointer}
+.mp-search{flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:22px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.14);color:var(--subtle)}
+.mp-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:15px var(--sans);color:var(--strong)}
+.mp-sug{position:absolute;top:calc(var(--st, 47px) + 60px);left:12px;right:12px;z-index:4;margin:0;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.mp-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-150px);z-index:2;white-space:nowrap;background:var(--strong);color:#fff;font:500 12px var(--sans);padding:6px 11px;border-radius:999px}
+.mp-hint[hidden]{display:none}
+.mp-card{position:absolute;left:0;right:0;bottom:0;z-index:3;background:var(--bg);border-radius:24px 24px 0 0;padding:16px 16px 30px;box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+.mp-eyebrow{font-size:12px;color:var(--subtle)}
+.mp-addr{display:flex;align-items:flex-start;gap:10px;margin:6px 0 2px;min-height:44px}
+.mp-addr i{font-size:22px;color:var(--brand);margin-top:2px}
+.mp-addr b{display:block;font:500 17px var(--serif);color:var(--strong)}
+.mp-addr small{display:block;font-size:12.5px;color:var(--subtle)}
+
+/* ---------- A4 (Tony, 30 Nov): contacts permission states ---------- */
+.ct-limit{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;padding:12px;border-radius:14px;background:var(--brand-subtle);color:var(--strong)}
+.ct-limit>i{font-size:20px;color:var(--brand);margin-top:1px}
+.ct-limit b{display:block;font:600 14px var(--sans)}
+.ct-limit small{display:block;font-size:12.5px;color:var(--subtle);margin-top:2px}
+.ct-limit-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ct-limit-acts button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--border-soft);background:var(--white);font:600 13px var(--sans);color:var(--brand);cursor:pointer}
+.ct-none{padding:18px 6px;text-align:center}
+.ct-none b{display:block;font:600 14px var(--sans);color:var(--strong)}
+.ct-none small{display:block;font-size:12.5px;color:var(--subtle);margin-top:3px}
+.ct-none .ct-limit-acts{justify-content:center}
+.ios-alert-wrap{position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.35);display:grid;place-items:center}
+.ios-alert{width:270px;border-radius:14px;background:rgba(242,242,247,.97);text-align:center;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,var(--sans)}
+.ios-alert b{display:block;padding:18px 16px 4px;font-size:17px;font-weight:600;color:#000}
+.ios-alert p{margin:0;padding:0 16px 16px;font-size:13px;color:#000}
+.ios-alert button{display:block;width:100%;height:44px;border:0;border-top:.5px solid rgba(60,60,67,.3);background:none;font-size:17px;color:#007aff;cursor:pointer}
+.ios-alert button[data-r=full]{font-weight:600}
+.ios-crumb{font:600 15px var(--sans);color:var(--strong);margin:4px 0 2px}
+.ios-note{font-size:12px;color:var(--subtle);margin-bottom:12px}
+.ios-group{border-radius:12px;background:var(--white);overflow:hidden;border:1px solid var(--border-soft)}
+.ios-opt{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--border-soft);background:none;text-align:left;cursor:pointer}
+.ios-opt:last-child{border-bottom:0}
+.ios-opt b{display:block;font:500 15px var(--sans);color:var(--strong)}
+.ios-opt small{display:block;font-size:12px;color:var(--subtle)}
+.ios-opt i{color:transparent;font-size:16px}
+.ios-opt.on i{color:#007aff}
+
+.pd-kid .uaph{flex:none}
+.pd-kid .uaph.mono{display:grid;place-items:center;background:var(--brand-subtle);color:var(--brand);font:600 13px var(--sans)}
+.pd-kid>span:not(.uaph){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-kid i{margin-left:auto}
+
+/* ---------- F2 + F3 (Tony, 1 Dec): your sitters in the order to ask them; swipe or details to remove ---------- */
+.rk-sw{border-radius:14px}
+.rk-sw .grow{background:#fff;border-radius:14px}
+.rk-sw .rk-row{cursor:pointer}
+.swacts.rk-acts{width:88px}
+.rk-more{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:transparent;border:0;color:var(--subtle);font-size:20px;padding:0;margin:0}
+.rk-tx b .sl-tag{margin-left:4px;vertical-align:1px}
+.sd-top{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+.sd-top b{display:block;font:500 22px var(--serif, 'Playfair Display', serif);color:var(--strong)}
+.sd-top small{display:block;font-size:13px;color:var(--subtle);margin-top:2px}
+.rk-sw ~ .sl-foot, .card .sl-foot [data-est]{white-space:nowrap}
+
+/* Ahmad, 1 Dec: Pick up where you left off. A swipe only shows an icon; the parent taps it to act.
+   Left = red ✕ (delete the chat), right = green ✓ (done). The icon grows in with the swipe. */
+.going .gsw{overflow:hidden;transition:height .3s ease,opacity .3s ease,margin .3s ease}
+.going .gsw .grow{position:relative;z-index:1}
+.gsw-act{position:absolute;top:0;bottom:0;width:76px;display:flex;align-items:center;justify-content:center;visibility:hidden}
+.gsw-r{right:0}
+.gsw-l{left:0}
+.gsw.sw-on-r .gsw-r,.gsw.sw-on-l .gsw-l{visibility:visible}
+.gsw-ico{width:46px;height:46px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;padding:0;color:#fff;font-size:20px;cursor:pointer;
+  transform:scale(calc(.55 + .45 * var(--p, 0)));opacity:calc(.3 + .7 * var(--p, 0));box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.gsw-del{background:#c0392b}
+.gsw-done{background:var(--brand)}
+.going .gsw.gsw-out{opacity:0;margin-top:-8px}
+
+/* Syed + Mohit, 2 Dec: ⋯ in the chat header while a plan runs: Mark as done / Discard this plan */
+.pm-list { display: grid; gap: 8px; margin-top: 14px; }
+.pm-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--border, #ece7dc); text-align: left; cursor: pointer; }
+.pm-row b { display: block; font: 600 15px var(--sans); color: var(--strong); }
+.pm-row small { display: block; font-size: 12.5px; color: var(--subtle); margin-top: 2px; }
+.pm-ico { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 17px; }
+.pm-ico.ok { background: var(--brand); }
+.pm-ico.off { background: #c0392b; }
+#planMenu[hidden] { display: none !important; }
+
+/* Keep each event's schedule together above its title. */
+.brief-upcoming { width: 100%; }
+.brief-events-heading { display: flex; align-items: center; gap: 5px; margin: 2px 2px 10px; color: #1e3e2b; font: 600 15px/1.35 Inter, system-ui, sans-serif; }
+.brief-section-icon, #brief img.brief-section-icon { width: 28px; height: 28px; flex: none; display: block; object-fit: contain; }
+.brief-events-list { margin: 0; padding: 0; overflow: hidden; list-style: none; background: #fff; border: 1px solid #ebe6dc; border-radius: 18px; }
+.brief-event-row { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: 10px; padding: 12px 14px; }
+.brief-event-row + .brief-event-row { border-top: 1px solid #efebe3; }
+.brief-event-icon, #brief img.brief-event-icon { display: block; width: 36px; height: 36px; object-fit: contain; }
+.brief-event-schedule { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 3px; color: #1e3e2b; font: 600 13px/1.35 Inter, system-ui, sans-serif; }
+.brief-event-schedule time { white-space: nowrap; }
+.brief-event-hours { color: #6d6a62; font-weight: 400; }
+.brief-event-info { min-width: 0; overflow-wrap: anywhere; }
+.brief-event-title { display: block; color: #1e3e2b; font: 500 15.5px/1.35 "Playfair Display", Georgia, serif; }
+.brief-event-meta { display: block; margin-top: 3px; color: #6d6a62; font: 400 12.5px/1.45 Inter, system-ui, sans-serif; }

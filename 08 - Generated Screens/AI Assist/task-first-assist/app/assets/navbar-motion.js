@@ -121,6 +121,48 @@ let reduced=preference.matches, idleStyle='peek';
     h.angle = cur; turnTo(h, Math.ceil((cur+1)/90)*90, 500, 'cubic-bezier(.2,.9,.25,1.1)');
   }
 
+  /* ---------- Lottie mode (1 Dec, A1): ?clover=lottie plays assist-clover-lottie.json instead of the 4-rectangle PNG cut.
+     Same triggers, same peek and badge; every motion of the button itself comes from the file. ---------- */
+  const ART = new URLSearchParams(location.search).get('clover') || window.SPROUT_CLOVER || 'lottie';   // Ahmad, 1 Dec: Lottie knit is the nav clover; ?clover=png = the old 4-rectangle cut
+  const MODE = ['lottie', 'vector', 'blender'].includes(ART) ? 'lottie' : 'png';   // vector = option 1, blender = 3D render, same motion
+  let LOT = null, SEGS = {};
+  const lotReady = MODE !== 'lottie' ? Promise.resolve() : new Promise(res => {
+    const go = () => fetch({vector:'/assets/assist-clover-vector-lottie.json', blender:'/assets/assist-clover-blender-lottie.json'}[ART] || '/assets/assist-clover-lottie.json').then(r => r.json()).then(d => {
+      LOT = d; d.markers.forEach(m => SEGS[m.cm] = [m.tm, m.tm + m.dr]); res(); });
+    if (window.lottie) return go();
+    const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js';
+    sc.onload = go; document.head.appendChild(sc);
+  });
+  if (MODE === 'lottie'){
+    const pngHero = makeHero;
+    const lp = (h, fn) => { if (h.lot) fn(); else h.want = fn; };
+    const seg = (h, name, loop, then) => lp(h, () => { h.after = then || null; h.lot.loop = loop; h.lot.playSegments(SEGS[name], true); });
+    const lotIdle = h => reduced ? lp(h, () => { h.after = null; h.lot.loop = false; h.lot.goToAndStop(0, true); }) : seg(h, 'idle', true);
+    makeHero = function(host, size, opts = {}){
+      const h = pngHero(host, size, opts);
+      h.clover.root.remove(); h.ripple.remove(); h.shine.parentElement.remove();
+      const box = document.createElement('div'), px = size * 2;            // comp is 128 pt for a 64 pt button
+      Object.assign(box.style, {position:'absolute', left:'50%', top:'50%', width:px+'px', height:px+'px', margin:`${-px/2}px 0 0 ${-px/2}px`, pointerEvents:'none'});
+      box.className = 'sprout-lottie'; h.el.insertBefore(box, h.badge);
+      lotReady.then(() => {
+        h.lot = lottie.loadAnimation({container:box, renderer:'svg', loop:false, autoplay:false, animationData:structuredClone(LOT)});
+        h.lot.addEventListener('complete', () => { const f = h.after; h.after = null; f && f(); });
+        if (h.want){ const f = h.want; h.want = null; f(); } else h.lot.goToAndStop(0, true);
+      });
+      return h;
+    };
+    idle = h => { stopLoops(h); startInvite(h); lotIdle(h); };
+    wave = () => {};                                                          // the hop is inside the idle loop
+    glowPulse = () => {}; shine = () => {}; turnTo = () => {};
+    bloom = h => { if (reduced) return; seg(h, 'suggestion', false, () => lotIdle(h));
+      h.badge.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:420,delay:200,easing:OUT}); };
+    pressDown = h => seg(h, 'press', false);
+    pressUp = (h, rotate = true) => seg(h, (reduced || !rotate) ? 'release_reduced' : 'release', false, () => lotIdle(h));
+    working = h => { if (!reduced) seg(h, 'working', true); };
+    stopWorking = h => lp(h, () => { h.lot.loop = false; h.after = () => lotIdle(h); });
+  }
+
+
 
 function positionPeek(P){
  const width=P.root.clientWidth, b=P.hero.el, w=P.peek.offsetWidth;
@@ -143,7 +185,7 @@ document.querySelectorAll('.approved-home > .hero, #assistBtn').forEach(button=>
  const sheet=screen.querySelector('.assist-sheet,.sheet');if(!sheet)return;
  const P={root,screen,sheet,open:sheet.classList.contains('on'),peeks:0,peekHide:null};
  const temp=document.createElement('div');const h=makeHero(temp,64,{invite:true,phone:P});
- button.replaceChildren(...h.el.childNodes);h.el=button;P.hero=h;button.classList.add('sprout-motion-hero');
+ button.replaceChildren(...h.el.childNodes);h.el=button;P.hero=h;button.classList.add('sprout-motion-hero');if(MODE==='lottie')button.classList.add('lottie-mode');
  const peek=document.createElement('button');peek.type='button';peek.className='sprout-nav-peek';peek.hidden=true;
  const flow=screen.closest('.flow'),id=flow?.id?.replace('flow-','');
  const messages={A:['Need a sitter Saturday?','Ask your sitters, all at once'],B:['Need a sitter recommendation?','Ask families in Jake’s class'],C:['A night for you two?','Let’s plan dinner and a sitter']};
