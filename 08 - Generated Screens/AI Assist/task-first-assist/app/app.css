@@ -283,3 +283,37 @@ button.status:active{transform:scale(.985)}
 .ut-p.uw>b{font:600 14px/18px var(--sans);letter-spacing:-.15px}
 .ut-p.uw img{width:84px;height:84px}
 .composer[hidden]{display:none!important}   /* N12: no typing on the Assist home */
+
+/* Existing Daily Brief artwork above and below the editable Upcoming events list. */
+.brief-before-today { aspect-ratio: 786 / 614; overflow: hidden; }
+/* Original Happening today card occupies rows 1162–2182 of the 3468px source. */
+.brief-today-art { position: relative; aspect-ratio: 786 / 1021; background: url("/assets/db-rest.webp") center calc(1162 / 2447 * 100%) / 100% auto no-repeat; }
+/* Replace the pictured event icon inside the 96px well at (64, 1192) in the 2x artwork. */
+.brief-today-art::before {
+  content: ""; position: absolute; left: 8.14%; top: 2.94%; width: 12.22%; aspect-ratio: 1;
+  border-radius: 25%; background: #f4f1ea url("/assets/illus/week.webp") center / 80% auto no-repeat;
+}
+#brief-today > .hp-head { margin-inline: 4.07%; border-top: 1px solid var(--border-soft); }
+#brief .hp-head { margin-block: 0; }
+#brief .hp-head > span { display: inline-flex; align-items: center; gap: 5px; }
+/* Body-only strips from the current 786 × 3468 Daily Brief artwork. Headings stay in HTML. */
+.brief-invitations-art, .brief-lunch-art, .brief-birthdays-art, .brief-messages-art {
+  aspect-ratio: 786 / var(--height);
+  background: url("/assets/db-rest.webp") center calc(var(--top) / (3468 - var(--height)) * 100%) / 100% auto no-repeat;
+}
+.brief-invitations-art { --top: 716; --height: 345; }
+.brief-lunch-art { --top: 2704; --height: 185; }
+.brief-birthdays-art { --top: 2972; --height: 293; }
+.brief-messages-art { --top: 3336; --height: 132; }
+.brief-section-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  margin: 0 4.07%; padding: 12px 0 5px; border-top: 1px solid var(--border-soft);
+  font: 600 15px/1.35 var(--sans); color: var(--strong);
+}
+.brief-section-heading > span { display: inline-flex; align-items: center; gap: 6px; }
+.brief-section-heading small { font: 400 13px var(--sans); color: var(--text); white-space: nowrap; }
+#brief > .brief-upcoming { width: auto; margin-inline: 4.07%; padding-block: 14px 0; border-top: 1px solid var(--border-soft); }
+
+/* Align the clover caption with the four labels below the 24px icons and their 4px gap. */
+.nav .tab { white-space: nowrap; }
+.nav .assist-tab-label { margin-top: 28px; cursor: pointer; }

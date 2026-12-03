@@ -220,11 +220,11 @@ if (route === 'date-night-v2') {
   const nights = X.TILES.nights, i = nights.findIndex(x => x.k === 'nightOut');
   nights.splice(i, 1, { k:'dateD', t:'Plan a date night', s:'Dinner, then a sitter', icon:'calendar-check' }); X.renderHome();
   const head = $('.dbhead .mid span'); if (head) head.textContent = 'Thursday, July 30';
-  const lock = el(`<div class="lock" role="button" aria-label="Open the Sprout notification">
-    <div class="ldate">Thursday, July 30</div><div class="ltime">4:12</div>
-    <div class="lnote"><img src="/assets/app-icon-180.png" alt=""><div><b>Sprout<small>now</small></b><p><strong>Saturday night is free</strong><br>Olive &amp; Ember has a table at 7. Date night?</p></div></div>
-    <div class="lhint">Tap the notification</div></div>`);
-  $('#phone').appendChild(lock);
-  lock.querySelector('.lnote').onclick = () => { lock.classList.add('gone'); setTimeout(() => { lock.remove(); X.start('dateD', { fromPush:true }); }, 380); };
+  document.addEventListener('DOMContentLoaded', () => {
+    const content = window.SproutPush.card({title:'Saturday night is free', body:'Olive &amp; Ember has a table at 7. Date night?'});
+    const lock = el(`<div class="lock fam push-lock">${window.SproutPush.shell({date:'Thursday, July 30', time:'4:12', content})}</div>`);
+    $('#phone').appendChild(lock);
+    lock.querySelector('.lnote').onclick = () => { lock.classList.add('gone'); setTimeout(() => { lock.remove(); X.start('dateD', { fromPush:true }); }, 380); };
+  }, {once:true});
 }
 })();

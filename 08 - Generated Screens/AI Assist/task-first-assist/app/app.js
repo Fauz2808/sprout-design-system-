@@ -54,7 +54,7 @@ window.Sprout = (() => {
        History; follow-ups (pay the sitter, Live Activity, reminders) still come back as "Needs you".
        finish(): the one ending for every booking flow: "Anything else I can help with?" with the flow's own
        extras (Text Dana, Message Ana) plus All done and Plan something else. */
-    p.close = (outcome = 'done') => { Object.assign(p, { done: true, outcome, closedAt: Date.now(), attn: false, touched: Date.now() }); renderHome(); };
+    p.close = (outcome = 'done') => { Object.assign(p, { done: true, outcome, closedAt: Date.now(), attn: false, touched: Date.now() }); renderHome(); syncPlanMenu(); };
     p.finish = async (extras = []) => {
       for (;;) {
         await p.say('Anything else I can help with?', 600);
@@ -456,6 +456,7 @@ window.Sprout = (() => {
   }
   /* delete: the chat is gone (not in History). Anyone Sprout already asked is told it's off, so nobody holds the date. */
   function deletePlan(p, w){
+    p.discarded = true;
     const tell = [...new Set(p.tell || [])];
     const names = tell.length > 1 ? tell.slice(0, -1).join(', ') + ' and ' + tell[tell.length - 1] : tell[0] || '';
     w.style.height = w.offsetHeight + 'px'; w.classList.add('gsw-out');
@@ -467,6 +468,42 @@ window.Sprout = (() => {
     }, 300);
     toast(tell.length ? `Chat deleted · I let ${names} know it’s off` : 'Chat deleted');
   }
+  /* Syed + Mohit, 2 Dec (Slack): "suppose we have started a session and you don't want to continue, there is no
+     option to discard it" from inside the chat. The ⋯ in the chat header, shown only while a plan is running, opens
+     the same two choices as the swipe on the Assist home: Mark as done (into History) or Discard this plan (gone, and
+     anyone Sprout already asked is told it's off). Discard asks once more, naming who will be told. */
+  const planNames = p => { const t = [...new Set(p.tell || [])]; return t.length > 1 ? t.slice(0, -1).join(', ') + ' and ' + t[t.length - 1] : t[0] || ''; };
+  function syncPlanMenu(){ const b = $('#planMenu'); if (b) b.hidden = !(current && isPlan(current) && !current.done && !current.discarded); }
+  function planMenu(){
+    const p = current; if (!p || !isPlan(p)) return;
+    const v = bsheet({ body:`<div class="bh"><span class="icotile"><i class="ph ph-dots-three-circle"></i></span><b>${p.title}</b></div>
+      <p class="bsub">${p.line || 'In progress'}</p>
+      <div class="pm-list">
+        <button type="button" class="pm-row" data-done><span class="pm-ico ok"><i class="ph-bold ph-check"></i></span><span><b>Mark as done</b><small>Ends the chat quietly. It moves to History.</small></span></button>
+        <button type="button" class="pm-row" data-discard><span class="pm-ico off"><i class="ph-bold ph-x"></i></span><span><b>Discard this plan</b><small>${planNames(p) ? `Stops it and lets ${planNames(p)} know it’s off.` : 'Stops it. Nobody was asked yet.'}</small></span></button>
+      </div>`,
+      foot:`<button type="button" class="btn ghost" data-keep>Keep going</button>` });
+    v.foot.querySelector('[data-keep]').onclick = () => v.close();
+    v.body.querySelector('[data-done]').onclick = () => { v.close(); p.close('done'); showHome(); toast('Marked as done · it’s in History'); };
+    v.body.querySelector('[data-discard]').onclick = () => { v.close(); discardPlan(p); };
+  }
+  function discardPlan(p){
+    const names = planNames(p);
+    const v = bsheet({ body:`<div class="bh"><span class="icotile"><i class="ph ph-trash"></i></span><b>Discard this plan?</b></div>
+      <p class="bsub">${p.title}</p>
+      <div class="fact"><i class="ph ph-${names ? 'paper-plane-tilt' : 'chat-circle-slash'}"></i>${names ? `I’ll let ${names} know it’s off` : 'Nobody was asked yet, so nobody gets a message'}</div>
+      <p class="bp" style="margin-top:10px">The chat is deleted and won’t show in History.</p>`,
+      foot:`<button type="button" class="btn danger" data-yes>Discard plan</button><button type="button" class="btn ghost" data-no>Keep it</button>`, stack:true });
+    v.foot.querySelector('[data-no]').onclick = () => v.close();
+    v.foot.querySelector('[data-yes]').onclick = () => {
+      v.close(); p.discarded = true;
+      const i = plans.indexOf(p); if (i >= 0) plans.splice(i, 1);
+      if (pendingOpen === p) pendingOpen = null;
+      showHome();
+      toast(names ? `Plan discarded · I let ${names} know it’s off` : 'Plan discarded');
+    };
+  }
+  $('#planMenu').onclick = planMenu;
   function renderHome(){
     paintHistoryBadge();
     if (HOME === 'a' || HOME === 'b') return renderUber();
@@ -497,7 +534,8 @@ window.Sprout = (() => {
   }
   const histRow = p => {
     const [tag, tone] = OUTCOME[p.outcome || 'closed'];
-    const icon = p.sitter ? window.Sprout.sv.face(p.sitter, 32) : `<span class="icotile"><img src="${clay(p.icon)}" alt=""></span>`;
+    const artwork = KIND_ILL[p.kind] || ILL[p.kind];
+    const icon = p.sitter ? window.Sprout.sv.face(p.sitter, 32) : `<span class="icotile"><img src="${artwork ? ill(artwork) : clay(p.icon)}" alt=""></span>`;
     return `<button class="status hrow" data-plan="${p.id}">${icon}
       <div class="stxt"><span>${p.title}</span><small>${p.line}</small></div><span class="hmeta"><em class="oc ${tone}">${tag}</em><span class="when">${p.when}</span></span></button>`;
   };
@@ -727,8 +765,8 @@ window.Sprout = (() => {
   /* ---------- sheet + views ---------- */
   function hideAll(){ homeView.hidden = true; plans.forEach(p => p.chat.hidden = true); }
   /* N12 (Tony, 20 Nov): "remove the ask Sprout anything bar on this. I don't want people to type from this page." */
-  function showHome(){ hideAll(); current = null; homeView.hidden = false; $('#composer').hidden = true; homeView.scrollTop = 0; hsub.textContent = 'Here for you and Dana'; renderHome(); syncOrb(); applyComposer(); }
-  function showPlan(p){ if (!p) return showHome(); hideAll(); current = p; p.chat.hidden = false; $('#composer').hidden = false; hsub.textContent = p.sub; p.attnSeen = true; if (p.attn) { p.attn = false; renderHome(); } syncOrb(); applyComposer(); p.scroll(); }
+  function showHome(){ hideAll(); current = null; homeView.hidden = false; $('#composer').hidden = true; homeView.scrollTop = 0; hsub.textContent = 'Here for you and Dana'; renderHome(); syncOrb(); applyComposer(); syncPlanMenu(); }
+  function showPlan(p){ if (!p) return showHome(); hideAll(); current = p; p.chat.hidden = false; $('#composer').hidden = false; hsub.textContent = p.sub; p.attnSeen = true; if (p.attn) { p.attn = false; renderHome(); } syncOrb(); applyComposer(); syncPlanMenu(); p.scroll(); }
   function openSheet(){ sheet.classList.add('on'); scrim.classList.add('on'); }
   function closeSheet(){
     sheet.classList.remove('on'); scrim.classList.remove('on');
@@ -740,6 +778,7 @@ window.Sprout = (() => {
 
   /* a plan needs the parent while Assist is closed: badge + peek on the clover (approved navbar motion) */
   function notify(p, title, sub){
+    if (p.discarded) return;
     p.attn = true; renderHome();
     if (sheet.classList.contains('on') && current === p) { p.attn = false; renderHome(); return; }
     pendingOpen = p;

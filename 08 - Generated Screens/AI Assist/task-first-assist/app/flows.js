@@ -1016,7 +1016,7 @@ const ROUTE = {
   birthdays: () => X.start('party', { echo:'Plan a birthday party' }),
   'create-event': () => X.start('event', review === 'class-event' ? { echo:'Class event', kind:2 } : { echo:'Plan an event' }),
   playdate: () => X.start('playdate', { echo:'Plan a playdate' }),
-  'playdate-new-time': () => X.start('playdate', { echo:'Plan a playdate' }), 'playdate-cant': () => X.start('playdate', { echo:'Plan a playdate' }),
+  'playdate-new-time': () => X.startQuiet('playdate', { pendingCounteroffer:true }), 'playdate-cant': () => X.start('playdate', { echo:'Plan a playdate' }),
   'create-club': () => X.start('club', { echo:'Start a club' }),
   'birthday-invite': () => X.flows.birthdayInvite(COVERS.bday),
   'accounts-payments': () => { X.showHome(); X.openSheet(); setTimeout(X.openWallet, 500); },

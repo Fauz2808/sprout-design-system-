@@ -863,6 +863,9 @@ async function sendAndBook(p, asked, w, kids, { pick, inOrder } = {}){
       await p.say(`Okay. Nothing is booked yet. Tap Book when you’re ready.`, 600);
     }
   }
+  if (p.discarded) return;
+  const booked = CLOCK.book({ p, i:w.day.i, S:w.from, E:w.to, D:pick ? pick.mins : null, place:pick ? pick.place : null,
+    k:pick ? pick.k : null, who, kids, amt:Math.round(who.rate * H) }, { announce:true });
   const bookMsg = `${selfReplied ? `Hi ${who.n}, Sprout here with the details.` : 'Great, you’re booked!'} ${w.day.day}, ${range(w.from, w.to)} for ${kidsShort(kids)}. We’re at ${FAMILY.address}.${FAMILY.notes ? ' ' + FAMILY.notes : ''} See you then! Sprout, for Tony`;
   /* A3 (Tony, 25 Nov): "Alex is booked. I let Sam know you found someone." One summary after Book, no stack of
      what was texted to each sitter above it. The texts still go (and show on the linked phones); only the log is gone. */
@@ -886,10 +889,9 @@ async function sendAndBook(p, asked, w, kids, { pick, inOrder } = {}){
     <div class="fact"><i class="ph ph-bell-ringing"></i>Reminder for you both at ${tl(w.from - 30)}, then the evening on your lock screens</div></div>`);
   p.set(`Booked · ${pick ? pick.place.n + ' ' + pick.time + ' · ' : ''}${who.n} ${range(w.from, w.to)}`, { when:w.day.short, done:false, sitter:who });
   p.tell = [who.n];
-  /* A2: one ending for every flow; the evening, pay and rating still come back as "Needs you" */
-  await p.finish([{ label:'Text Dana the plan', run:() => textDana(p, w, kids, who, pick) }]);
-  /* I1: the rest happens on the family's clock (review panel): morning of, 30 min before, the evening, the morning after */
-  await CLOCK.book({ p, i:w.day.i, S:w.from, E:w.to, D:pick ? pick.mins : null, place:pick ? pick.place : null, k:pick ? pick.k : null, who, kids, amt:Math.round(who.rate * H) });
+  if (pick) await p.finish([{ label:'Text Dana the plan', run:() => textDana(p, w, kids, who, pick) }]);
+  else p.close('done');
+  await booked;
   await payTonight(p, who, w, kids, H, { clock:true });
 }
 /* ---------- the Daily Brief To-Do list (17 Nov): Assist to-dos live in the real list, origin "Sprout Assist" ----------
@@ -898,10 +900,11 @@ async function sendAndBook(p, asked, w, kids, { pick, inOrder } = {}){
 const TD = { done:[] };
 function installTodo(){
   const img = $('#brief .rest'); if (!img || $('.tdx')) return;
-  const wrap = el(`<div class="tdx"><div class="tdx-sl" data-a></div><div data-new></div><div class="tdx-sl" data-b></div><button class="tdx-done" data-done>Done (0) <i class="ph ph-caret-right"></i></button><div class="tdx-sl" data-c></div></div>`);
-  const src = img.getAttribute('src'); img.replaceWith(wrap);
+  const wrap = el(`<div class="tdx"><div class="tdx-sl" data-a></div><div data-new></div><div class="tdx-sl" data-b></div><button class="tdx-done" data-done>Done (0) <i class="ph ph-caret-right"></i></button></div>`);
+  const src = img.getAttribute('src'); img.closest('.brief-before-today').replaceWith(wrap);
+  wrap.append($('#brief-invitations'));
   const size = () => { const W = wrap.clientWidth, k = W / 786; wrap.style.setProperty('--k', k);
-    [['a', 0, 139], ['b', 139, 546], ['c', 614, 3468], ['c1', 614, 1061], ['c2', 2183, 3468]].forEach(([n, y0, y1]) => { const d = wrap.querySelector(`[data-${n}]`); if (!d) return; d.style.cssText = `height:${(y1 - y0) * k}px;background:url(${src}) 0 ${-y0 * k}px/${W}px auto no-repeat`; }); };
+    [['a', 0, 139], ['b', 139, 546]].forEach(([n, y0, y1]) => { const d = wrap.querySelector(`[data-${n}]`); if (!d) return; d.style.cssText = `height:${(y1 - y0) * k}px;background:url(${src}) 0 ${-y0 * k}px/${W}px auto no-repeat`; }); };
   wrap._size = size; addEventListener('resize', size); size(); setTimeout(size, 300);
   wrap.querySelector('[data-done]').onclick = () => bsheet({ body:`<div class="bh"><span class="icotile"><i class="ph ph-check-circle"></i></span><b>Done</b></div>
     ${TD.done.length ? TD.done.map(d => `<div class="tdx-drow"><span class="tdx-box on"><i class="ph-bold ph-check"></i></span><div><b>${d.t}</b><small>${d.how}</small></div></div>`).join('') : '<p class="bp">Nothing done yet this week.</p>'}` });
@@ -910,9 +913,15 @@ function installTodo(){
    The image's Happening today section (y1061–2183) is swapped for the same card drawn in HTML for that day. ---------- */
 function installHappening(){
   installTodo(); const wrap = $('.tdx'); let hp = wrap.querySelector('.hpx'); if (hp) return hp;
-  const c = wrap.querySelector('[data-c]');
-  const c1 = el('<div class="tdx-sl" data-c1></div>'), c2 = el('<div class="tdx-sl" data-c2></div>'); hp = el('<div class="hpx"></div>');
-  c.replaceWith(c1); c1.after(hp); hp.after(c2); wrap._size(); return hp;
+  $('#brief-today').hidden = true;
+  hp = el('<div class="hpx"></div>');
+  wrap.append(hp);
+  return hp;
+}
+function todayHeading(count){
+  const heading = $('#brief-today .hp-head').cloneNode(true);
+  heading.querySelector('small').textContent = count === 1 ? '1 thing' : count + ' things';
+  return heading.outerHTML;
 }
 function happening({ evening, onOpen, rec }){
   if (rec) return happeningFor(rec, evening, onOpen);
@@ -921,14 +930,14 @@ function happening({ evening, onOpen, rec }){
   const plan = `<span class="hp-chip as"><img src="${A}assist-clover-knit.png" alt="">Sprout Assist</span><span class="hp-chip">You and Dana</span>`;
   const sit = `<span class="hp-note"><i class="hp-face" style="background-image:url(${alex.photo})"></i>Alex 6:45–10:15 · Olive &amp; Ember at 7:15</span>`;
   const track = `<div class="hp-trk"><div class="bar"></div><div class="fill" style="width:4%"></div>${[['Alex 6:45', 6], ['Dinner 7:15', 33], ['Bed 8:30', 58], ['Home 10:15', 96]].map(([l, x], i) => `<span class="stop" style="left:${x}%"></span><span class="lbl" style="left:${x}%;${i === 3 ? 'transform:translateX(-88%)' : ''}">${l}</span>`).join('')}<span class="now" style="left:2%"></span></div>`;
-  hp.innerHTML = `<div class="hp-head"><span>📅 Happening today</span><small>2 things</small></div><div class="hp-card">
-    ${evening ? `<button class="hp-feat" data-open><span class="clayico" style="background-image:url(${A}clay/calendar-check.png)"></span>
+  hp.innerHTML = `${todayHeading(2)}<div class="hp-card">
+    ${evening ? `<button class="hp-feat" data-open><span class="clayico" style="background-image:url(${A}illus/week.webp)"></span>
         <span class="hp-ft"><span class="hp-time">6:45 PM <em>· in 30 min</em></span><span class="hp-chips" style="margin:0">${plan}</span></span></button>
       <button class="hp-ttl" data-open>Date night</button>
       <p class="hp-desc">Alex arrives in 30 minutes. Leave by 6:55 for your 7:15 table at Olive &amp; Ember.</p>${track}
       <div class="hp-acts"><button data-t="Opens Messages to Alex"><i class="ph-bold ph-chat-circle-dots"></i>Text Alex</button><button data-t="Opens Maps to Olive & Ember"><i class="ph-bold ph-map-trifold"></i>Directions</button></div>
       <button class="hp-row past"><span class="hp-when">${bash.time}</span><span class="hp-body"><b>${bash.title}</b><span class="hp-chips"><span class="hp-chip">${bash.chip}</span><span class="hp-chip done"><i class="ph-bold ph-check"></i>Earlier today</span></span></span><i class="ph ph-caret-right"></i></button>`
-    : `<button class="hp-feat" data-bash><span class="clayico" style="background-image:url(${A}clay/event.png)"></span><span class="hp-ft"><span class="hp-time">${bash.time}</span><span class="hp-chip">${bash.chip}</span></span></button>
+    : `<button class="hp-feat" data-bash><span class="clayico" style="background-image:url(${A}illus/week.webp)"></span><span class="hp-ft"><span class="hp-time">${bash.time}</span><span class="hp-chip">${bash.chip}</span></span></button>
       <div class="hp-ttl">${bash.title}</div><p class="hp-desc">Games, food trucks and a bounce house. Bring water and sunscreen.</p>
       <button class="hp-row new" data-open><span class="hp-when">6:45 PM</span><span class="hp-body"><b>Date night</b><span class="hp-chips">${plan}</span>${sit}</span><i class="ph ph-caret-right"></i></button>`}
   </div>`;
@@ -1113,30 +1122,43 @@ async function payTonight(p, who, w, kids, H, opt = {}){
 /* ---------- no sitters anywhere: ask a class group; parents share name + number ---------- */
 async function classGroup(p, w, kids, opt){
   await p.say('Which class group should I ask? Parents can share a sitter they trust, with a name and number.', 900);
-  const g = await p.chips(['Maya’s class', 'Jake’s class', 'Both classes']);
+  const groups = ['Maya’s class', 'Jake’s class', 'Both classes'];
+  const choices = p.block('');
+  const g = await p.chips(groups, { into:choices, echo:false });
   const where = ['Miss Taylor’s class', 'Miss Poole’s class', 'Both class groups'][g];
-  await p.say(`Here’s the message for ${where}. Your address isn’t in it.`, 800);
-  const m = p.block(`<div class="card"><div class="preview"><small>To ${where} · from Tony</small><p data-txt>Hi everyone! We’re looking for a sitter for ${w.day.day}, ${range(w.from, w.to)}, for ${joinNames(kids.map(k => `${k.n} (${k.age})`))}. If you have one you trust, tap “Share a sitter” and add their name and number. Thank you!</p></div>
-    <div class="foot"><i class="ph ph-info"></i>Parents see a “Share a sitter” button under your message</div></div>`);
-  for (;;) {
-    const e = await p.chips(['Send to ' + (g === 2 ? 'both groups' : 'the group'), 'Edit message'], { into:m.querySelector('.card'), echo:false });
-    if (e === 0) { p.me('Send to ' + (g === 2 ? 'both groups' : 'the group')); break; }
-    m.querySelectorAll('.chips').forEach(x => x.remove());
-    const t = await editText('Edit the message', m.querySelector('[data-txt]').textContent); if (t) m.querySelector('[data-txt]').textContent = t;
+  const both = g === 2;
+  if (both) choices.remove();
+  else {
+    p.me(groups[g]);
+    await p.say(`Here’s the message for ${where}. Your address isn’t in it.`, 800);
   }
-  p.note(where, 'Posted · waiting for parents', 'ph-chat-circle-text');
+  const text = `Hi everyone! We’re looking for a sitter for ${w.day.day}, ${range(w.from, w.to)}, for ${joinNames(kids.map(k => `${k.n} (${k.age})`))}. If you have one you trust, tap “Share a sitter” and add their name and number. Thank you!`;
+  const m = p.block(`<div class="card"><div class="preview"><small>${both ? 'Sent to both class groups' : 'To ' + where} · from Tony</small><p data-txt></p></div></div>`);
+  const sentText = m.querySelector('[data-txt]');
+  sentText.textContent = text;
+  if (!both) {
+    const card = m.querySelector('.card');
+    card.append(el('<div class="foot"><i class="ph ph-info"></i>Parents see a “Share a sitter” button under your message</div>'));
+    while (await p.chips(['Send to the group', 'Edit message'], { into:card, echo:false }) === 1) {
+      card.querySelector('.chips').remove();
+      const edited = await editText('Edit the message', sentText.textContent);
+      if (edited) sentText.textContent = edited;
+    }
+    p.me('Send to the group');
+    p.note(where, 'Posted · waiting for parents', 'ph-chat-circle-text');
+  }
   p.set('Waiting for class parents', { when:w.day.short });
   /* Ahmad, 24 Nov (/other-side/ row 6): linked, the right phone is a parent in that class. Priya for Maya's class
      (or both), Elena for Jake's. Tony's exact post lands in their class chat; what they share comes back here. */
   /* Ahmad, 25 Nov: row 6 is four phones. Two class parents (one with the chat open, one who gets the push) can both
      share; the first share opens the list, later ones join it (or are saved, if Tony already asked). */
-  const CPS = g === 1 ? CLASS_PARENTS.jake : CLASS_PARENTS.maya, CP = CPS[0];
+  const CPS = both ? [CLASS_PARENTS.maya[0], CLASS_PARENTS.jake[0]] : g === 1 ? CLASS_PARENTS.jake : CLASS_PARENTS.maya, CP = CPS[0];
   let firstShare = null, laterShare = null;
   const sharedLive = link ? new Promise(r => firstShare = r) : null;
   if (link) link.on(m => { if (m.t !== 'shared') return; if (firstShare) { const f = firstShare; firstShare = null; f(m); } else if (laterShare) laterShare(m); });
-  if (link) { LIVE.classOnly = true; liveAsk({ n:CP.n }, { kind:'class', label:`${CP.n}, ${CP.rel}`, sub:`A parent in ${where}. Gets Tony’s post in the class chat.`, text:m.querySelector('[data-txt]').textContent, cp:CP, cps:CPS, kid:g === 1 ? 'Jake' : 'Maya', where:g === 1 ? 'Miss Poole’s class' : 'Miss Taylor’s class' }); LIVE.cls = LIVE.msg; }
+  if (link) { LIVE.classOnly = true; liveAsk({ n:CP.n }, { kind:'class', label:`${CP.n}, ${CP.rel}`, sub:`A parent in ${where}. Gets Tony’s post in the class chat.`, text:sentText.textContent, cp:CP, cps:CPS, kid:g === 0 ? 'Maya' : 'Jake', where:g === 0 ? 'Miss Taylor’s class' : 'Miss Poole’s class' }); LIVE.cls = LIVE.msg; }
   const closeLive = why => { if (link) link.send({ t:'closed', why }); };
-  await p.say('Posted. I’ll tell you when parents share someone.', 800);
+  if (!both) await p.say('Posted. I’ll tell you when parents share someone.', 800);
   /* G5 (17 Nov): the waiting card has a small X (cancel the class request) and "Add a sitter while you wait".
      Adding someone doesn't stop the class request: if parents share later, their sitters slot into the open list
      (or are just saved, if the parent already moved on). */
@@ -1419,16 +1441,26 @@ X.flows.shareSitter = async p => {
 /* Ahmad, 22 Nov: every lock-screen push follows Figma "Push Notification" (13562:200846, 30-minutes-before set
    13670:17472): a glass card, the clover tile (or the parent's photo with a clover badge), the title with "now",
    an optional subtitle, then the body. */
-function pushNote({ title, sub = '', body = '', when = 'now', photo = '', tag = 'button', attrs = '' }){
-  const av = photo ? `<span class="pn-av person" style="background-image:url(${photo})"><i><img src="/assets/assist-clover-knit.png" alt=""></i></span>`
-    : '<span class="pn-av"><img src="/assets/assist-clover-knit.png" alt=""></span>';
-  return `<${tag} ${tag === 'button' ? 'type="button" ' : 'role="button" '}class="lnote pn" aria-label="Open the Sprout notification" ${attrs}>${av}<span class="pn-tx"><span class="pn-row"><b>${title}</b><small>${when}</small></span>${sub ? `<span class="pn-sub">${sub}</span>` : ''}${body ? `<span class="pn-body">${body}</span>` : ''}</span></${tag}>`;
+/* SPROUT_PUSH_MARKUP_START */
+function pushNote({ title, sub = '', body = '', when = 'now', photo = '', initials = '', group = false, contact = false, attrs = '' }){
+  const icon = window.SPROUT_NAV_TEXTURE || '/assets/assist-clover-ahmad-700.png';
+  const mark = `<img src="${icon}" alt="">`;
+  const avatar = photo || initials
+    ? `<span class="pn-av person${group ? ' group' : ''}"${photo ? ` style="background-image:url(${photo})"` : ''}>${photo ? '' : initials}${contact ? '' : `<i>${mark}</i>`}</span>`
+    : `<span class="pn-av">${mark}</span>`;
+  return `<button type="button" class="lnote pn" aria-label="${contact ? 'Open the message' : 'Open the Sprout notification'}" ${attrs}>${avatar}<span class="pn-tx"><span class="pn-row"><b>${title}</b><small>${when}</small></span>${sub ? `<span class="pn-sub">${sub}</span>` : ''}${body ? `<span class="pn-body">${body}</span>` : ''}</span></button>`;
 }
-function lockScreen({ date, time, title, body, onOpen }){
-  const lock = el(`<div class="lock" role="button" aria-label="Open the Sprout notification"><div class="ldate">${date}</div><div class="ltime">${time}</div>
-    ${pushNote({ title, body, tag:'div' })}<div class="lhint">Tap the notification</div></div>`);
+function pushShell({ date, time, content = '' }){
+  return `<div class="push-status" aria-hidden="true"><span>${time}</span><span><img src="/assets/lock-screen/signal.svg" alt=""><img src="/assets/lock-screen/wifi.svg" alt=""><img src="/assets/lock-screen/battery.svg" alt=""></span></div>
+    <div class="ldate">${date}</div><div class="ltime">${time}</div><div class="lstack">${content}</div><div class="push-home" aria-hidden="true"><img src="/assets/lock-screen/home.svg" alt=""></div>`;
+}
+window.SproutPush = { card:pushNote, shell:pushShell };
+/* SPROUT_PUSH_MARKUP_END */
+function lockScreen({ date, time, onOpen, ...note }){
+  const lock = el(`<div class="lock fam push-lock" aria-label="Lock screen">${pushShell({ date, time, content:note.title ? pushNote(note) : '' })}</div>`);
   $('#phone').appendChild(lock);
-  lock.querySelector('.lnote').onclick = () => { lock.classList.add('gone'); setTimeout(() => { lock.remove(); onOpen(); }, 380); };
+  if (onOpen) lock.querySelector('.lnote').onclick = () => { lock.classList.add('gone'); setTimeout(() => { lock.remove(); onOpen(); }, 380); };
+  return lock;
 }
 const setTiles = () => { X.TILES.nights.splice(0, X.TILES.nights.length,
   { k:'sitterC1', t:'Book a sitter', s:'For a few hours or a night', icon:'person-plus' },
@@ -1463,14 +1495,14 @@ if (route === 'pay-todo') {   /* review shortcut: Alex just finished, Saturday 1
   /* opens on the lock screen at 10:15 PM: the Live Activity's last state, Pay Alex + Text Alex */
   setTimeout(() => {
     const r = { p, who, S:w.from, E:w.to, kids:KIDS, amt:Math.round(who.rate * 3.5), i:DAYS.indexOf(w.day) };
-    famLock({ i:r.i, m:w.to, la:laHtml(r, w.to), notes:[{ title:`${who.n} is done`, body:`Pay ${who.n} $${r.amt} and say how it went. It’s on your to-dos too.`, open:openPlan(p) }], onPay:openPlan(p) });
+    famLock(r, { i:r.i, m:w.to, la:laHtml(r, w.to), notes:[{ title:`${who.n} is done`, body:`Pay ${who.n} $${r.amt} and say how it went. It’s on your to-dos too.`, open:openPlan(p) }], onPay:openPlan(p) });
     payTonight(p, who, w, KIDS, 3.5, { clock:true });
   }, 600);
 }
 if (route === 'sitter-v3-share' || route === 'sitter-v3-share-saved') {
   const g = $('.day .hi'); if (g) g.textContent = 'Afternoon, Priya';
   const fam = $('#sheet .fam'); if (fam) fam.innerHTML = `<i style="background-image:url(${A}priya.webp)"></i>`;
-  lockScreen({ date:'Tuesday, July 28', time:'12:40', title:'Tony is looking for a sitter', body:'Maya’s dad asked Miss Taylor’s class. Know someone you trust?', onOpen:() => X.start('shareSitter') });
+  lockScreen({ date:'Tuesday, July 28', time:'12:40', title:'Tony is looking for a sitter', body:'Maya’s dad asked Miss Taylor’s class. Know someone you trust?', photo:A + 'tony.webp', onOpen:() => X.start('shareSitter') });
 }
 /* ======================= J4 · Class chat, Priya’s phone ======================= */
 /* Ahmad, 25 Nov (/other-side/ row 6): two parents per class. [0] has the class chat open in Sprout (?as=app),
@@ -1590,7 +1622,7 @@ if (route === 'sitter-class-chat' && !link) {
 function classChatLinked(){
   const AS = new URLSearchParams(location.search).get('as') === 'push' ? 1 : 0;
   let ask = null, me = CLASS_PARENTS.maya[AS], screen = null, action = null, shared = [], pending = null, lock = null;
-  const other = () => (ask ? ask.cps : CLASS_PARENTS.maya)[1 - AS];
+  const other = () => Object.values(CLASS_PARENTS).flat().find(parent => parent.cls === me.cls && parent.n !== me.n);
   const status = (icon, text) => { const n = el(`<p class="jc-shared jc-sys" role="status"><i class="ph ${icon}"></i><span></span></p>`); n.querySelector('span').textContent = text; return n; };
   const after = node => { const log = screen.querySelector('.jc-log'); log.append(node); log.scrollTop = log.scrollHeight; };
   const buildChat = () => {
@@ -1626,14 +1658,13 @@ function classChatLinked(){
     }
   };
   if (AS === 0) buildChat();
-  else { lock = el(`<div class="lock" aria-label="Lock screen"><div class="ldate">Monday, July 27</div><div class="ltime">9:41</div></div>`); $('#phone').appendChild(lock); }
+  else lock = lockScreen({ date:'Monday, July 27', time:'9:41' });
   link.on(m => {
     if (m.t === 'ask' && m.kind === 'class' && !ask) {
       ask = m; me = m.cps[AS];
       if (AS === 0) { buildChat(); post(); return; }   // already in the chat: the post just arrives
-      lock.querySelector('.ltime').textContent = '9:42';
-      lock.insertAdjacentHTML('beforeend', pushNote({ title:'Tony is looking for a sitter', body:`${m.kid}’s dad asked ${m.where}. Know someone you trust?`, photo:A + 'tony.webp', tag:'div' }) + '<div class="lhint">Tap the notification</div>');
-      lock.querySelector('.lnote').onclick = () => { lock.classList.add('gone'); setTimeout(() => { lock.remove(); buildChat(); post(); }, 380); };
+      lock.remove();
+      lock = lockScreen({ date:'Monday, July 27', time:'9:42', title:'Tony is looking for a sitter', body:`${m.kid}’s dad asked ${m.where}. Know someone you trust?`, photo:A + 'tony.webp', onOpen:() => { buildChat(); post(); } });
     }
     if (m.t === 'closed' || m.t === 'booked') handle(m);
   });
@@ -1696,6 +1727,20 @@ function parentGrid(families, { multi = false, on = [], show = 8, extra, onChang
 }
 const playdateEscape = text => text.replace(/[&<>"]/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[ch]));
 const playdateWhen = w => `${w.day.day} · ${range(w.from, w.to)}`;
+function notifyPlaydate(p, { title, sub, body }){
+  if (p.discarded) return;
+  if (X.isOpen()) { X.notify(p, title, sub); return; }
+  const now = CLOCK.now();
+  famLock({ playdate:true }, { i:Math.floor(now / 1440), m:now, notes:[{ title, sub, body, open:openPlan(p) }] });
+}
+function notifyPlaydateProposal(p, family, children, suggested){
+  notifyPlaydate(p, { title:`${family.ask} suggested a new time`, sub:children, body:`${suggested.day.long}, ${range(suggested.from, suggested.to)}. Tap to review.` });
+}
+async function waitForPlaydateReply(p, status, w){
+  const row = p.block(`<div class="status"><span class="spinner"></span><div>${status}<small>${playdateWhen(w)}</small></div></div>`);
+  await sleep(2500);
+  row.remove();
+}
 const playdateInvite = (w, kidNames, family, place, pickup) => `Hi ${family.ask}! Would ${family.kid} like to play with ${kidNames} on ${w.day.day}, ${range(w.from, w.to)}? We can meet at ${place}.${pickup ? ` We’re happy to do pickup and drop-off for ${family.kid}.` : ''} Let us know what works!`;
 function playdateTime(p, { w, addFields, canContinue, title = 'Plan a playdate' } = {}){
   return whenCard({ ...p, block:html => {
@@ -1860,16 +1905,16 @@ async function playdateLinked(p, { w, kids, kidNames, family, place, pickup, wid
       p.scroll();
       const m = await link.next(['confirm', 'suggest', 'cant']);
       wait.remove();
-      if (m.t === 'confirm') { X.notify(p, `${family.ask} confirmed the playdate`, who); return 'confirmed'; }
+      if (m.t === 'confirm') return 'confirmed';
       if (m.t === 'cant') {
         widget.declined();
-        X.notify(p, `${family.ask} can’t make it this time`, who);
+        notifyPlaydate(p, { title:`${family.ask} can’t make it this time`, sub:who, body:playdateWhen(w) });
         return 'cant';
       }
       const suggested = { day:DAYS[m.w.d], from:m.w.from, to:m.w.to }, was = { ...w };
-      X.notify(p, `${family.ask} suggested a new time`, playdateWhen(suggested));
       widget.time(suggested, was); widget.proposed(family.ask);
       p.set(`${family.ask} suggested ${playdateWhen(suggested)}`, { when:suggested.day.short, attn:true });
+      notifyPlaydateProposal(p, family, joinNames([...kids.map(k => k.n), family.kid]), suggested);
       await p.say(`${family.ask} suggested ${playdateWhen(suggested)} instead. Does that work?`, 700);
       for (;;) {
         widget.card.querySelector('.chips')?.remove();
@@ -1896,7 +1941,7 @@ async function playdateLinked(p, { w, kids, kidNames, family, place, pickup, wid
     }
   } finally { offHello(); offText(); }
 }
-X.flows.playdate = async (p, opt = {}) => {
+async function preparePlaydate(p){
   /* P1 (Tony, 20 Nov US): "Let's try and put the kids up top... you're selecting for which kid, the date is already
      defaulted, there's quick options." Kids first, as one row of photo chips with no class label ("that's not how parents
      look at their own kids... Maya or Jake or both"); quick times, places on one line each, so the card stays short
@@ -1951,15 +1996,24 @@ X.flows.playdate = async (p, opt = {}) => {
     };
     p.scroll();
   });
+  return { w, kids, kidNames, place, pickup };
+}
+X.flows.playdate = async (p, opt = {}) => {
+  const pendingReview = opt.pendingCounteroffer;
+  const { w, kids, kidNames, place, pickup } = pendingReview
+    ? { w:{ day:DAYS.find(d => d.w === 'Sat'), from:840, to:960 }, kids:[KIDS[0]], kidNames:KIDS[0].n, place:FAMILY.address, pickup:false }
+    : await preparePlaydate(p);
   sub(p, `Playdate · ${w.day.day}`);
   p.title = `Playdate · ${kidNames}`;
   let family, widget, withoutLily = false, acceptedTheirs = false;
   const without = [];
   for (;;) {
-    family = await classmatesCard(p, kids, { withoutLily, without });
-    const sending = p.work(`Messaging ${family.ask}`, 'In Sprout');
-    await sleep(900);
-    sending.done(`Messaged ${family.ask}`, `${playdateWhen(w)} · in Sprout`, 'ph-chat-circle-text');
+    family = pendingReview ? PLAYDATE_FAMILIES.Maya[0] : await classmatesCard(p, kids, { withoutLily, without });
+    if (!pendingReview) {
+      const sending = p.work(`Messaging ${family.ask}`, 'In Sprout');
+      await sleep(900);
+      sending.done(`Messaged ${family.ask}`, `${playdateWhen(w)} · in Sprout`, 'ph-chat-circle-text');
+    }
     widget = playdateWidget(p, { w, kidNames, family, place, pickup });
     const status = `Waiting on ${family.ask}`;
     p.tell = [family.ask]; p.set(status, { when:w.day.short });
@@ -1971,9 +2025,10 @@ X.flows.playdate = async (p, opt = {}) => {
     }
     const declined = family.kid === 'Lily' && route === 'playdate-cant';
     const proposed = family.kid === 'Lily' && (route === 'playdate-new-time' || opt.newTime);
-    const reply = declined ? `${family.ask} can’t make it this time` : proposed ? `${family.ask} suggested a new time` : `${family.reply} confirmed the playdate`;
-    await later(p, { status, small:playdateWhen(w), ms:2500, title:reply, body:joinNames([...kids.map(k => k.n), family.kid]) });
+    if (!pendingReview) await waitForPlaydateReply(p, status, w);
+    if (p.discarded) return;
     if (declined) {
+      notifyPlaydate(p, { title:`${family.ask} can’t make it this time`, sub:joinNames([...kids.map(k => k.n), family.kid]), body:playdateWhen(w) });
       widget.declined();
       playdateReply(p, family, 'So sorry, we can’t make it this time! Another weekend?');
       withoutLily = true;
@@ -1988,6 +2043,7 @@ X.flows.playdate = async (p, opt = {}) => {
       widget.time(suggested, was); widget.proposed(family.ask);
       playdateReply(p, family, `Saturday’s tricky for us. Could we do ${suggested.day.long.split(',')[0]}, ${range(suggested.from, suggested.to)} instead?`);
       p.set(`${family.ask} suggested ${playdateWhen(suggested)}`, { when:suggested.day.short, attn:true });
+      notifyPlaydateProposal(p, family, joinNames([...kids.map(k => k.n), family.kid]), suggested);
       await p.say(`${family.ask} suggested ${playdateWhen(suggested)} instead. Does that work?`, 700);
       for (;;) {
         widget.card.querySelector('.chips')?.remove();
@@ -2000,7 +2056,8 @@ X.flows.playdate = async (p, opt = {}) => {
           widget.card.querySelector('.chips')?.remove();
           widget.time(w, suggested); widget.wait();
           widget.message(`How about ${w.day.long.split(',')[0]}, ${range(w.from, w.to)}?`);
-          await later(p, { status, small:playdateWhen(w), ms:2500, title:`${family.ask} confirmed the playdate`, body:playdateWhen(w) });
+          await waitForPlaydateReply(p, status, w);
+          if (p.discarded) return;
           widget.time(w);
           break;
         }
@@ -2016,7 +2073,7 @@ X.flows.playdate = async (p, opt = {}) => {
   sub(p, `Playdate · ${w.day.day}`);
   p.set(`Confirmed · ${family.kid} · ${playdateWhen(w)}`, { when:w.day.short });
   await p.say(`It’s set. ${joinNames([...kids.map(k => k.n), family.kid])} on ${playdateWhen(w)}.`, 700);
-  const booked = CLOCK.book({ p, i:w.day.i, S:w.from, E:w.to, playdate:{ place, kids:joinNames([...kids.map(k => k.n), family.kid]) } });
+  const booked = CLOCK.book({ p, i:w.day.i, S:w.from, E:w.to, playdate:{ place, kids:joinNames([...kids.map(k => k.n), family.kid]) } }, { announce:true });
   widget.card.querySelector('.chips')?.remove();
   await p.finish([{ label:`Message ${family.reply}`, again:true, run:() => playdateDM(family, w, kidNames, place, pickup) }]);
   await booked;
@@ -2702,7 +2759,13 @@ X.flows.carpool = async p => {
       }
       const cant = ans ? ans.t === 'no' : f.cant;
       if (ans && cant) LIVE.no = true;
-      const offer = ans ? (ans.t === 'offer' ? ans.times : null) : f.offer && f.offer.map(m => w.at + m);
+      const suggested = ans ? (ans.t === 'offer' ? ans.times : null) : f.offer && f.offer.map(m => w.at + m);
+      const offer = back && suggested ? suggested.filter(time => time < back) : suggested;
+      if (offer && !offer.length) {
+        if (ans) link.send({ t:'kept' });
+        p.note(`Kept ${tl(w.at)}`, `${f.ask}’s other times conflict with the return pickup. Asking the next family.`, 'ph-arrow-right');
+        continue;
+      }
       if (!ans) await later(p, { status:waiting, small:`${w.day.day} · ${tl(w.at)}`, ms:i ? 1500 : 2500, title:group ? `${f.ask} replied in ${g.chat}` : `${f.ask} replied`,
         body:f.cant ? 'Can’t this time' : offer ? `Can’t at ${tl(w.at)}, could drive at ${joinNames(offer.map(tl)).replace(' and ', ' or ')}` : `I can take ${riders}!` });
       /* Ahmad, 21 Nov: a "can't" at the asked time can come with times they could drive. The ride card shows both and
@@ -2760,6 +2823,8 @@ X.flows.carpool = async p => {
       <div class="fact"><i class="ph ph-bell-ringing"></i>Reminder for you and ${yes.ask} at ${ampm(w.at - 30)}</div></div>`).querySelector('.card');
     p.set(`${yes.ask} drives ${riders} · ${w.day.short} ${tl(w.at)}`, { when:w.day.short });
     p.tell = [yes.ask];
+    if (p.discarded) return;
+    bookRide(p, { day:w.day, pickup:w.at, back, kids, driver:yes.ask, from:cpShort(from), to:cpShort(to) });
     await p.finish([{ label:`Message ${yes.ask}`, again:true, run:() => carpoolDM(yes, group ? `Thanks so much, ${yes.ask}! Here’s our address: ${street(FAMILY.address)}. ${riders} will be ready at ${tl(w.at)}.` : text(yes), group ? 'See you then!' : `Happy to! ${yes.kid} is going anyway.`, `${yes.ask} is driving · ${w.day.day}`, g.near) }]);
     return;
   }
@@ -2800,7 +2865,7 @@ function chatWithTony(label, onSend){
    No template replies on either side: only words someone typed show as a message. */
 function playdateInboxLinked(){
   let inv = null, card = null, chat = null, lock = null;
-  const showLock = () => { lock = el(`<div class="lock" aria-label="Lock screen"><div class="ldate">Monday, July 27</div><div class="ltime">9:41</div></div>`); $('#phone').appendChild(lock); };
+  const showLock = () => { lock = lockScreen({ date:'Monday, July 27', time:'9:41' }); };
   showLock();
   const wIn = x => ({ day:DAYS[x.d], from:x.from, to:x.to });
   const wOut = w => ({ d:DAYS.indexOf(w.day), from:w.from, to:w.to });
@@ -2845,8 +2910,8 @@ function playdateInboxLinked(){
     if (m.t === 'invite' && !inv) {
       inv = { ...m, w:wIn(m.w) };
       const lock0 = lock;
-      const note = el(pushNote({ title:'Tony', sub:'Playdate invite', body:`Would ${playdateEscape(inv.family.kid)} like to play with ${playdateEscape(inv.kidNames)} on ${playdateWhen(inv.w)}?`, photo:A + 'tony.webp', tag:'div' }));
-      lock0.append(note);
+      const note = el(pushNote({ title:'Tony', sub:'Playdate invite', body:`Would ${playdateEscape(inv.family.kid)} like to play with ${playdateEscape(inv.kidNames)} on ${playdateWhen(inv.w)}?`, photo:A + 'tony.webp' }));
+      lock0.querySelector('.lstack').append(note);
       let opened = false;
       const go = () => { if (opened || lock0 !== lock) return; opened = true; lock0.classList.add('gone'); setTimeout(() => lock0.remove(), 380); open(); };
       note.onclick = go;
@@ -3585,14 +3650,13 @@ const todayWord = r => (r.who ? r.S : r.D) >= 17 * 60 ? 'Tonight' : 'Today';
 /* L3: "2h 15m left" for the sitter countdown */
 const left = n => n >= 60 ? `${Math.floor(n / 60)}h${n % 60 ? ' ' + (n % 60) + 'm' : ''}` : `${n} min`;
 function restoreHappening(){
-  const wrap = $('.tdx'), hp = wrap && wrap.querySelector('.hpx'); if (!hp) return;
-  const c1 = wrap.querySelector('[data-c1]'), c2 = wrap.querySelector('[data-c2]'), c = el('<div class="tdx-sl" data-c></div>');
-  c1.replaceWith(c); hp.remove(); c2.remove(); wrap._size();
+  $('.tdx .hpx')?.remove();
+  $('#brief-today').hidden = false;
 }
 /* L3 (Tony, 19 Nov): a sitter-only booking is an event, "Casey's babysitting", with the times and the place */
-function recTitle(r){ return r.playdate ? 'Playdate' : r.place && r.who ? 'Date night' : r.place ? `Dinner at ${r.place.n}` : `${r.who.n}’s babysitting`; }
-function recLine(r){ return r.playdate ? `${r.playdate.kids} · ${range(r.S, r.E)} · ${playdateEscape(r.playdate.place)}` : [r.who ? `${r.who.n} ${range(r.S, r.E)}` : '', r.place ? `${r.place.n} at ${ampm(r.D)}` : FAMILY.address.split(',')[0]].filter(Boolean).join(' · '); }
-function stops(r){ if (r.playdate) return [[r.S, `Starts ${ampm(r.S)}`], [r.E, `Ends ${ampm(r.E)}`]]; const a = []; if (r.who) a.push([r.S, `${r.who.n} at ${ampm(r.S)}`]); if (r.place) a.push([r.D, `Dinner ${ampm(r.D)}`]); if (r.who) a.push([r.E, `Home by ${ampm(r.E)}`]); else if (r.place) a.push([r.E || r.D + 120, `Home ${r.E ? ampm(r.E) : ''}`.trim()]); return a.sort((x, y) => x[0] - y[0]); }
+function recTitle(r){ return r.ride ? 'Carpool' : r.playdate ? 'Playdate' : r.place && r.who ? 'Date night' : r.place ? `Dinner at ${r.place.n}` : `${r.who.n}’s babysitting`; }
+function recLine(r){ return r.ride ? `${r.ride.driver} drives ${r.ride.riders} · ${ampm(r.S)} · ${r.ride.from} to ${r.ride.to}` : r.playdate ? `${r.playdate.kids} · ${range(r.S, r.E)} · ${playdateEscape(r.playdate.place)}` : [r.who ? `${r.who.n} ${range(r.S, r.E)}` : '', r.place ? `${r.place.n} at ${ampm(r.D)}` : FAMILY.address.split(',')[0]].filter(Boolean).join(' · '); }
+function stops(r){ if (r.ride) return [[r.S, 'Pickup'], [r.E, 'Drop-off']]; if (r.playdate) return [[r.S, `Starts ${ampm(r.S)}`], [r.E, `Ends ${ampm(r.E)}`]]; const a = []; if (r.who) a.push([r.S, `${r.who.n} at ${ampm(r.S)}`]); if (r.place) a.push([r.D, `Dinner ${ampm(r.D)}`]); if (r.who) a.push([r.E, `Home by ${ampm(r.E)}`]); else if (r.place) a.push([r.E || r.D + 120, `Home ${r.E ? ampm(r.E) : ''}`.trim()]); return a.sort((x, y) => x[0] - y[0]); }
 function happeningFor(r, evening, onOpen){
   const hp = installHappening(), first = r.who ? r.S : r.D, sat = DAYS[r.i] && DAYS[r.i].w === 'Sat';
   const plan = `<span class="hp-chip as"><img src="${A}assist-clover-knit.png" alt="">Sprout Assist</span><span class="hp-chip">You and Dana</span>`;
@@ -3601,8 +3665,8 @@ function happeningFor(r, evening, onOpen){
   const track = `<div class="hp-trk"><div class="bar"></div><div class="fill" style="width:4%"></div>${st.map(([m, l], i) => `<span class="stop" style="left:${pc(m)}%"></span><span class="lbl" style="left:${pc(m)}%;${i === st.length - 1 ? 'transform:translateX(-88%)' : i === 0 ? 'transform:translateX(-12%)' : ''}">${l}</span>`).join('')}</div>`;
   const bash = sat ? `<button class="hp-row${evening ? ' past' : ''}" data-bash><span class="hp-when">10:00 AM</span><span class="hp-body"><b>Back to School Bash</b><span class="hp-chips"><span class="hp-chip"><i class="ph ph-users-three"></i>Family · Zilker Park</span>${evening ? '<span class="hp-chip done"><i class="ph-bold ph-check"></i>Earlier today</span>' : ''}</span></span><i class="ph ph-caret-right"></i></button>` : '';
   const desc = r.who ? `${r.who.n} comes at ${ampm(r.S)}.${r.place ? ` Your table at ${r.place.n} is at ${ampm(r.D)}.` : ` With ${joinNames(r.kids.map(k => k.n))} at ${FAMILY.address.split(',')[0]} until ${ampm(r.E)}.`}` : `Your table at ${r.place.n} is at ${ampm(r.D)}.`;
-  hp.innerHTML = `<div class="hp-head"><span>📅 Happening today</span><small>${sat ? 2 : 1} thing${sat ? 's' : ''}</small></div><div class="hp-card">
-    ${evening ? `<button class="hp-feat" data-open><span class="clayico" style="background-image:url(${A}clay/calendar-check.png)"></span>
+  hp.innerHTML = `${todayHeading(sat ? 2 : 1)}<div class="hp-card">
+    ${evening ? `<button class="hp-feat" data-open><span class="clayico" style="background-image:url(${A}illus/week.webp)"></span>
         <span class="hp-ft"><span class="hp-time">${ampm(first)} <em>· in 30 min</em></span><span class="hp-chips" style="margin:0">${plan}</span></span></button>
       <button class="hp-ttl" data-open>${recTitle(r)}</button><p class="hp-desc">${desc}</p>${track}
       <div class="hp-acts">${r.who ? `<button data-t="Opens Messages to ${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button>` : ''}${r.place ? `<button data-t="Opens Maps to ${r.place.n}"><i class="ph-bold ph-map-trifold"></i>Directions</button>` : ''}</div>${bash}`
@@ -3615,6 +3679,13 @@ function happeningFor(r, evening, onOpen){
 }
 /* the Live Activity for this plan, at minute m (same states as /date-night-live/) */
 function laState(r, m){
+  if (r.ride) {
+    const { driver, riders, plural, to } = r.ride;
+    const destination = ['Soccer', 'Summer camp'].includes(to) ? to.toLowerCase() : to;
+    if (m < r.S) return { t:`${r.S - m} min until pickup`, s:`${driver} is arriving soon`, r:ampm(r.S) };
+    if (m < r.E) return { t:`${riders} ${plural ? 'are' : 'is'} on the way`, s:`${driver} is driving ${riders} ${to === 'Home' ? 'home' : 'to ' + destination}`, r:ampm(r.S) };
+    return { t:`${riders} ${plural ? 'were' : 'was'} dropped off`, s:to === 'Home' ? 'Back home' : `At ${destination}`, r:'Arrived' };
+  }
   if (r.playdate) {
     if (m < r.S) return { t:`Playdate in ${r.S - m} min`, s:playdateEscape(r.playdate.place), r:`${r.S - m}m` };
     if (m < r.E) return { t:`${r.playdate.kids} are playing`, s:`Until ${ampm(r.E)}`, r:ampm(r.E) };
@@ -3630,35 +3701,69 @@ function laState(r, m){
   if (w) return { t:`${w.n} is done`, s:`Pay $${r.amt} and say how it went`, r:'Now', pay:true };
   return { t:'Hope it was lovely', s:'See you tomorrow', r:'Done', end:true };
 }
+/* The agreed ride uses the same three milestones as the carpool reference.
+   The moving car sits at the join between the travelled and remaining route. */
+const rideStopArt = new Map([
+  ['Home', 'la-home.webp'], ['Lincoln Elementary', 'la-school.webp'],
+  ['Soccer', 'illus/sports.webp'], ['Summer camp', 'illus/camps.webp'],
+]);
+function rideActivityTrack(r, m){
+  const progress = m < r.S ? 12 : m >= r.E ? 100 : 50 + 50 * (m - r.S) / (r.E - r.S);
+  const marker = place => {
+    const art = rideStopArt.get(place);
+    return `<span class="ride-stop">${art ? `<img src="${A}${art}" alt="">` : ''}</span>`;
+  };
+  return `<div class="ride-track" style="--progress:${progress}%">
+    <div class="ride-road" aria-hidden="true"><span class="ride-complete"></span><span class="ride-remaining"></span><img class="ride-car" src="${A}la-car.webp" alt=""></div>
+    <div class="ride-stops" aria-hidden="true">${marker('Home')}${marker(r.ride.from)}${marker(r.ride.to)}</div>
+    <span class="ride-pickup">Pickup</span><span class="ride-dropoff">Drop-off</span>
+  </div>`;
+}
 function laHtml(r, m){
-  /* S5 (Tony, 20 Nov US): "I don't like this extra space... make sure these two are indented the same way...
-     put the dot in the middle so the line looks good." The bar starts at the first stop and ends at the last,
-     the track is inset the same on both sides, and each label is centred under its dot. */
-  const st = laState(r, m), sp = stops(r), x0 = sp[0][0], x1 = sp[sp.length - 1][0], pc = v => x1 > x0 ? Math.max(0, Math.min(100, (v - x0) / (x1 - x0) * 100)) : 0;
+  const st = laState(r, m);
+  const sp = r.who && !r.place
+    ? [[r.S, `${r.who.n} ${ampm(r.S)}`], [r.E, `Home ${ampm(r.E)}`]]
+    : stops(r);
+  const x0 = sp[0][0], x1 = sp[sp.length - 1][0], pc = v => x1 > x0 ? Math.max(0, Math.min(100, (v - x0) / (x1 - x0) * 100)) : 0;
   const up = sp.map(([v], i) => i > 0 && i < sp.length - 1 && pc(v) - pc(sp[i - 1][0]) < 30);
+  const track = r.ride ? rideActivityTrack(r, m) : `<div class="trk${up.some(Boolean) ? ' has-up' : ''}"><div class="bar"></div><div class="fill" style="width:${pc(m)}%"></div>${sp.map(([v, l], i) => `<span class="stop${m >= v ? ' on' : ''}${i === 0 ? ' s0' : i === sp.length - 1 ? ' sn' : ''}" style="left:${pc(v)}%"></span><span class="lbl${up[i] ? ' up' : ''}${i === 0 ? ' s0' : i === sp.length - 1 ? ' sn' : ''}" style="left:${pc(v)}%">${l}</span>`).join('')}</div>`;
   return `<div class="la"><div class="la-top"><img src="/assets/app-icon-180.png" alt=""><b>${recTitle(r)}</b>· Sprout<span class="r">${st.r}</span></div>
     <div class="la-t">${st.t}</div><div class="la-s">${st.s}</div>
-    <div class="trk${up.some(Boolean) ? ' has-up' : ''}"><div class="bar"></div><div class="fill" style="width:${pc(m)}%"></div>${sp.map(([v, l], i) => `<span class="stop${m >= v ? ' on' : ''}${i === 0 ? ' s0' : i === sp.length - 1 ? ' sn' : ''}" style="left:${pc(v)}%"></span><span class="lbl${up[i] ? ' up' : ''}${i === 0 ? ' s0' : i === sp.length - 1 ? ' sn' : ''}" style="left:${pc(v)}%">${l}</span>`).join('')}</div>
-    ${r.playdate ? '<div class="la-acts"><button type="button" data-playdate><i class="ph ph-calendar-check"></i>View playdate</button></div>' : st.end ? ''
+    ${track}
+    ${r.ride ? '<div class="la-acts"><button type="button" data-plan><i class="ph ph-car-profile"></i>View ride</button></div>' : r.playdate ? '<div class="la-acts"><button type="button" data-playdate><i class="ph ph-calendar-check"></i>View playdate</button></div>' : st.end ? ''
       : st.pay ? `<div class="la-acts"><button type="button" class="la-pay" data-pay><i class="ph-bold ph-currency-dollar"></i>Pay ${r.who.n}</button><button data-t="Opens Messages to ${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button></div>`
       : `<div class="la-acts">${r.who ? `<button data-t="Opens Messages to ${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button>` : ''}${r.place && !st.soon ? `<button data-t="Opens Maps to ${r.place.n}"><i class="ph-bold ph-map-trifold"></i>Directions</button>` : ''}${r.place && st.soon ? `<button data-t="Opens Maps home"><i class="ph-bold ph-house-line"></i>Directions home</button>` : ''}</div>`}</div>`;
 }
 /* lock screen: notifications (newest first) and an optional Live Activity; tap a notification to open its target */
-function famLock({ i, m, notes = [], la = '', onPay }){
+function famLock(r, { i, m, notes = [], la = '', onPay, onPlan }){
   $('#phone .lock')?.remove();
-  const lock = el(`<div class="lock fam"><div class="ldate">${dLong(i)}</div><div class="ltime">${lockTime(m)}</div>
-    <div class="lstack">${la}${notes.map((n, k) => pushNote({ ...n, attrs:`data-k="${k}"` })).join('')}</div>
-    <div class="lhint">${notes.length ? 'Tap a notification' : 'Tap anywhere to unlock'}</div></div>`);
-  $('#phone').appendChild(lock);
+  const cards = notes.map((n, k) => pushNote({ ...n, attrs:`data-k="${k}"` })).join('');
+  const lock = lockScreen({ date:dLong(i), time:lockTime(m) });
+  if (notes.length && r.who && !r.place) lock.classList.add('sitter-push');
+  lock.querySelector('.lstack').innerHTML = cards + la;
   const close = then => { lock.classList.add('gone'); setTimeout(() => { lock.remove(); then && then(); }, 380); };
   lock.querySelectorAll('.lnote').forEach(b => b.onclick = e => { e.stopPropagation(); close(notes[+b.dataset.k].open); });
   lock.querySelectorAll('.la [data-t]').forEach(b => b.onclick = e => { e.stopPropagation(); toast(b.dataset.t); });
   lock.querySelectorAll('.la [data-pay]').forEach(b => b.onclick = e => { e.stopPropagation(); close(onPay); });
+  if (onPlan) {
+    const activity = lock.querySelector('.la');
+    if (activity) {
+      const title = activity.querySelector('.la-t');
+      title.setAttribute('role', 'link'); title.tabIndex = 0;
+      title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); title.click(); } };
+      activity.onclick = e => { e.stopPropagation(); close(onPlan); };
+    }
+  }
   if (!notes.length) lock.onclick = () => close();
 }
 const setBriefDay = i => { const h = $('.dbhead .mid span'); if (h) h.textContent = dLong(i); };
 const openBrief = () => { X.closeSheet(); setTimeout(() => { const hp = $('.hpx'), b = $('#brief'); if (hp && b) b.scrollTo({ top: hp.offsetTop - 70, behavior:'smooth' }); }, 350); };
 const openPlan = p => () => { X.showPlan(p); X.openSheet(); };
+function carpoolPush(r, reminder = false){
+  const driver = `${r.ride.driver} drives ${r.ride.riders}`;
+  return { title:reminder ? 'Carpool in 30 min' : 'Carpool confirmed', sub:reminder ? driver : `${dShort(r.i)} · ${driver}`,
+    body:`${ampm(r.S)} · ${r.ride.from} to ${r.ride.to}`, open:openPlan(r.p) };
+}
 
 const CLOCK = (() => {
   let now = -3 * 1440 + 581;   // Monday, July 27, 9:41 AM (the Daily Brief's date)
@@ -3673,6 +3778,9 @@ const CLOCK = (() => {
   const push = (to, title, body) => log.unshift({ t:now, to, title, body });
   function moments(r){
     const base = r.i * 1440, first = r.who ? r.S : r.D, m = [];
+    if (r.ride) return [[r.S - 30, 'reminder', '30 min before pickup'], [r.S - 1, 'pickup', 'Pickup approaching'],
+      [r.S, 'en-route', 'On the way'], [r.E, 'arrived', 'Dropped off'], [r.E + 15, 'finish', 'Live Activity ends']]
+      .map(([time, k, label]) => ({ t:base + time, k, l:r.returnTrip ? `Ride back · ${label}` : label, r, done:false }));
     if (r.playdate) return [[r.S - 30, 'soon', '30 min before · Playdate'], [r.S, 'during', 'Playdate starts'],
       [r.E, 'end', 'Playdate ends'], [r.E + 15, 'finish', 'Live Activity ends']]
       .map(([m, k, l]) => ({ t:base + m, k, l, r, done:false }));
@@ -3686,23 +3794,28 @@ const CLOCK = (() => {
     } else m.push({ t:base + (r.E || r.D + 150), k:'end', l:'Evening ends' });
     return m.map(x => ({ ...x, r, done:false }));
   }
-  const pending = () => recs.flatMap(r => r.ms).filter(x => !x.done).sort((a, b) => a.t - b.t);
+  const activeMoments = () => recs.filter(r => !r.p.discarded).flatMap(r => r.ms);
+  const pending = () => activeMoments().filter(x => !x.done).sort((a, b) => a.t - b.t);
   function run(x){
     const r = x.r, p = r.p; now = Math.max(now, x.t); x.done = true; sbar();
     const title = recTitle(r), line = recLine(r);
+    if (r.ride) {
+      const i = Math.floor(x.t / 1440), m = x.t - r.i * 1440, target = openPlan(p);
+      const note = carpoolPush(r, true);
+      if (x.k === 'reminder') push(`Tony and ${r.ride.driver}`, note.title, `${note.sub} · ${note.body}`);
+      else if (x.k === 'finish') r.resolve();
+      else push('Tony and Dana', 'Live Activity updates', laState(r, m).t);
+      setBriefDay(i);
+      famLock(r, { i, m, notes:x.k === 'reminder' ? [note] : [], la:['reminder','finish'].includes(x.k) ? '' : laHtml(r, m), onPlan:target });
+      paint(); return;
+    }
     if (r.playdate) {
       const i = Math.floor(x.t / 1440), m = x.t - r.i * 1440;
       const note = { title:'Playdate in 30 min', sub:r.playdate.kids, body:`Today, ${range(r.S, r.E)} · ${playdateEscape(r.playdate.place)}`, open:openPlan(p) };
       if (x.k === 'soon') push('Tony and Dana', note.title, `${note.sub} · ${note.body} · Live Activity starts`);
       if (x.k === 'finish') r.resolve();
       setBriefDay(i);
-      famLock({ i, m:x.t - i * 1440, la:x.k === 'finish' ? '' : laHtml(r, m), notes:x.k === 'soon' ? [note] : [] });
-      const lock = $('#phone .lock'), button = lock.querySelector('[data-playdate]');
-      if (button) button.onclick = e => {
-        e.stopPropagation();
-        const reminder = lock.querySelector('.lnote');
-        if (reminder) reminder.click(); else { lock.click(); openPlan(p)(); }
-      };
+      famLock(r, { i, m:x.t - i * 1440, la:x.k === 'finish' ? '' : laHtml(r, m), notes:x.k === 'soon' ? [note] : [], onPlan:openPlan(p) });
       paint(); return;
     }
     if (x.k === 'morning') {
@@ -3710,7 +3823,7 @@ const CLOCK = (() => {
       const body = `${line}. ${r.who ? 'Dana has this too.' : 'On the family calendar.'}`;
       push('Tony and Dana', `${todayWord(r)}: ${tonight(r)}`, body);
       p.set(`Today · ${line}`, { when:'Today' });
-      famLock({ i:r.i, m:((x.t % 1440) + 1440) % 1440, notes:[{ title:`${todayWord(r)}: ${tonight(r)}`, body, open:openBrief }] });
+      famLock(r, { i:r.i, m:((x.t % 1440) + 1440) % 1440, notes:[{ title:`${todayWord(r)}: ${tonight(r)}`, body, open:openBrief }] });
     }
     if (x.k === 'soon') {
       setBriefDay(r.i); happeningFor(r, true, openPlan(p));
@@ -3718,17 +3831,17 @@ const CLOCK = (() => {
       const n = r.who ? { title:`Babysitter ${r.who.n} arrives in 30 min`, sub:r.place ? `Dinner at ${r.place.n} at ${ampm(r.D)}` : `With ${joinNames(r.kids.map(k => k.n))} until ${ampm(r.E)}`, body:'Dana has this too.' } : { title:'Dinner in 30 min', sub:`Table for 2 at ${r.place.n}`, body:`Today at ${ampm(r.D)}.` };
       push('Tony and Dana', n.title, `${n.sub}. ${n.body} Live Activity starts.`);
       p.set(`Happening now · ${line}`, { when:'Today' });
-      famLock({ i:r.i, m:((x.t % 1440) + 1440) % 1440, la:laHtml(r, ((x.t % 1440) + 1440) % 1440), notes:[{ ...n, open:openBrief }] });
+      famLock(r, { i:r.i, m:((x.t % 1440) + 1440) % 1440, la:laHtml(r, ((x.t % 1440) + 1440) % 1440), notes:[{ ...n, open:r.who ? openPlan(p) : openBrief }], onPlan:openPlan(p) });
     }
-    if (x.k === 'during') { famLock({ i:r.i, m:((x.t % 1440) + 1440) % 1440, la:laHtml(r, ((x.t % 1440) + 1440) % 1440) }); log.unshift({ t:now, to:'Lock screens', title:'Live Activity updates', body:laState(r, ((x.t % 1440) + 1440) % 1440).t }); }
-    if (x.k === 'last') { famLock({ i:r.i, m:((x.t % 1440) + 1440) % 1440, la:laHtml(r, ((x.t % 1440) + 1440) % 1440) }); log.unshift({ t:now, to:'Lock screens', title:'Live Activity updates', body:laState(r, ((x.t % 1440) + 1440) % 1440).t }); }
+    if (x.k === 'during') { famLock(r, { i:r.i, m:((x.t % 1440) + 1440) % 1440, la:laHtml(r, ((x.t % 1440) + 1440) % 1440), onPlan:openPlan(p) }); log.unshift({ t:now, to:'Lock screens', title:'Live Activity updates', body:laState(r, ((x.t % 1440) + 1440) % 1440).t }); }
+    if (x.k === 'last') { famLock(r, { i:r.i, m:((x.t % 1440) + 1440) % 1440, la:laHtml(r, ((x.t % 1440) + 1440) % 1440), onPlan:openPlan(p) }); log.unshift({ t:now, to:'Lock screens', title:'Live Activity updates', body:laState(r, ((x.t % 1440) + 1440) % 1440).t }); }
     if (x.k === 'end') {
       restoreHappening();
       if (r.who) {
         const n = { title:`${r.who.n} is done`, body:`Pay ${r.who.n} $${r.amt} and say how it went. It’s on your to-dos too.` };
         push('Tony', n.title, n.body); p.set(`Pay ${r.who.n} $${r.amt}`, { when:'Now', attn:true });
-        famLock({ i:r.i, m:((x.t % 1440) + 1440) % 1440, la:laHtml(r, ((x.t % 1440) + 1440) % 1440), notes:[{ ...n, open:openPlan(p) }], onPay:openPlan(p) });
-      } else famLock({ i:r.i, m:((x.t % 1440) + 1440) % 1440 });
+        famLock(r, { i:r.i, m:((x.t % 1440) + 1440) % 1440, la:laHtml(r, ((x.t % 1440) + 1440) % 1440), notes:[{ ...n, open:openPlan(p) }], onPay:openPlan(p) });
+      } else famLock(r, { i:r.i, m:((x.t % 1440) + 1440) % 1440 });
       r.resolve();
     }
     paint();
@@ -3738,7 +3851,7 @@ const CLOCK = (() => {
     panel.querySelector('[data-now]').textContent = at(now);
     const b = panel.querySelector('[data-next]');
     b.disabled = !nx.length; b.innerHTML = nx.length ? `Next: ${at(nx[0].t)}<small>${nx[0].l}</small>` : 'Nothing coming up<small>Book a sitter or plan a date night first</small>';
-    const all = recs.flatMap(r => r.ms).sort((a, c) => a.t - c.t);
+    const all = activeMoments().sort((a, c) => a.t - c.t);
     panel.querySelector('[data-list]').innerHTML = all.length ? all.map((x, k) => `<li class="${x.done ? 'done' : ''}"><button type="button" data-k="${k}" ${x.done ? 'disabled' : ''}><span>${at(x.t)}</span>${x.l}<em>${recTitle(x.r)}</em></button></li>`).join('') : '';
     panel.querySelectorAll('[data-list] button').forEach(btn => btn.onclick = () => { const target = all[+btn.dataset.k]; pending().filter(y => y.t <= target.t).forEach(run); });
     panel.querySelector('[data-log]').innerHTML = log.length ? `<b>Sent so far</b>${log.slice(0, 8).map(l => `<div><span>${at(l.t)} · to ${l.to}</span>${l.title}<small>${l.body}</small></div>`).join('')}` : '';
@@ -3748,14 +3861,61 @@ const CLOCK = (() => {
   paint();
   return {
     now:() => now,
-    book(r){ return new Promise(resolve => {
-      r.resolve = resolve; r.ms = moments(r); recs.push(r);
-      push('Dana', r.playdate ? 'Playdate confirmed' : r.who ? `Tony booked ${r.who.n}` : `Tony booked ${r.place.n}`, `${dShort(r.i)} · ${recLine(r)}`);
+    showReview(p, state){
+      const r = recs.find(r => r.p === p);
+      const moment = r.ms.find(x => x.k === state);
+      if (moment) pending().filter(x => x.r === r && x.t <= moment.t).forEach(run);
+      else famLock(r, { i:Math.floor(now / 1440), m:now, notes:[r.confirmation] });
+    },
+    book(r, { announce = false } = {}){
+      const existing = recs.find(item => item.p === r.p && item.returnTrip === r.returnTrip);
+      if (existing) return existing.completed;
+      r.completed = new Promise(resolve => { r.resolve = resolve; });
+      r.ms = moments(r); recs.push(r);
+      if (!r.returnTrip) {
+        const title = r.ride ? 'Carpool confirmed' : r.playdate ? 'Playdate confirmed' : r.who ? `${r.who.n} is booked` : `Tony booked ${r.place.n}`;
+        const body = `${dShort(r.i)} · ${recLine(r)}`;
+        r.confirmation = r.ride ? carpoolPush(r) : { title, body, open:openPlan(r.p) };
+        if (r.playdate) {
+          r.confirmation.sub = r.playdate.kids;
+          r.confirmation.body = `${dShort(r.i)} · ${range(r.S, r.E)} · ${playdateEscape(r.playdate.place)}`;
+        }
+        if (r.who && !r.place) {
+          r.confirmation.sub = `${dLong(r.i)} · ${range(r.S, r.E)}`;
+          r.confirmation.body = playdateEscape(FAMILY.address.split(',')[0]);
+        }
+        push(announce ? 'Tony and Dana' : 'Dana', title, body);
+        if (announce && !X.isOpen()) famLock(r, { i:Math.floor(now / 1440), m:now, notes:[r.confirmation] });
+      }
       toast('Use the demo clock beside the phone to move through the day');
       paint(); panel.classList.add('ping'); setTimeout(() => panel.classList.remove('ping'), 2400);
-    }); },
+      return r.completed;
+    },
   };
 })();
+/* The reference ride picks up at 9:30 and arrives at 9:42. Actual pickup/drop-off events drive these states in RN. */
+function bookRide(p, { day, pickup, back, kids, driver, from, to }){
+  const ride = { driver:playdateEscape(driver), riders:joinNames(kids.map(k => k.n)), plural:kids.length > 1, from, to };
+  CLOCK.book({ p, i:day.i, S:pickup, E:pickup + 12, ride }, { announce:true });
+  if (back) CLOCK.book({ p, i:day.i, S:back, E:back + 12, ride:{ ...ride, from:to, to:from }, returnTrip:true });
+}
+function notificationReview(carpool){
+  const day = DAYS.find(d => d.w === 'Sat'), kids = [KIDS[1]], who = SAVED[1], driver = TEAM[0].ask;
+  const p = X.makePlan(carpool ? 'carpool' : 'sitterC1', carpool
+    ? { title:'Ride for Jake', sub:'Ride for Jake', icon:'carpool' }
+    : { title:'Book a sitter', sub:'Book a sitter', icon:'person-plus' });
+  const title = carpool ? `${driver} drives Jake` : `${who.n} is booked`;
+  const details = carpool ? `${day.day} · 9:30 AM · Home to Soccer` : `${day.day} · 6:00 to 10:00 PM · Jake`;
+  p.note(title, details, 'ph-calendar-check'); p.set(title, { when:day.short }); p.close('done');
+  if (carpool) bookRide(p, { day, pickup:570, kids, driver, from:'Home', to:'Soccer' });
+  else {
+    const w = { day, from:1080, to:1320 };
+    CLOCK.book({ p, i:day.i, S:w.from, E:w.to, who, kids, amt:who.rate * 4 }, { announce:true })
+      .then(() => payTonight(p, who, w, kids, 4, { clock:true }));
+  }
+  const state = new URLSearchParams(location.search).get('state');
+  CLOCK.showReview(p, state === 'arrival' && !carpool ? 'soon' : state);
+}
 /* ======================= direct links (17 Nov report): each report point opens on its own screen ======================= */
 function bookedEvening(){   /* a date night already booked for Sat, Aug 1: Olive & Ember 7:15, Alex 6:45 to 10:15 PM */
   const who = SAVED[0], w = { day:DAYS.find(d => d.w === 'Sat'), from:1125, to:1335 }, H = 3.5, pl = M.PLACES.olive;
@@ -3831,6 +3991,8 @@ function closingDemo(){
 }
 
 const DIRECT = {
+  'sitter-notifications': () => notificationReview(false),
+  'carpool-notifications': () => notificationReview(true),
   'assist-closing': closingDemo,
   'assist-ongoing': ongoing,
   'book-a-sitter': () => X.start('sitterC1', { echo:'Book a sitter' }),

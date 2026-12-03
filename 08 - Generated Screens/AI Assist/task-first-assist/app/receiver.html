@@ -33,19 +33,10 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
 .view{position:absolute;inset:0;transition:opacity .45s,transform .45s}
 .view[hidden]{display:block!important;opacity:0;pointer-events:none;transform:scale(1.03)}
 
-/* 1 · lock screen */
-.lock{background:linear-gradient(170deg,#4d6b57 0%,#2f4a39 45%,#1d2e24 100%);color:#fff;text-align:center}
-.lock .date{margin-top:86px;font:500 20px var(--ios);opacity:.9}
-.lock .time{font:200 92px/1 var(--ios);letter-spacing:-2px}
-.note{position:absolute;left:12px;right:12px;top:330px;display:flex;gap:11px;padding:13px 14px;border-radius:22px;background:rgb(245 245 245 / .82);
-  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:#111;text-align:left;font-family:var(--ios);animation:drop .7s cubic-bezier(.2,1,.3,1) .5s both}
-@keyframes drop{from{opacity:0;transform:translateY(-30px)}}
-.note .ic{width:38px;height:38px;border-radius:9px;flex:none;background:center/cover}
-.note .ic.msg{display:grid;place-items:center;background:linear-gradient(180deg,#5af77a,#24c43f);color:#fff;font-size:24px}
-.note .hd{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
-.note .hd small{font-weight:400;color:#6b6b70}
-.note p{margin:2px 0 0;font-size:14px;line-height:1.35}
-.tapto{position:absolute;left:0;right:0;bottom:120px;font:500 14px var(--ios);opacity:.75;animation:pulse 2s ease-in-out 1.6s infinite}
+/* The standalone demo uses the same push markup and styles as the Assist phone. */
+.lock.push-lock{display:flex;flex-direction:column;align-items:center;color:#fff;text-align:center}
+.lock .lstack{width:100%;display:flex;flex-direction:column;gap:8px}
+.home.light{display:none}
 @keyframes pulse{50%{opacity:.35}}
 
 /* Sprout team chat */
@@ -140,21 +131,8 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
 /* linked (?link=): the composer is a real field */
 .comp.lk input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:#111;outline:none}
 .sms .comp.lk input{font-family:var(--ios)}
-/* Figma "Push Notification" (13562:200846): glass, 8px padding, 16px radius, Inter 10/1.55 white */
-.note.pn{align-items:center;gap:8px;padding:8px;border-radius:16px;background:rgba(244,241,234,.1);border:1px solid rgba(255,255,255,.1);
-  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);box-shadow:1px 4px 25px 2px rgba(13,13,18,.2);color:#fff;font:400 10px/1.55 Inter,system-ui,sans-serif}
-.pn-av{position:relative;flex:none;width:40px;height:40px;border-radius:10px;background:linear-gradient(#f2edea,#e7d8d2);display:grid;place-items:center}
-.pn-av img{width:24.875px;height:27.639px}
-.pn-av.person{border-radius:50%;background:center/cover #ddd}
-.pn-av.group{background:center/contain no-repeat #fff}
-.pn-av.person i{position:absolute;right:-2px;bottom:-2px;width:16px;height:16px;border-radius:5px;background:linear-gradient(#f2edea,#e7d8d2);display:grid;place-items:center;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}
-.pn-av.person i img{width:10px;height:11px}
-.pn-tx{flex:1;min-width:0;display:flex;flex-direction:column}
-.pn-row{display:flex;gap:8px;white-space:nowrap}
-.pn-row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.pn-sub{font-weight:600}
-.pn-body{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 </style>
+<!--SHARED_PUSH-->
 </head>
 <body>
 <div id="phone" aria-live="polite"></div>
@@ -165,17 +143,12 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
   const phone = document.getElementById('phone');
   const sb = light => `<div class="sb${light ? ' light' : ''}"><span>${light ? '' : '9:41'}</span><span><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-wifi-high"></i><i class="ph-fill ph-battery-full"></i></span></div>`;
   const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
-  /* Ahmad, 22 Nov: the push = Figma "Push Notification" (13562:200846). Avatar per Figma "Push / Avatar": Sprout
-     (clover tile), Person (photo + clover badge, asked in Sprout), Contact (photo, no badge: a text message),
-     Group (the team or class logo). Title + "now", optional subtitle, body. */
-  const PCLOVER = A + 'assist-clover-knit.png';
-  const pushNote = ({ av = 'sprout', photo, title, sub = '', body = '' }) => {
-    const avatar = av === 'person' ? `<span class="pn-av person" style="background-image:url(${photo})"><i><img src="${PCLOVER}" alt=""></i></span>`
-      : av === 'contact' ? `<span class="pn-av person" style="background-image:url(${photo})"></span>`
-      : av === 'group' ? `<span class="pn-av group" style="background-image:url(${photo})"></span>`
-      : `<span class="pn-av"><img src="${PCLOVER}" alt=""></span>`;
-    return `<button class="note pn" aria-label="Open the notification">${avatar}<span class="pn-tx"><span class="pn-row"><b>${title}</b><small>now</small></span>${sub ? `<span class="pn-sub">${sub}</span>` : ''}${body ? `<span class="pn-body">${body}</span>` : ''}</span></button>`;
-  };
+  const pushNote = ({ av, photo, ...message }) => window.SproutPush.card({
+    ...message, photo, contact:av === 'contact', group:av === 'group'
+  });
+  const lockView = (time, content = '') => el(`<section class="view lock fam push-lock">${window.SproutPush.shell({
+    date:'Monday, July 27', time, content
+  })}</section>`);
   /* the sample rows' pushes: "<b>Title</b><br>body" → Figma's parts */
   const fromText = (push, av, photo) => { const m = /^<b>(.*?)<\/b><br>([\s\S]*)$/.exec(push.text) || [0, push.app, push.text]; return pushNote({ av, photo, title:m[1], body:m[2] }); };
   /* the answer to tap pulses (a floating hint covered the buttons) */
@@ -362,14 +335,15 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
   if (LINK && 'BroadcastChannel' in window) return linked();
   const s = S[v] || S['carpool-chat'];
   /* 1 · the lock screen with the notification */
-  const lock = el(`<section class="view lock">${sb(true)}<div class="date">Monday, July 27</div><div class="time">7:52</div>
-    ${{ 'carpool-chat':fromText(s.push, 'group', A + 'ssc-logo.webp'), 'carpool-regular':fromText(s.push, 'person', TONY) }[v] || fromText(s.push, 'contact', TONY)}
-    <div class="tapto">Tap the notification</div></section>`);
+  const lock = lockView('7:52', {
+    'carpool-chat':fromText(s.push, 'group', A + 'ssc-logo.webp'),
+    'carpool-regular':fromText(s.push, 'person', TONY)
+  }[v] || fromText(s.push, 'contact', TONY));
   const thread = s.thread(); thread.hidden = true;
   phone.append(lock, thread, el('<span class="home"></span>'));
   phone.querySelector('.home').classList.add('light');
   const open = () => { lock.hidden = true; thread.hidden = false; phone.querySelector('.home').classList.remove('light'); hint(true); };
-  lock.querySelector('.note').onclick = open;
+  lock.querySelector('.pn').onclick = open;
   thread.querySelectorAll('[data-yes]').forEach(b => b.onclick = () => { hint(false); s.yes(thread); });
   thread.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { hint(false); s.no(thread); });
   thread.querySelectorAll('[data-reply]').forEach(b => b.onclick = () => { hint(false); s.reply && s.reply(thread); });
@@ -387,7 +361,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
     const reset = () => {
       phone.innerHTML = '';
       /* row 06 (class group): same clock as the class parents' lock screens (Ahmad, 25 Nov) */
-      lock = el(`<section class="view lock">${sb(true)}<div class="date">Monday, July 27</div><div class="time">${LINK === 'sc6' ? '9:41' : '7:52'}</div></section>`);
+      lock = lockView(LINK === 'sc6' ? '9:41' : '7:52');
       phone.append(lock, el('<span class="home light"></span>'));
       view = null;
     };
@@ -521,7 +495,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
         : sm ? pushNote({ av:'contact', photo:TONY, title:'Tony Martin &amp; Sprout', body:esc(a.text) })
         : a.kind === 'dm' ? pushNote({ av:'person', photo:TONY, title:'Tony Martin', sub:`Ride for ${esc(a.riders)} · ${esc(a.day)}`, body:esc(a.text) })
         : pushNote({ av:'person', photo:TONY, title:'Tony Martin', sub:esc(a.title), body:esc(a.text) }));
-      lock.append(note);
+      lock.querySelector('.lstack').append(note);
       const v0 = view;
       const open = () => { if (view !== v0 || !lock.isConnected || lock.hidden) return; lock.hidden = true; view.hidden = false; phone.querySelector('.home').classList.remove('light'); hint(true); };
       note.onclick = open;

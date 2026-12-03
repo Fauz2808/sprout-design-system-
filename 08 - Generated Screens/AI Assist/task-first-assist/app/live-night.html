@@ -32,11 +32,8 @@ h2{font:600 20px var(--serif);margin:0 0 4px}
 .ph-wrap .cap{font:600 15px var(--serif);margin:0 0 2px}
 .ph-wrap .cs{font-size:12.5px;color:var(--sub);margin:0 0 10px;max-width:300px}
 .phone{position:relative;width:300px;height:650px;border-radius:46px;overflow:hidden;box-shadow:0 0 0 3px #d9d4c9,0 18px 50px rgba(0,0,0,.12)}
-.lock{position:absolute;inset:0;background:radial-gradient(120% 70% at 30% 18%,#4f8f63 0%,rgba(79,143,99,0) 60%),radial-gradient(90% 60% at 85% 85%,#c98b4a 0%,rgba(201,139,74,0) 55%),linear-gradient(180deg,#123a24,#0d2a1a 70%,#1c1a14);color:#fff;display:flex;flex-direction:column;align-items:center;padding:0 10px}
-.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);height:30px;width:98px;border-radius:15px;background:#000;z-index:3}
-.lock .d{margin-top:58px;font:500 14px var(--sans);opacity:.9}
-.lock .tm{font:600 66px/1 var(--sans);letter-spacing:-2px;margin-top:2px}
-.stack{width:100%;margin-top:22px;display:flex;flex-direction:column;gap:8px}
+.lock.push-lock{position:absolute;inset:0;color:#fff;display:flex;flex-direction:column;align-items:center}
+.lock .lstack{width:100%;display:flex;flex-direction:column;gap:8px}
 /* the Live Activity, lock screen presentation */
 .la{background:rgba(246,243,236,.96);color:var(--ink);border-radius:30px;padding:12px 14px 12px;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 .la-top{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--sub)}
@@ -55,11 +52,6 @@ h2{font:600 20px var(--serif);margin:0 0 4px}
 .la-acts{display:flex;gap:6px;margin-top:8px}
 .la-acts button{flex:1;padding:7px 0;border-radius:999px;background:var(--tint);color:var(--brand);font:600 12px var(--sans);display:flex;align-items:center;justify-content:center;gap:4px}
 /* push */
-.nt{background:rgba(246,244,238,.94);color:#111;border-radius:20px;padding:10px 12px;display:flex;gap:9px;box-shadow:0 8px 30px rgba(0,0,0,.18);animation:rise .4s both}
-.nt img{width:34px;height:34px;border-radius:8px;flex:none}
-.nt b{display:flex;justify-content:space-between;font-size:13px}
-.nt b small{font-weight:400;color:#6b6b6b;font-size:11.5px}
-.nt p{margin:1px 0 0;font-size:12.5px;line-height:1.35}
 @keyframes rise{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 /* another app open: Dynamic Island */
 .app{position:absolute;inset:0;background:#fbfaf7;padding:62px 16px 0;color:var(--ink)}
@@ -107,21 +99,12 @@ section{margin-top:40px}
 .mo h3{font:600 16px var(--serif);margin:2px 0 2px}
 .mo p{font-size:12.5px;color:var(--sub);margin:0 0 10px;min-height:54px}
 .mo .phone{width:240px;height:520px;border-radius:38px}
-.mo .lock .d{margin-top:44px;font-size:12px}.mo .lock .tm{font-size:52px}
-.mo .la-t{font-size:16px}.mo .trk .lbl{font-size:8.5px}.mo .stack{margin-top:16px}
+.mo .la-t{font-size:16px}.mo .trk .lbl{font-size:8.5px}
 /* Ahmad, 22 Nov: track edge to edge; end labels align to the edges */
 .trk .stop.s0{margin-left:0}.trk .stop.sn{margin-left:-13px}
 .trk .lbl.s0{transform:none}.trk .lbl.sn{transform:translateX(-100%)}
-/* Figma "Push Notification" (13562:200846) */
-.nt.pn{align-items:center;gap:8px;padding:8px;border-radius:16px;background:rgba(244,241,234,.1);border:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);box-shadow:1px 4px 25px 2px rgba(13,13,18,.2);color:#fff;font:400 10px/1.55 Inter,system-ui,sans-serif}
-.nt.pn .pn-av{flex:none;width:40px;height:40px;border-radius:10px;background:linear-gradient(#f2edea,#e7d8d2);display:grid;place-items:center}
-.nt.pn .pn-av img{width:24.875px;height:27.639px;border-radius:0}
-.nt.pn .pn-tx{flex:1;min-width:0;display:flex;flex-direction:column}
-.nt.pn .pn-row{display:flex;gap:8px;white-space:nowrap}
-.nt.pn .pn-row b{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:10px}
-.nt.pn .pn-row small{font-size:10px;color:#fff}
-.nt.pn .pn-sub{font-weight:600}
 </style>
+<!--SHARED_PUSH-->
 </head>
 <body>
 <div class="wrap">
@@ -130,7 +113,7 @@ section{margin-top:40px}
 
   <div class="player">
     <div class="ph-wrap"><div class="cap">Lock screen</div><div class="cs">The push at 6:15, then the Live Activity under it, updating through the night.</div>
-      <div class="phone"><div class="lock"><div class="island"></div><div class="d">Saturday, August 1</div><div class="tm" data-clock>6:15</div><div class="stack" data-stack></div></div></div></div>
+      <div class="phone"><div class="lock fam push-lock" data-live-lock></div></div></div>
     <div class="ph-wrap"><div class="cap">Using another app</div><div class="cs">The Dynamic Island shows the next thing. Tap it to expand.</div>
       <div class="phone"><div class="app"><div class="fake s"></div><div class="fake m"></div><div class="tile"></div><div class="fake"></div><div class="fake m"></div><div class="tile"></div></div>
         <div class="di compact" data-di role="button" aria-label="Date night Live Activity"><div class="cl"><i class="ph-fill ph-moon-stars"></i><span data-dil></span></div><div class="cr" data-dir></div><div class="ex" data-dix></div></div></div></div>
@@ -167,24 +150,26 @@ function state(m){
   if (m < 1155) return { t:'On your way to dinner', s:'Table for 2 at 7:15 · 2.1 mi', r:'7:15', dil:'Dinner', acts:[['map-trifold', 'Directions'], ['phone', 'Call Olive & Ember']] };
   if (m < 1305) return { t:'Enjoy your dinner', s: m < 1230 ? 'Alex has Maya and Jake · bedtime at 8:30' : 'Maya and Jake are in bed · Alex until 10:15', r:'10:15', dil:'Home by', acts:[['chat-circle-dots', 'Text Alex']] };
   if (m < 1335) return { t:'Home by 10:15', s:'Alex is booked until 10:15', r:`${1335 - m}m`, dil:'Home', acts:[['clock-clockwise', 'Ask Alex for 30 more min'], ['chat-circle-dots', 'Text Alex']] };
-  return { t:'Hope it was lovely', s:'I’ll ask about paying Alex tomorrow morning', r:'Done', dil:'Done', acts:[], end:true };
+  return { t:'Hope it was lovely', s:'See you tomorrow', r:'Done', dil:'Done', acts:[], end:true };
 }
 const track = m => `<div class="trk"><div class="bar"></div><div class="fill" style="width:${pct(m)}%"></div>${STOPS.map(([x, l], i) => `<span class="stop${m >= x ? ' on' : ''}${i === 0 ? ' s0' : i === STOPS.length - 1 ? ' sn' : ''}" style="left:${pct(x)}%"></span><span class="lbl${i === 0 ? ' s0' : i === STOPS.length - 1 ? ' sn' : ''}" style="left:${pct(x)}%">${l}</span>`).join('')}<span class="now" style="left:calc(${pct(m)}% - ${(pct(m) * .17).toFixed(1)}px);margin-left:0"></span></div>`;
 const laHtml = (m, acts = true) => { const st = state(m); return `<div class="la"><div class="la-top"><img src="${ICON}" alt=""><b>Date night</b>· Sprout<span class="r">${st.end ? 'Ended' : st.r}</span></div>
   <div class="la-t">${st.t}</div><div class="la-s">${st.s}</div>${track(m)}
   ${acts && st.acts.length ? `<div class="la-acts">${st.acts.map(([i, l]) => `<button data-act="${l}"><i class="ph-bold ph-${i}"></i>${l}</button>`).join('')}</div>` : ''}</div>`; };
-/* Ahmad, 22 Nov: Figma "Push Notification" (13562:200846): clover tile, title + time, subtitle, body */
-const pushHtml = (ago) => `<div class="nt pn"><span class="pn-av"><img src="/assets/assist-clover-knit.png" alt=""></span><span class="pn-tx"><span class="pn-row"><b>Babysitter Alex arrives in 30 min</b><small>${ago}</small></span><span class="pn-sub">Dinner at Olive &amp; Ember at 7:15</span><span class="pn-body">Dana has this too.</span></span></div>`;
+const pushHtml = when => window.SproutPush.card({title:'Babysitter Alex arrives in 30 min', sub:'Dinner at Olive &amp; Ember at 7:15', body:'Dana has this too.', when});
+const lockHtml = (m, when) => window.SproutPush.shell({date:'Saturday, August 1', time:tl(m), content:
+  (m >= T0 && m < 1110 ? pushHtml(when) : '') + (m >= T0 && m < T1 ? laHtml(m) : '')});
 const ago = m => m - 1095 < 1 ? 'now' : m - 1095 < 60 ? `${m - 1095}m ago` : `${Math.floor((m - 1095) / 60)}h ago`;
 const $ = s => document.querySelector(s);
 let cur = 1095, expanded = false;
 function render(m){
   cur = m;
-  $('[data-clock]').textContent = tl(m);
   $('[data-big]').innerHTML = `${tl(m)} PM <small>Saturday</small>`;
   $('[data-r]').value = m;
-  $('[data-stack]').innerHTML = (m < 1110 ? pushHtml(ago(m)) : '') + (m <= T1 ? laHtml(m) : '');
+  $('[data-live-lock]').innerHTML = lockHtml(m, ago(m));
   const st = state(m), di = $('[data-di]');
+  di.hidden = m < T0 || m >= T1;
+  if (di.hidden) expanded = false;
   $('[data-dil]').textContent = st.dil; $('[data-dir]').textContent = st.r;
   $('[data-dix]').innerHTML = `<div class="row1"><b><i class="ph-fill ph-moon-stars"></i>Date night</b><span>${st.end ? 'Ended' : st.r}</span></div><div class="t">${st.t}</div><div class="s">${st.s}</div>${track(m)}`;
   di.className = `di ${expanded ? 'expanded' : 'compact'}`;
@@ -199,17 +184,20 @@ $('[data-r]').oninput = e => render(+e.target.value);
 $('[data-di]').onclick = () => { expanded = !expanded; render(cur); };
 let timer = null;
 $('[data-play]').onclick = () => { if (timer) { clearInterval(timer); timer = null; $('[data-play]').textContent = 'Play the evening'; return; }
-  if (cur >= 1345) render(1095); $('[data-play]').textContent = 'Pause';
-  timer = setInterval(() => { if (cur >= 1345) { clearInterval(timer); timer = null; $('[data-play]').textContent = 'Play the evening'; return; } render(cur + 5); }, 260); };
+  if (cur >= T1) render(T0); $('[data-play]').textContent = 'Pause';
+  timer = setInterval(() => { if (cur >= T1) { clearInterval(timer); timer = null; $('[data-play]').textContent = 'Play the evening'; return; } render(cur + 5); }, 260); };
 /* key moments */
 const MOMENTS = [
   [1095, '6:15 PM', 'The push', '30 minutes before Alex arrives. Both phones. The Live Activity starts here.'],
   [1125, '6:45 PM', 'Alex is here', 'Leave-by time and directions to dinner.'],
   [1170, '7:30 PM', 'At dinner', 'Quiet: who has the kids and until when. One button to text Alex.'],
   [1320, '10:00 PM', 'Home soon', 'Running late? Ask Alex for 30 more minutes with a prefilled text.'],
-  [1340, '10:20 PM', 'It ends', 'Then tomorrow at 9 AM: how was Alex, and pay.'],
+  [1340, '10:20 PM', 'It ends', 'The evening is complete. The Live Activity clears at 10:30 PM.'],
 ];
-$('[data-strip]').innerHTML = MOMENTS.map(([m, k, h, p]) => `<div class="mo"><div class="k">${k}</div><h3>${h}</h3><p>${p}</p><div class="phone"><div class="lock"><div class="island"></div><div class="d">Saturday, August 1</div><div class="tm">${tl(m)}</div><div class="stack">${m < 1110 ? pushHtml('now') : ''}${laHtml(m, true)}</div></div></div></div>`).join('');
+$('[data-strip]').innerHTML = MOMENTS.map(([m, k, h, p]) => `<div class="mo"><div class="k">${k}</div><h3>${h}</h3><p>${p}</p><div class="phone"><div class="lock fam push-lock">${lockHtml(m, 'now')}</div></div></div>`).join('');
+document.addEventListener('click', e => {
+  if (e.target.closest('.push-lock .lnote')) location.assign('/booked-evening/');
+});
 render(1095);
 </script>
 </body>
