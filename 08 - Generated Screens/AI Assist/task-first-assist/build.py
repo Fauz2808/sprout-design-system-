@@ -126,6 +126,9 @@ if (APP / 'sprout-map.html').exists():   # I1 (17 Nov): whole-Sprout map; data i
 (SITE / 'sitter-signup' / 'index.html').write_text((APP / 'sitter-signup.html').read_text())
 (SITE / 'ui-directions').mkdir(exist_ok=True)
 (SITE / 'ui-directions' / 'index.html').write_text((APP / 'ui-review.html').read_text())
+# Tony, 4 Dec: Invite parents in the weather pill's spot, if Mohit finds weather unreliable (options A/B/C)
+(SITE / 'brief-top-invite').mkdir(exist_ok=True)
+(SITE / 'brief-top-invite' / 'index.html').write_text((APP / 'brief-top-invite.html').read_text())
 (SITE / 'brief-date-options').mkdir(exist_ok=True)
 shutil.copy2(APP / 'brief-date-options.html', SITE / 'brief-date-options' / 'index.html')
 # K1 (18 Nov): Assist home, Uber-style services grid, current vs A vs B

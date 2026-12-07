@@ -777,11 +777,12 @@ window.Sprout = (() => {
   /* Daily Brief invite card: the OS share sheet where the browser has one, else copy the personal link */
   const inviteLink = 'https://joinsprout.co/i/tony';
   const inviteBtn = $('[data-invite]'), inviteLater = $('[data-invite-later]');
-  if (inviteBtn) inviteBtn.onclick = async () => {
+  async function shareInvite(){
     const msg = { title:'You’re Invited to Sprout', text:'Join me on Sprout, our school’s parent community.', url:inviteLink };
     if (navigator.share) { try { await navigator.share(msg); } catch (e) {} return; }
     try { await navigator.clipboard.writeText(inviteLink); toast('Invite link copied'); } catch (e) { toast('joinsprout.co/i/tony'); }
-  };
+  }
+  if (inviteBtn) inviteBtn.onclick = shareInvite;
   if (inviteLater) inviteLater.onclick = () => { $('#brief-invite').hidden = true; toast('Hidden for today'); };
   $('#assistBtn').onclick = () => { if (pendingOpen) { showPlan(pendingOpen); pendingOpen = null; } else showHome(); openSheet(); };
 
@@ -836,7 +837,19 @@ window.Sprout = (() => {
   /* ---------- Daily Brief top (SSC: greeting d2, weather w3, banner a7 k9 calm) ---------- */
   const S = { sscDone:false, briefShowsDone:false };
   const SUN = id => `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="b${id}" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#FFF1B0"/><stop offset=".45" stop-color="#FFC94A"/><stop offset="1" stop-color="#F09A1A"/></radialGradient><linearGradient id="r${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD15C"/><stop offset="1" stop-color="#F5A623"/></linearGradient><filter id="s${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy=".8" stdDeviation=".8" flood-color="#C9700A" flood-opacity=".35"/></filter></defs><g fill="url(#r${id})">${[0,45,90,135,180,225,270,315].map(a => `<rect x="14.6" y="1.6" width="2.8" height="5.4" rx="1.4" transform="rotate(${a} 16 16)"/>`).join('')}</g><circle cx="16" cy="16" r="8.2" fill="url(#b${id})" filter="url(#s${id})"/><ellipse cx="13.3" cy="12.6" rx="2.6" ry="1.7" fill="#fff" opacity=".55" transform="rotate(-30 13.3 12.6)"/></svg>`;
-  function renderDay(){ $('#daySlot').innerHTML = `<div class="day"><span class="hi">Morning, Tony</span><span class="wx3" aria-label="Sunny, low 78, high 98">${SUN(3)}<b>78–98°</b><span>Sunny</span></span></div>`; }
+  /* Tony, 4 Dec standup: if Mohit finds the weather unreliable, an Invite parents CTA takes the weather pill's place.
+     Options only, not picked: /?top=invite-a|invite-b|invite-c. Each opens the same share sheet as the brief-end card. */
+  const TOP = new URLSearchParams(location.search).get('top');
+  const TOP_INVITE = {
+    'invite-a': `<button type="button" class="tinv tinv-a" data-invite-top><img src="/assets/illus/invite-parents.webp" alt=""><b>Invite parents</b></button>`,
+    'invite-b': `<button type="button" class="tinv tinv-b" data-invite-top aria-label="Invite parents, 2 of 5 joined from your link"><img src="/assets/invite-reward.webp" alt=""><b>Invite</b><span>2 of 5</span></button>`,
+    'invite-c': `<button type="button" class="tinv tinv-c" data-invite-top aria-label="Invite parents. Aisha and Sarah joined from your link"><span class="tinv-faces" aria-hidden="true"><img src="/assets/aisha.webp" alt=""><span class="bi-initials">SB</span></span><b>Invite</b><i class="ph ph-plus" aria-hidden="true"></i></button>`,
+  };
+  function renderDay(){
+    const right = TOP_INVITE[TOP] || `<span class="wx3" aria-label="Sunny, low 78, high 98">${SUN(3)}<b>78–98°</b><span>Sunny</span></span>`;
+    $('#daySlot').innerHTML = `<div class="day"><span class="hi">Morning, Tony</span>${right}</div>`;
+    const top = $('[data-invite-top]'); if (top) top.onclick = shareInvite;
+  }
   function renderPromo(){
     const done = S.briefShowsDone, CLOVER = `<img src="${A}assist-clover.webp" alt="">`, SK = `<img class="sk" src="${A}ssc-logo.webp" alt="SSC Kids">`;
     const field = `<svg class="field" viewBox="0 0 343 152" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="var(--lines)" stroke-width="2"><circle cx="300" cy="76" r="54"/><line x1="300" y1="-10" x2="300" y2="170"/><circle cx="300" cy="76" r="3" fill="var(--lines)"/></g></svg>`;

@@ -622,19 +622,25 @@ function rankCard(p, list, { w, kids, line, askClass }){
    time so numbers stay private). The text ends with a reply link: the sitter answers on a web page, no app. */
 const kidsShort = kids => joinNames(kids.map(k => `${k.n} (${k.age})`));
 const shortMsg = (s, w, kids) => `Hi ${s.n}! Are you free to watch ${kidsShort(kids)} on ${w.day.day}, ${range(w.from, w.to)}? Let me know your rate. Thanks! Tony`;
-function compose(s, w, kids, text, hint, step){
-  return new Promise(res => {
-    const wa = s.ch === 'WhatsApp';
-    const v = bsheet({ onBack:() => res(false),
-      body:`<div class="cmp-head"><span class="cmp-app${wa ? ' wa' : ''}"><i class="ph-fill ph-${wa ? 'whatsapp-logo' : 'chat-circle-dots'}"></i>${wa ? 'WhatsApp' : 'Messages'}</span><small>${step || 'Opens on your phone'}</small></div>
-        <div class="cmp-to"><span>To:</span>${face(s, 28)}<b>${s.n}</b>${hint && !s.group ? '' : '<span class="chip" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px"><span class="orb sm"></span><b>Sprout</b></span>'}<small>${s.phone || ''}</small></div>
-        <div class="cmp-thread"><div class="cmp-bub${wa ? ' wa' : ''}" data-bub>${text || shortMsg(s, w, kids)}</div></div>
-        <button class="textbtn cmp-edit" data-edit><i class="ph ph-pencil-simple"></i> Edit message</button>
-        <p class="hint2">${hint || "Sprout is in this text so it can see who's free. Each sitter gets their own text."}</p>`,
-      foot:`<button type="button" class="btn" data-go><i class="ph-fill ph-paper-plane-tilt"></i>&nbsp;Send</button>` });
-    v.body.querySelector('[data-edit]').onclick = async () => { const b = v.body.querySelector('[data-bub]'); const t = await editText(`Message to ${s.n}`, b.textContent); if (t) b.textContent = t; };
-    v.foot.querySelector('[data-go]').onclick = () => { v.close(); res(true); };
-  });
+/* Tony, 7 Dec (TestFlight, after "Text Bri" opened a Sprout compose sheet): "I don't want to text her through this
+   interface." Ahmad: "let's bump user to a chat or messenger app?" Tony: "Yes just iMessage or SMS".
+   Every Text {name} hands off to the phone's own Messages app (sms:, iMessage when the number has it) with the number
+   and a draft filled in. The parent edits and sends there. WhatsApp sitters open WhatsApp. No Sprout compose sheet.
+   A desktop review has no Messages app, so it says what would open. */
+function messagesHref(s, text){
+  const digits = (s.phone || '').replace(/\D/g, '');
+  const num = digits.length === 10 ? '+1' + digits : digits ? '+' + digits : '';
+  if (s.ch === 'WhatsApp') return `https://wa.me/${num.slice(1)}${text ? '?text=' + encodeURIComponent(text) : ''}`;
+  return `sms:${num}${text ? '?&body=' + encodeURIComponent(text) : ''}`;   /* ?&body= opens the draft on iOS and Android */
+}
+function openMessages(s, text){
+  if (matchMedia('(pointer: coarse)').matches) location.href = messagesHref(s, text);
+  else toast(`Opens ${s.ch === 'WhatsApp' ? 'WhatsApp' : 'Messages'} to ${s.n}`);
+}
+/* kept as the flows' one call: it opens Messages and the flow carries on (Sprout can't see a 1:1 text was sent) */
+function compose(s, w, kids, text){
+  openMessages(s, text || shortMsg(s, w, kids));
+  return Promise.resolve(true);
 }
 /* N9 (Tony, 20 Nov chat, after trying N6): "instead of making the parent push the request and message directly, we
    could just send the text and add both the parent's phone number and the sitter in a group chat. That way they
@@ -689,8 +695,8 @@ async function textDana(p, w, kids, who, pick){
   const sitter = `${who.n} is with ${joinNames(kids.map(k => k.n))}`;
   const plan = pick ? `Date night ${w.day.day}: ${pick.place.n} at ${pick.time}. ${sitter} ${range(w.from, w.to)}.`
     : `${sitter} ${w.day.day}, ${range(w.from, w.to)}.`;
-  const sent = await compose({ n:'Dana', ch:'Messages', photo:A + 'dana.webp' }, w, kids, `${plan} It's on our calendar.`, 'From your phone.');
-  await p.say(sent ? 'Sent to Dana.' : `Okay. Dana still gets the reminder at ${ampm(w.from - 30)}.`, 700);
+  const sent = await compose({ n:'Dana', ch:'Messages', phone:'(512) 555-0100', photo:A + 'dana.webp' }, w, kids, `${plan} It's on our calendar.`, 'From your phone.');
+  if (sent) await p.say('I opened Messages to Dana with the plan.', 700);
 }
 /* she / he from Add a sitter's "Show as" (the clay avatar), used in Sprout's lines */
 const pro = (s, form) => { const m = /\/man\.webp$/.test(s.photo || ''); return form === 'obj' ? (m ? 'him' : 'her') : (m ? 'he' : 'she'); };
@@ -935,7 +941,7 @@ function happening({ evening, onOpen, rec }){
         <span class="hp-ft"><span class="hp-time">6:45 PM <em>· in 30 min</em></span><span class="hp-chips" style="margin:0">${plan}</span></span></button>
       <button class="hp-ttl" data-open>Date night</button>
       <p class="hp-desc">Alex arrives in 30 minutes. Leave by 6:55 for your 7:15 table at Olive &amp; Ember.</p>${track}
-      <div class="hp-acts"><button data-t="Opens Messages to Alex"><i class="ph-bold ph-chat-circle-dots"></i>Text Alex</button><button data-t="Opens Maps to Olive & Ember"><i class="ph-bold ph-map-trifold"></i>Directions</button></div>
+      <div class="hp-acts"><button data-sms="${SAVED[0].phone}" data-n="Alex"><i class="ph-bold ph-chat-circle-dots"></i>Text Alex</button><button data-t="Opens Maps to Olive & Ember"><i class="ph-bold ph-map-trifold"></i>Directions</button></div>
       <button class="hp-row past"><span class="hp-when">${bash.time}</span><span class="hp-body"><b>${bash.title}</b><span class="hp-chips"><span class="hp-chip">${bash.chip}</span><span class="hp-chip done"><i class="ph-bold ph-check"></i>Earlier today</span></span></span><i class="ph ph-caret-right"></i></button>`
     : `<button class="hp-feat" data-bash><span class="clayico" style="background-image:url(${A}illus/week.webp)"></span><span class="hp-ft"><span class="hp-time">${bash.time}</span><span class="hp-chip">${bash.chip}</span></span></button>
       <div class="hp-ttl">${bash.title}</div><p class="hp-desc">Games, food trucks and a bounce house. Bring water and sunscreen.</p>
@@ -943,6 +949,7 @@ function happening({ evening, onOpen, rec }){
   </div>`;
   hp.querySelectorAll('[data-open]').forEach(b => b.onclick = onOpen);
   hp.querySelectorAll('[data-t]').forEach(b => b.onclick = () => toast(b.dataset.t));
+  hp.querySelectorAll('[data-sms]').forEach(b => b.onclick = () => openMessages({ n:b.dataset.n, phone:b.dataset.sms }));
   hp.querySelector('[data-bash]')?.addEventListener('click', () => toast('Opens the event (not part of this demo)'));
   hp.querySelector('.hp-row.past')?.addEventListener('click', () => toast('Opens the event (not part of this demo)'));
   setTimeout(() => hp.querySelector('.hp-row.new')?.classList.remove('new'), 2600);
@@ -1406,8 +1413,8 @@ X.flows.dateE = async (p, opt = {}) => {
     p.set(`Booked · ${pl.n} ${time}`, { when:night.short, done:false });
     p.tell = [pl.n];
     await p.finish([{ label:'Text Dana the plan', run: async () => {
-      const sent = await compose({ n:'Dana', ch:'Messages', photo:A + 'dana.webp' }, w0, [], `Date night ${night.day}: ${pl.n} at ${time}. It's on our calendar.`, 'From your phone.');
-      await p.say(sent ? 'Sent to Dana.' : `Okay. Dana still gets the reminder at ${ampm(slots[ti] - 30)}.`, 700);
+      const sent = await compose({ n:'Dana', ch:'Messages', phone:'(512) 555-0100', photo:A + 'dana.webp' }, w0, [], `Date night ${night.day}: ${pl.n} at ${time}. It's on our calendar.`, 'From your phone.');
+      if (sent) await p.say('I opened Messages to Dana with the plan.', 700);
     } }]);
     await CLOCK.book({ p, i:DAYS.indexOf(night), S:null, E:w0.to, D:slots[ti], place:pl, k, who:null, kids:[], amt:0 });
     p.set(`${pl.n} · ${night.day}`, { when:night.short }); X.renderHome();
@@ -3675,10 +3682,11 @@ function happeningFor(r, evening, onOpen){
     ${evening ? `<button class="hp-feat" data-open><span class="clayico" style="background-image:url(${A}illus/week.webp)"></span>
         <span class="hp-ft"><span class="hp-time">${ampm(first)} <em>· in 30 min</em></span><span class="hp-chips" style="margin:0">${plan}</span></span></button>
       <button class="hp-ttl" data-open>${recTitle(r)}</button><p class="hp-desc">${desc}</p>${track}
-      <div class="hp-acts">${r.who ? `<button data-t="Opens Messages to ${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button>` : ''}${r.place ? `<button data-t="Opens Maps to ${r.place.n}"><i class="ph-bold ph-map-trifold"></i>Directions</button>` : ''}</div>${bash}`
+      <div class="hp-acts">${r.who ? `<button data-sms="${r.who.phone || ''}" data-n="${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button>` : ''}${r.place ? `<button data-t="Opens Maps to ${r.place.n}"><i class="ph-bold ph-map-trifold"></i>Directions</button>` : ''}</div>${bash}`
     : `${bash}<button class="hp-row new" data-open><span class="hp-when">${ampm(first)}</span><span class="hp-body"><b>${recTitle(r)}</b><span class="hp-chips">${plan}</span>${sit}</span><i class="ph ph-caret-right"></i></button>`}</div>`;
   hp.querySelectorAll('[data-open]').forEach(b => b.onclick = onOpen);
   hp.querySelectorAll('[data-t]').forEach(b => b.onclick = () => toast(b.dataset.t));
+  hp.querySelectorAll('[data-sms]').forEach(b => b.onclick = () => openMessages({ n:b.dataset.n, phone:b.dataset.sms }));
   hp.querySelector('[data-bash]')?.addEventListener('click', () => toast('Opens the event (not part of this demo)'));
   setTimeout(() => hp.querySelector('.hp-row.new')?.classList.remove('new'), 2600);
   setTimeout(() => { const b = $('#brief'); if (b) b.scrollTo({ top: hp.offsetTop - 70, behavior:'smooth' }); }, 300);
@@ -3737,8 +3745,8 @@ function laHtml(r, m){
     <div class="la-t">${st.t}</div><div class="la-s">${st.s}</div>
     ${track}
     ${r.ride ? '<div class="la-acts"><button type="button" data-plan><i class="ph ph-car-profile"></i>View ride</button></div>' : r.playdate ? '<div class="la-acts"><button type="button" data-playdate><i class="ph ph-calendar-check"></i>View playdate</button></div>' : st.end ? ''
-      : st.pay ? `<div class="la-acts"><button type="button" class="la-pay" data-pay><i class="ph-bold ph-currency-dollar"></i>Pay ${r.who.n}</button><button data-t="Opens Messages to ${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button></div>`
-      : `<div class="la-acts">${r.who ? `<button data-t="Opens Messages to ${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button>` : ''}${r.place && !st.soon ? `<button data-t="Opens Maps to ${r.place.n}"><i class="ph-bold ph-map-trifold"></i>Directions</button>` : ''}${r.place && st.soon ? `<button data-t="Opens Maps home"><i class="ph-bold ph-house-line"></i>Directions home</button>` : ''}</div>`}</div>`;
+      : st.pay ? `<div class="la-acts"><button type="button" class="la-pay" data-pay><i class="ph-bold ph-currency-dollar"></i>Pay ${r.who.n}</button><button data-sms="${r.who.phone || ''}" data-n="${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button></div>`
+      : `<div class="la-acts">${r.who ? `<button data-sms="${r.who.phone || ''}" data-n="${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button>` : ''}${r.place && !st.soon ? `<button data-t="Opens Maps to ${r.place.n}"><i class="ph-bold ph-map-trifold"></i>Directions</button>` : ''}${r.place && st.soon ? `<button data-t="Opens Maps home"><i class="ph-bold ph-house-line"></i>Directions home</button>` : ''}</div>`}</div>`;
 }
 /* lock screen: notifications (newest first) and an optional Live Activity; tap a notification to open its target */
 function famLock(r, { i, m, notes = [], la = '', onPay, onPlan }){
@@ -3750,6 +3758,7 @@ function famLock(r, { i, m, notes = [], la = '', onPay, onPlan }){
   const close = then => { lock.classList.add('gone'); setTimeout(() => { lock.remove(); then && then(); }, 380); };
   lock.querySelectorAll('.lnote').forEach(b => b.onclick = e => { e.stopPropagation(); close(notes[+b.dataset.k].open); });
   lock.querySelectorAll('.la [data-t]').forEach(b => b.onclick = e => { e.stopPropagation(); toast(b.dataset.t); });
+  lock.querySelectorAll('.la [data-sms]').forEach(b => b.onclick = e => { e.stopPropagation(); openMessages({ n:b.dataset.n, phone:b.dataset.sms }); });
   lock.querySelectorAll('.la [data-pay]').forEach(b => b.onclick = e => { e.stopPropagation(); close(onPay); });
   if (onPlan) {
     const activity = lock.querySelector('.la');

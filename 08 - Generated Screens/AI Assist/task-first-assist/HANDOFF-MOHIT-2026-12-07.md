@@ -24,3 +24,35 @@ Tony, standup 4 Dec US (10:13–11:13): Syed asked for a sitter. Tony tapped **S
 ## What changed from 25 Nov
 
 On 25 Nov the sheet opened on Contacts, with saved sitters below it and only when the parent had any. Tony's own build now shows that saved sitters need to come first. Contacts are still there, one tap down.
+
+---
+
+# Mohit | Text {sitter} opens Messages, not a Sprout sheet
+
+Tony, 7 Dec, after TestFlight: on a booked sitter, **Text Bri** opened a Sprout sheet ("Sprout texts it to Bri from its number as 'Tony: your words'. Bri replies here.") with a message box and **Send**. Tony: "I don't want to text her through this interface." Ahmad asked if we should bump the parent to a messaging app. Tony: "Yes just iMessage or SMS."
+
+## The rule
+
+- Every **Text {name}** button opens the phone's own Messages app, with that person's number already in **To** and a short draft in the message box. The parent edits and sends there. iOS picks iMessage or SMS by itself.
+- Remove the Sprout compose sheet for these buttons: no **Text {name}** sheet, no "Your message to {name}" box, no Sprout **Send**.
+- Sitters saved with WhatsApp open WhatsApp the same way.
+
+## Where it applies
+
+1. **Text {sitter}** on the booked sitter card (Tony's screenshot: Text Bri next to Done).
+2. **Text {sitter}** on the Daily Brief's Today card and on the babysitter Live Activity. From the Live Activity, open the app with a deep link and hand off to Messages straight away.
+3. **Text Dana the plan** at the end of a booking: Messages to the spouse, with the plan as the draft. Sprout then says "I opened Messages to Dana with the plan." It no longer says "Sent", because Sprout can't see a text from the parent's own phone.
+4. **I'll reply to {sitter} myself**, while a sitter is being asked: open Messages on the group text (parent, sitter, Sprout's number). Sprout still reads replies in that thread, as it does today.
+
+## Links
+
+- iOS and Android: `sms:+15123178161?&body=<url-encoded draft>`. The number only, if there is no draft.
+- WhatsApp: `https://wa.me/15123178161?text=<url-encoded draft>`.
+- Group text on iOS: `sms://open?addresses=+1sitter,+1sprout&body=…`.
+
+## Not changed
+
+- Sprout's own group texts asking sitters (Sprout writes them from its number) and the class group post stay as they are.
+- Playdate invites to parents who aren't on Sprout ("By text · from you") were not part of Tony's note and are unchanged.
+
+[Today card and Live Activity](https://sprout-assist-tasks.vercel.app/babysitter-lock-screen/): pick "30 min before · Alex comes" on the demo clock, then tap Text Alex · [Text Dana](https://sprout-assist-tasks.vercel.app/book-a-sitter-saved/?review=dana). On a phone these open Messages; on a computer they show "Opens Messages to {name}".
