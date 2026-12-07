@@ -403,14 +403,14 @@ async function pickContact(opts = {}){
   if (CONTACT_ACCESS === 'denied' && !await contactsOff()) return null;
   return contactList(opts);
 }
-function contactList({ multi = false, taken = [] } = {}){
+function contactList({ multi = false, taken = [], mine = [] } = {}){
   return new Promise(res => {
     const on = new Set();
     const visible = () => CONTACTS.filter((c, k) => CONTACT_ACCESS === 'full' || SHARED.has(k));
     const rows = q => { const list = visible().filter(([n]) => n.toLowerCase().includes(q.toLowerCase())); let L = '';
       if (!list.length && CONTACT_ACCESS === 'limited') return `<div class="ct-none"><b>Not in the ${SHARED.size} contacts you shared</b><small>Share more contacts, or allow all of them in Settings.</small>${limitActs()}</div>`;
-      return list.length ? list.map(([n, ph]) => { const h = L !== n[0] ? `<div class="ct-l">${(L = n[0])}</div>` : '', k = CONTACTS.findIndex(c => c[0] === n), had = taken.includes(ph);
-        return `${h}<button type="button" class="ct-row${on.has(k) ? ' on' : ''}" data-k="${k}"${multi ? ` aria-pressed="${on.has(k)}"` : ''}${had ? ' disabled' : ''}><span class="ct-av">${n.split(' ').map(x => x[0]).join('')}</span><span><b>${n}</b><small>${had ? 'Added' : 'mobile ' + ph}</small></span>${multi ? '<span class="ck"><i class="ph-bold ph-check"></i></span>' : ''}</button>`; }).join('') : '<p class="bp" style="text-align:center;margin-top:18px">No contacts found</p>'; };
+      return list.length ? list.map(([n, ph]) => { const h = L !== n[0] ? `<div class="ct-l">${(L = n[0])}</div>` : '', k = CONTACTS.findIndex(c => c[0] === n), saved = mine.includes(ph), had = saved || taken.includes(ph);
+        return `${h}<button type="button" class="ct-row${on.has(k) ? ' on' : ''}" data-k="${k}"${multi ? ` aria-pressed="${on.has(k)}"` : ''}${had ? ' disabled' : ''}><span class="ct-av">${n.split(' ').map(x => x[0]).join('')}</span><span><b>${n}</b><small>${saved ? 'In your sitters' : had ? 'Added' : 'mobile ' + ph}</small></span>${multi ? '<span class="ck"><i class="ph-bold ph-check"></i></span>' : ''}</button>`; }).join('') : '<p class="bp" style="text-align:center;margin-top:18px">No contacts found</p>'; };
     const v = bsheet({ onBack:() => res(null), body:`<div class="ct-head"><b>Contacts</b><small>${multi ? 'Pick your sitters. Sprout only gets the names and numbers you pick.' : 'Pick the sitter. Sprout only gets this one name and number.'}</small></div>
       <div data-limit>${limitBanner()}</div>
       <label class="ct-search"><i class="ph ph-magnifying-glass"></i><input placeholder="Search" autocomplete="off"></label><div class="ct-list" data-list>${rows('')}</div>`,
@@ -1426,7 +1426,7 @@ X.flows.shareSitter = async p => {
   const m = p.block(`<div class="card"><div class="preview"><small>Miss Taylor’s class · Tony Martin</small><p>Hi everyone! We’re looking for a sitter for Sat, Aug 1, 6–10 PM, for Maya (7) and Jake (5). If you have one you trust, tap “Share a sitter” and add their name and number. Thank you!</p></div></div>`);
   const i = await p.chips(['Share a sitter', 'I don’t know one'], { into:m });
   if (i === 1) { await p.say('No problem. Nothing is sent to Tony.', 700); p.set('Skipped', { done:true }); return; }
-  await p.say('Pick them from your contacts. Only Tony sees their numbers, and I save them to your sitters too.', 800);
+  await p.say(PRIYA_SITTERS.length ? 'Tap the sitters you trust, or add someone from your contacts. Only Tony sees their numbers.' : 'Pick them from your contacts. Only Tony sees their numbers, and I save them to your sitters too.', 800);
   const shared = await shareSheet('Tony');
   if (!shared) { await p.say('Okay. Nothing was shared.', 600); return; }
   const names = joinNames(shared.map(s => s.n)), fresh = shared.filter(s => s.isNew);
@@ -1499,7 +1499,7 @@ if (route === 'pay-todo') {   /* review shortcut: Alex just finished, Saturday 1
     payTonight(p, who, w, KIDS, 3.5, { clock:true });
   }, 600);
 }
-if (route === 'sitter-v3-share' || route === 'sitter-v3-share-saved') {
+if (route === 'sitter-v3-share' || route === 'sitter-v3-share-saved' || route === 'sitter-v3-share-none') {
   const g = $('.day .hi'); if (g) g.textContent = 'Afternoon, Priya';
   const fam = $('#sheet .fam'); if (fam) fam.innerHTML = `<i style="background-image:url(${A}priya.webp)"></i>`;
   lockScreen({ date:'Tuesday, July 28', time:'12:40', title:'Tony is looking for a sitter', body:'Maya’s dad asked Miss Taylor’s class. Know someone you trust?', photo:A + 'tony.webp', onOpen:() => X.start('shareSitter') });
@@ -1531,21 +1531,27 @@ function classMessage(who, text, own = false){
    A2 (Tony, 25 Nov): "no one's gonna have them. Let's just do it with shared contacts and then add in the sitter."
    The sheet starts at Choose from contacts (multi-pick, then Add; Add another for more). Saved sitters are not the
    start: if the parent has any, they sit below as "Your sitters", unticked. Everyone shared is saved to hers too.
-   Priya has none saved by default; /sitter-v3-share-saved/ is the review state where she has two. */
-const PRIYA_SITTERS = route === 'sitter-v3-share-saved' ? [
+   4 Dec US standup (Tony, 10:13): he tapped Share a sitter for Syed in TestFlight, got Contacts only, though he had
+   four sitters saved in Sprout. "I should be able to see those and just tap whoever I want." So the order flips back:
+   saved sitters come FIRST as "Your sitters", one tap each; Contacts is below for someone who isn't saved yet.
+   Priya has four saved by default (like Tony); /sitter-v3-share-none/ is the review state with none, where the sheet
+   starts at Choose from contacts as before. Casey is saved AND in her contacts: the picker marks her, never twice. */
+const PRIYA_SITTERS = route === 'sitter-v3-share-none' ? [] : [
   { ...CLASS_SITTERS[0], by:'Saved by you', times:'Sits for you most Fridays', note:'Sits for us most Fridays. Great with little ones.' },
   { n:'Jamie', ch:'Messages', phone:'(512) 555-0185', rate:23, by:'Saved by Raj', times:'Sat for you twice', photo:AV('m'), note:'' },
-] : [];
+  { n:'Casey', ch:'Messages', phone:'(512) 555-0161', rate:24, by:'Saved by you', times:'Sat for you 3 times', photo:AV('f'), note:'' },
+  { n:'Lena', ch:'Messages', phone:'(512) 555-0168', rate:22, by:'Saved by Raj', times:'Sat for you once', photo:AV('f'), note:'' },
+];
 function shareSheet(to = 'Tony'){
   return new Promise(res => {
-    const list = PRIYA_SITTERS.map(s => ({ ...s, on:false, saved:true }));
+    const list = PRIYA_SITTERS.map(s => ({ ...s, on:false, saved:true })), hasMine = list.length > 0;
     const v = bsheet({ onBack:() => res(null), body:`<div class="bh"><span class="icotile"><i class="ph ph-hand-heart"></i></span><b>Share sitters with ${to}</b></div>
-      <p class="bp">Pick them from your contacts. Add a note so ${to} knows why you trust them.</p>
+      <p class="bp">${hasMine ? `Tap the sitters you trust. Add a note so ${to} knows why.` : `Pick them from your contacts. Add a note so ${to} knows why you trust them.`}</p>
+      <div data-mine></div>
       <div data-list></div>
-      <button type="button" class="ct-pick" data-contacts><i class="ph ph-address-book"></i><span><b data-pick-t>Choose from contacts</b><small>Pick as many as you like</small></span><i class="ph ph-caret-right"></i></button>
+      <button type="button" class="ct-pick${hasMine ? ' quiet' : ''}" data-contacts><i class="ph ph-address-book"></i><span><b data-pick-t>Choose from contacts</b><small>${hasMine ? 'Someone who isn’t in your sitters' : 'Pick as many as you like'}</small></span><i class="ph ph-caret-right"></i></button>
       <button type="button" class="textbtn" data-add style="margin-top:6px;width:auto;padding:4px 0;color:var(--brand)"><i class="ph ph-keyboard"></i> Not in your contacts? Type it in</button>
       <div data-form hidden><div class="dlabel" style="margin-top:14px">New sitter</div><div data-f></div><button type="button" class="btn ghost" data-save style="margin-top:10px">Add to the list</button></div>
-      <div data-mine></div>
       <p class="hint2">Only ${to} sees the numbers. Nothing is posted in the class chat. Everyone you share is saved to your sitters too.</p>`,
       foot:`<button type="button" class="btn" data-go></button>` });
     const host = v.body.querySelector('[data-list]'), mine = v.body.querySelector('[data-mine]'), go = v.foot.querySelector('[data-go]'), formBox = v.body.querySelector('[data-form]'), addBtn = v.body.querySelector('[data-add]');
@@ -1555,8 +1561,8 @@ function shareSheet(to = 'Tony'){
         ${s.on ? `<label class="field in shr-note"><div style="width:100%"><div class="l">Note for ${to} (optional)</div><input data-note="${i}" value="${playdateEscape(s.note || '')}" placeholder="How you know ${s.n}" autocomplete="off"></div></label>` : ''}</div>`;
     const paint = () => {
       const added = list.map((s, i) => [s, i]).filter(([s]) => !s.saved), saved = list.map((s, i) => [s, i]).filter(([s]) => s.saved);
-      host.innerHTML = added.length ? `<div class="sl" style="margin-bottom:10px">${added.map(([s, i]) => row(s, i)).join('')}</div>` : '';
-      mine.innerHTML = saved.length ? `<div class="dlabel shr-sec">Your sitters</div><div class="sl">${saved.map(([s, i]) => row(s, i)).join('')}</div>` : '';
+      host.innerHTML = added.length ? `${hasMine ? '<div class="dlabel shr-sec">From your contacts</div>' : ''}<div class="sl" style="margin-bottom:10px">${added.map(([s, i]) => row(s, i)).join('')}</div>` : '';
+      mine.innerHTML = saved.length ? `<div class="dlabel shr-sec first">Your sitters</div><div class="sl" style="margin-bottom:10px">${saved.map(([s, i]) => row(s, i)).join('')}</div>` : '';
       v.body.querySelector('[data-pick-t]').textContent = added.length ? 'Add another from contacts' : 'Choose from contacts';
       v.body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const s = list[+b.dataset.i]; s.on = !s.on; paint(); });
       v.body.querySelectorAll('[data-note]').forEach(x => x.oninput = () => { list[+x.dataset.note].note = x.value; });
@@ -1569,7 +1575,7 @@ function shareSheet(to = 'Tony'){
       list.push({ n:s.full.split(' ')[0], full:s.full, phone:s.phone, rate:s.rate || null, photo:s.photo, ch:'Messages', isNew:true, on:true, note:'', ...extra });
     };
     v.body.querySelector('[data-contacts]').onclick = async () => {
-      const picked = await pickContact({ multi:true, taken:list.filter(s => !s.saved).map(s => s.phone) });
+      const picked = await pickContact({ multi:true, taken:list.filter(s => !s.saved).map(s => s.phone), mine:list.filter(s => s.saved).map(s => s.phone) });
       if (!picked || !picked.length) return;
       picked.forEach(c => addOne(c)); paint();
       toast(picked.length === 1 ? `${picked[0].full.split(' ')[0]} added` : `${picked.length} sitters added`);

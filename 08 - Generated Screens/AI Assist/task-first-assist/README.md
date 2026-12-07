@@ -332,6 +332,13 @@ one line on what changed. The desk links beside the phone (`LINKS` in `app/flows
   Typing a name and number is a quiet link under it. Saved sitters are no longer the start: if Priya has any they sit
   below as "Your sitters", unticked. She has none by default; `/sitter-v3-share-saved/` shows two. The send button and
   the private line stay; the confirmation says "shared privately with Tony" + saved to your sitters.
+  **4 Dec US (Tony, standup 10:13)**: in TestFlight he tapped Share a sitter for Syed and only got Contacts, though
+  he had four sitters saved in Sprout: "I should be able to see those and just tap whoever I want." Order flips
+  back: **Your sitters** first (one tap each, unticked), then "From your contacts" for anyone added, then
+  **Choose from contacts** as a quiet white row ("Someone who isn't in your sitters"). Priya has four saved by
+  default; `/sitter-v3-share-none/` is the nobody-saved state (contacts first, as on 25 Nov). A saved sitter who is
+  also in Contacts shows as "In your sitters" (disabled) in the picker, so nobody is listed twice. With contacts
+  off (`?contacts=denied`) saved sitters still share.
 - **L5 Playdate**: one kid, "We can pick up and drop off", parent rows ("Leo's mom"), Message → `playdateDM()`.
 - **L6 Birthday**: From / Until, place before cover, class chosen after Send invites. `PARTY_STYLES` = Birthday-friendly
   venues, Parks and playgrounds, Restaurants; search starts near home, "Another area" re-searches (`otherArea()`).
