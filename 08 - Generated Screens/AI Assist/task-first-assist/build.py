@@ -8,6 +8,7 @@ Assist home (Figma A·1 14892:33659) and thin variants of SSC parts.
     cd site && vercel deploy --prod --yes
 """
 from pathlib import Path
+import base64
 import json, re, shutil, subprocess, sys
 from io import BytesIO
 from PIL import Image
@@ -71,12 +72,27 @@ SITE.mkdir(exist_ok=True)
 for r in ROUTES:
     (SITE / r).mkdir(exist_ok=True)
     (SITE / r / 'index.html').write_text(page)
-# J4: publish only the class chat chrome, without the conversation in the reference.
-with Image.open(HERE / 'research/ref-2026-11-18/class-chat-CHAT-10-8728-99165.png') as chat:
-    chat.crop((0, 0, 393, 265)).save(SITE / 'sitter-class-chat/header.png')
-    chat.crop((0, 750, 393, 852)).save(SITE / 'sitter-class-chat/composer.png')
+# Embed the current compact chat template in the flow scripts. Each phone owns its
+# tab state and draft. Its existing booking cards and listeners stay in the slotted log.
+chat_template = (HERE.parents[1] / 'Chat/subgroup-chat-compact.html').read_text()
+chat_styles = chat_template.split('<style>', 1)[1].split('</style>', 1)[0]
+chat_markup = chat_template.split('<body>', 1)[1].split('<script>', 1)[0]
+chat_init = chat_template.split('<script>', 1)[1].split('initSproutThread(document);', 1)[0]
+thread_markup = ('<style>' + chat_styles +
+                 ':host{display:flex;flex:1;min-height:0;font:14px Inter,Arial,sans-serif;color:#193d2a}main{width:100%;height:100%}'
+                 '#chat{display:flex;flex-direction:column;padding:0}::slotted(.sprout-log){flex:1;min-height:0;overflow:auto}'
+                 '</style>' + chat_markup)
+thread_runtime = ('(() => {\n' + chat_init +
+                  '\nwindow.mountSproutThread = function(container, log, options) {'
+                  'const host = document.createElement("div");'
+                  'const root = host.attachShadow({mode:"open"});'
+                  f'root.innerHTML = {json.dumps(thread_markup)};'
+                  'root.getElementById("chat").append(document.createElement("slot"));'
+                  'log.classList.add("sprout-log"); host.append(log); container.append(host);'
+                  'return initSproutThread(root, {...options,log}); }; })();')
 for f in ['app.css', 'app.js', 'flows.js', 'date-night.js', 'date-night-map.js', 'date-night-map.css', 'sitter-v3.js', 'sitter-v3.css', 'ui-directions.js', 'ui-directions.css']:
     shutil.copy2(APP / f, SITE / f)
+(SITE / 'sitter-v3.js').write_text(thread_runtime + '\n' + (APP / 'sitter-v3.js').read_text())
 # B3 review: the three date night directions side by side
 (SITE / 'date-night').mkdir(exist_ok=True)
 # The self-contained review phones use the same lock-screen component as the app.
@@ -98,7 +114,7 @@ if (APP / 'sprout-map.html').exists():   # I1 (17 Nov): whole-Sprout map; data i
 (SITE / 'other-side').mkdir(exist_ok=True)
 (SITE / 'other-side' / 'index.html').write_text((APP / 'other-side.html').read_text())
 (SITE / 'receiver').mkdir(exist_ok=True)
-(SITE / 'receiver' / 'index.html').write_text(push_demo('receiver.html'))
+
 (SITE / 'sitter-reply').mkdir(exist_ok=True)
 (SITE / 'sitter-reply' / 'index.html').write_text((APP / 'sitter-reply.html').read_text())
 (SITE / 'sitter-profile' / 'index.html').write_text((APP / 'sitter-profile.html').read_text())
@@ -118,6 +134,68 @@ shutil.copy2(APP / 'brief-date-options.html', SITE / 'brief-date-options' / 'ind
 # L2 (19 Nov): the one link for Tony, every flow from its start
 (SITE / 'review').mkdir(exist_ok=True)
 (SITE / 'review' / 'index.html').write_text((APP / 'review.html').read_text())
+
+# Syed’s approved Room Parents card, built from the two option 3 reference states.
+# Embed the local styles and artwork so Syed can open this HTML from the handoff.
+concepts = (APP / 'ride-card-concepts.html').read_text()
+def comparison_part(name):
+    return concepts.split(f'<!--{name}_START-->', 1)[1].split(f'<!--{name}_END-->', 1)[0].strip()
+
+# Tony, 7 Dec: his "3rd option" was Direction B, the route map on the card (not C's short card + sheet).
+ride_card = comparison_part('MAP_CARD')
+sheet = comparison_part('RIDE_SHEET')
+sheet = sheet.replace('<div class="sheet"><span class="grab"></span>',
+                      '<dialog id="ride-details" class="sheet" aria-labelledby="ride-title">'
+                      '<button class="close-sheet" aria-label="Close ride details"><span class="grab"></span></button>')
+sheet = sheet.removesuffix('</div>') + '</dialog>'
+# Use the approved Chatify implementation itself for the surrounding conversation.
+# The ride comparison contributes only its compact card, sheet and map behavior.
+compact_demo = (chat_template.replace('Miss Taylor’s Class', 'Room Parents')
+                .replace('Miss Taylor Class · Sprout', 'Room Parents · Carpool ride card')
+                .replace('10 members', '7 members'))
+compact_demo = re.sub(r'<img class="teacher-photo"[^>]+>',
+                      '<span class="group-avatar" aria-hidden="true">RP</span>', compact_demo, count=1)
+# Populate the existing message component, then move the ride card below its message.
+message = comparison_part('COMPACT_CHAT').split('<small>Syed Tauret</small>', 1)[1].split('</div>', 1)[0]
+seed = ("portraits['Syed Tauret'] = 'assets/sitters/man.webp';\n"
+        f"addMessage('Syed Tauret', {json.dumps(message)}, '7:12');\n"
+        "chat.append(document.getElementById('ride-card').content);\n")
+seed_start = compact_demo.index("addMessage('Jessica Lane'")
+seed_end = compact_demo.index('}\nconst file=', seed_start)
+compact_demo = compact_demo[:seed_start] + seed + compact_demo[seed_end:]
+compact_demo = compact_demo.replace('<script>', f'<template id="ride-card">{ride_card}</template>\n<script>', 1)
+
+# Include the ride styles without the comparison page's imitation chat chrome.
+tokens = re.search(r':root\{[^}]+\}', concepts).group()
+ride_styles = concepts.split('/* the ride card:', 1)[1].split('*/', 1)[1].split('/* The selected option', 1)[0]
+dialog_styles = concepts.split('dialog.sheet{', 1)[1].split('</style>', 1)[0]
+ride_head = ('<link rel="icon" href="data:,"><meta name="robots" content="noindex, nofollow">' +
+             ''.join(re.findall(r'<link[^>]+href="https://unpkg.com/@phosphor-icons/[^>]+>', concepts)) +
+             '<style>' + tokens + (APP / 'date-night-map.css').read_text() + ride_styles +
+             'dialog.sheet{' + dialog_styles +
+             ".ride,.sheet{--serif:Playfair,Georgia,serif}.ride{margin-left:46px}.sheet .av{border-radius:50%;background-size:cover;background-position:center}"
+             ".group-avatar{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:50%;background:var(--ink);color:white;font:600 12px Playfair,Georgia,serif}"
+             '</style>')
+compact_demo = compact_demo.replace('</head>', ride_head + '</head>')
+ride_script = concepts[concepts.index('<script>'):]
+compact_demo = compact_demo.replace('</body></html>', ride_script)
+for art in ['illus/carpool.webp', 'sitters/man.webp', 'jake.webp', 'la-school.webp']:
+    data = base64.b64encode((APP / 'assets' / art).read_bytes()).decode('ascii')
+    compact_demo = compact_demo.replace('assets/' + art, 'data:image/webp;base64,' + data)
+(SITE / 'carpool-group-chat').mkdir()
+(SITE / 'carpool-group-chat' / 'index.html').write_text(compact_demo)
+
+# Both the linked phones and Open full screen use the approved card, map and sheet.
+receiver = push_demo('receiver.html').replace('<!--THREAD_RUNTIME-->', '<script>' + thread_runtime + '</script>')
+ride_functions = 'function rideMap(' + ride_script.split('function rideMap(', 1)[1].split('/* End shared ride sheet */', 1)[0]
+receiver_ride_styles = ('<style>@scope (.ride-thread){' +
+                        (APP / 'date-night-map.css').read_text() + ride_styles + '}' +
+                        'dialog.sheet{' + dialog_styles + '</style>')
+receiver = receiver.replace('<!--RIDE_PARTS-->', receiver_ride_styles +
+                            '<template id="ride-parts">' + ride_card + '</template>' +
+                            '<script>' + ride_functions + '</script>')
+(SITE / 'receiver/index.html').write_text(receiver.replace('src="assets/illus/carpool.webp"', 'src="/assets/illus/carpool.webp"'))
+
 # M3 (19 Nov): carpool directions A + B side by side, review only until Ahmad picks one
 (SITE / 'carpool').mkdir(exist_ok=True)
 (SITE / 'carpool' / 'index.html').write_text((APP / 'carpool-review.html').read_text())

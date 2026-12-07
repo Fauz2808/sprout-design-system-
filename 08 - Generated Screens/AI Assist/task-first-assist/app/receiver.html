@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<link rel="icon" href="/assets/app-icon-180.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -96,9 +97,19 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
 .ts-send{display:block;width:100%;height:50px;margin-top:16px;border-radius:999px;background:var(--brand);color:#fff;font:500 16px var(--serif)}
 .ts-send:disabled{opacity:.45}
 .ts-none{display:block;width:100%;height:42px;margin-top:6px;background:transparent;color:var(--subtle);font:500 14px var(--serif)}
+.compact-ride{--line:#dfe9e1}
 .ride.done{border-color:var(--brand);background:#f3f8f4}
 .comp{flex:none;margin:10px 12px 30px;height:44px;border-radius:999px;background:#fff;border:1px solid #e6e1d6;display:flex;align-items:center;padding:0 16px;font-size:14px;color:#a49a88}
 
+.view.chat .sprout-log{padding:17px 16px;justify-content:flex-start;overflow:auto;gap:16px}
+.view.chat .sprout-log>*{flex:none}
+.chat .m{gap:9px}.chat .m .av{width:37px;height:37px}
+.chat .m .b{max-width:285px;line-height:1.48;border-radius:13px 13px 13px 4px;background:#ebe6db}
+.chat .m.me .b,.chat .sprout-log .own .bubble{background:#e1e9e2;color:var(--strong);border-radius:13px 13px 4px 13px}
+.chat .sprout-log .own{align-self:flex-end}.chat .sprout-log .own .bubble{padding:9px 12px}.sprout-log .own time{font-size:10px;margin-left:8px}
+#phone:has(.view.chat:not([hidden]))>.home{display:none}
+.compact-ride [hidden],dialog.ride-sheet [hidden]{display:none!important}
+dialog.ride-sheet .av{border-radius:50%;background-position:center;background-size:cover}
 /* iOS Messages, group text */
 .sms{display:flex;flex-direction:column;background:#fff;font-family:var(--ios)}
 .sms .top{flex:none;padding:52px 12px 8px;text-align:center;border-bottom:1px solid #e5e5ea;background:rgb(249 249 249 / .94);position:relative}
@@ -133,9 +144,11 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
 .sms .comp.lk input{font-family:var(--ios)}
 </style>
 <!--SHARED_PUSH-->
+<!--THREAD_RUNTIME-->
 </head>
 <body>
 <div id="phone" aria-live="polite"></div>
+<!--RIDE_PARTS-->
 <script>
 (() => {
   const A = '/assets/';
@@ -155,22 +168,79 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
   const hint = on => phone.querySelectorAll('[data-yes]').forEach(b => b.classList.toggle('nudge', !!on));
   const TONY = A + 'tony.webp', PRIYA = A + 'priya.webp', SPROUT = A + 'app-icon-180.png', ALEX = A + 'sitters/woman.webp', CLOVER = A + 'assist-clover.webp';
 
+  const tl = m => { const h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
+  const teamRequest = {
+    riders:'Jake', kids:[{n:'Jake', age:5, cls:'Miss Poole’s class', img:A + 'jake.webp'}],
+    day:'Sat, Aug 1', at:{m:570,l:'9:30 AM'}, duration:35, dist:'0.8 mi from you',   // 27.6 mi to Cedar Park on the highway, so 35 min, not 12 (7 Dec)
+    pickup:{label:'Banks Court', address:'10212 Banks Court, Austin', c:[30.19312,-97.82743]},
+    dropoff:{label:'Lakeline Park', address:'1200 Lakeline Boulevard, Cedar Park', c:[30.50352,-97.80112]},
+  };
+  // OSRM road geometry for the two saved demo routes. Edited pins still show their actual locations.
+  const demoRoutes = {
+    '30.19312,-97.82743/30.22781,-97.81874':{miles:4.0,points:[[30.19302,-97.827491],[30.194652,-97.830861],[30.195042,-97.830599],[30.196228,-97.829099],[30.198528,-97.827447],[30.199045,-97.825324],[30.199327,-97.821829],[30.200721,-97.81932],[30.20724,-97.815316],[30.208196,-97.817955],[30.21394,-97.830147],[30.22941,-97.82036],[30.228085,-97.818602]]},
+    '30.19312,-97.82743/30.50352,-97.80112':{miles:27.6,points:[[30.19302,-97.827491],[30.195042,-97.830599],[30.198528,-97.827447],[30.200721,-97.81932],[30.20724,-97.815316],[30.214411,-97.831463],[30.219732,-97.836209],[30.236548,-97.823601],[30.244248,-97.80813],[30.256962,-97.799635],[30.269825,-97.775209],[30.279635,-97.767287],[30.298154,-97.758187],[30.337066,-97.755261],[30.378653,-97.739308],[30.392631,-97.746348],[30.409524,-97.745114],[30.422935,-97.748008],[30.437431,-97.775968],[30.447416,-97.789929],[30.483999,-97.804429],[30.496571,-97.802796],[30.502591,-97.807894],[30.503475,-97.811831],[30.503465,-97.801065]]},
+  };
+  /* Tony, 7 Dec: the approved card is Direction B, the route map on the card (ride-card-concepts.html, MAP_CARD).
+     No Ride details sheet: map, distance + drive, pickup, drop-off, open state, the two answers and Reply. */
+  function addCompactRide(view, request, reply){
+    view.classList.add('ride-thread');
+    const card = document.querySelector('#ride-parts').content.cloneNode(true).querySelector('.ride');
+    card.classList.add('compact-ride');
+    const pickup = request.pickup || {label:request.from,address:request.pickAddr};
+    const dropoff = request.dropoff || {label:request.to};
+    const road = demoRoutes[[pickup.c,dropoff.c].join('/')];
+    const kids = request.kids || [];
+    const names = kids.map(k => k.age ? k.n + ', ' + k.age : k.n).join(' and ') || request.riders;
+    const distance = (request.dist || '').split(' · ')[0];
+    /* "10212 Banks Court" when the label is part of the address, else "Lakeline Park, 1200 Lakeline Boulevard" */
+    const place = stop => !stop.address ? stop.label : stop.address.includes(stop.label) ? stop.address.split(',')[0] : stop.label + ', ' + stop.address.split(',')[0];
+    card.querySelector('.h b').textContent = 'Ride for ' + names;
+    card.querySelector('.h small').textContent = request.day + ' · From Tony';
+    const [far, pick, drop] = card.querySelectorAll('.f');
+    const drive = [request.duration && request.duration + ' min drive', road && road.miles + ' mi'].filter(Boolean).join(', ');
+    far.lastChild.textContent = [distance, drive].filter(Boolean).join(' · ');
+    far.hidden = !far.lastChild.textContent;
+    const map = card.querySelector('[data-ride-map]');
+    const hasMap = [pickup,dropoff].every(s => Array.isArray(s.c) && s.c.length===2 && s.c.every(Number.isFinite));
+    map.hidden = !hasMap;
+    map.setAttribute('aria-label','Pickup and drop-off locations');
+    const route = {
+      pickup:{c:pickup.c,photo:A+'tony.webp',lbl:'Pickup'},
+      drop:{c:dropoff.c,photo:A+(request.act === 'school' ? 'la-school.webp' : 'illus/carpool.webp'),lbl:'Drop-off'},
+      ride:road?.points || [],leg:[],
+    };
+    const [no,yes] = card.querySelectorAll('.two button');
+    no.dataset.no=''; yes.dataset.yes='';
+    const replyBtn = card.querySelector('.reply');
+    replyBtn.textContent = 'Reply to Tony'; replyBtn.dataset.reply = '';
+    replyBtn.onclick = reply;
+    function setPickup(at){
+      const arrival = request.duration ? '~' + tl(at.m + request.duration) : '';
+      pick.lastChild.textContent = 'Pick up ' + at.l + ' at ' + place(pickup);
+      drop.lastChild.textContent = 'Drop off ' + (arrival ? arrival + ' ' : '') + 'at ' + place(dropoff);
+      no.textContent = 'Can’t at ' + at.l.replace(/ [AP]M$/,'');
+    }
+    setPickup(request.at);
+    view.querySelector('.log').append(card);
+    if (hasMap) {
+      let size = '';
+      const fit = () => { const now = map.clientWidth + 'x' + map.clientHeight; if (!map.clientWidth || now === size) return; size = now; rideMap(map, route); };
+      new ResizeObserver(fit).observe(map);
+      map.querySelector('.dnrecenter').onclick = () => rideMap(map, route);
+    }
+    return setPickup;
+  }
   const S = {
     'carpool-chat': {
       who: 'Priya Shah, Leo’s mom, on Jake’s SSC team',
       push: { app: 'Sprout', icon: SPROUT, when: 'now', text: '<b>Jake’s team</b><br>Tony needs a ride for Jake on Saturday at 9:30 AM. Can you help?' },
       thread() {
-        return el(`<section class="view chat">${sb()}
-          <div class="top"><span class="bk"><i class="ph ph-caret-left"></i></span><span class="lg" style="background-image:url(${A}ssc-logo.webp)"></span><div><b>Jake’s team</b><small>SSC Kids · U6 Blue · 12 families</small></div></div>
+        return el(`<section class="view chat">
           <div class="log">
             <div class="m"><span class="av" style="background-image:url(${A}aisha.webp)"></span><div class="b"><small>Aisha · Ava’s mom</small>Great game last week, kids!</div></div>
             <div class="m in"><span class="av" style="background-image:url(${TONY})"></span><div class="b"><small>Tony · Jake’s dad</small>Hi everyone! Could anyone near us take Jake from home to soccer at Lakeline Park on Sat, Aug 1 at 9:30 AM? We’re on Banks Court. Happy to return the favor!</div></div>
-            <div class="ride in" style="animation-delay:.25s"><div class="h"><img src="${A}illus/carpool.webp" alt=""><div><b>Ride for Jake</b><small>Sat, Aug 1 · 9:30 AM</small></div></div>
-              <div class="f"><i class="ph ph-map-pin"></i>Banks Court to Lakeline Park, one way</div>
-              <div class="f"><i class="ph ph-navigation-arrow"></i>0.8 mi from you · Leo plays too</div>
-              <div class="two"><button data-no>Can’t at 9:30</button><button class="go" data-yes>I can drive</button></div>
-              <button class="reply" data-reply>Reply to Tony</button></div>
-          </div><div class="comp">Message Jake’s team</div></section>`);
+
+          </div></section>`);
       },
       /* C1 (Tony, 20 Nov US): "There should be those pre-automated selections... confirm, I can't, or reply. If they hit
          confirm, there needs to be that confirmation widget... saved to your calendars." The ride card becomes the
@@ -179,7 +249,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
         const card = view.querySelector('.ride');
         card.classList.add('done');
         card.querySelector('[data-reply]')?.remove();
-        if (moved) card.querySelector('.h small').textContent = `Sat, Aug 1 · ${at}`;
+        if (moved) { const [hour, minute] = at.split(' ')[0].split(':').map(Number); updateTeamTime({l:at,m:hour*60+minute}); }
         (card.querySelector('.two') || card.querySelector('.wait')).replaceWith(el(`<div class="conf in"><div class="ch"><i class="ph-fill ph-check-circle"></i>You’re driving Jake</div>
           <div class="f"><i class="ph ph-clock"></i>Pick up at ${at} · 10212 Banks Court</div>
           <div class="f"><i class="ph ph-flag-checkered"></i>Drop off at Lakeline Park</div>
@@ -233,8 +303,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
       who: 'Aisha Khan, Ava’s mom. Asked in Sprout, second on Tony’s list',
       push: { app: 'Sprout', icon: SPROUT, when: 'now', text: '<b>Tony Martin</b><br>Want to share Jake’s rides to soccer? Saturdays through Oct 31, we’d take turns driving.' },
       thread() {
-        return el(`<section class="view chat">${sb()}
-          <div class="top"><span class="bk"><i class="ph ph-caret-left"></i></span><span class="lg" style="background-image:url(${TONY})"></span><div><b>Tony Martin</b><small>Jake’s dad · Jake’s team</small></div></div>
+        return el(`<section class="view chat">
           <div class="log">
             <div class="m in"><span class="av" style="background-image:url(${TONY})"></span><div class="b">Hi Aisha! Want to share Jake’s rides from home to soccer at Lakeline Park? Saturdays through Oct 31, pickup at 9:30 AM, one way. We’d take turns driving. Tony</div></div>
             <div class="ride in" style="animation-delay:.25s"><div class="h"><img src="${A}illus/carpool.webp" alt=""><div><b>Regular carpool</b><small>Saturdays · 9:30 AM · through Oct 31</small></div></div>
@@ -243,7 +312,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
               <div class="f"><i class="ph ph-navigation-arrow"></i>1.4 mi from you · Ava plays too</div>
               <div class="two"><button data-no>Can’t this season</button><button class="go" data-yes>We’re in</button></div>
               <button class="reply" data-reply>Reply to Tony</button></div>
-          </div><div class="comp">Message Tony</div></section>`);
+          </div></section>`);
       },
       yes(view) {
         const card = view.querySelector('.ride');
@@ -339,14 +408,24 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
     'carpool-chat':fromText(s.push, 'group', A + 'ssc-logo.webp'),
     'carpool-regular':fromText(s.push, 'person', TONY)
   }[v] || fromText(s.push, 'contact', TONY));
+  let updateTeamTime;
   const thread = s.thread(); thread.hidden = true;
+  if (thread.matches('.chat')) {
+    const group = v !== 'carpool-regular';
+    const ui = window.mountSproutThread(thread, thread.querySelector('.log'), {
+      title:group ? 'Jake’s team' : 'Tony Martin', subtitle:group ? 'SSC Kids · U6 Blue · 12 families' : 'Jake’s dad · Jake’s team',
+      photo:group ? A + 'ssc-logo.webp' : TONY, direct:!group,
+    });
+    if (group) updateTeamTime = addCompactRide(thread,teamRequest,() => ui.input.focus());
+    else thread.querySelector('[data-reply]').onclick = () => ui.input.focus();
+  }
   phone.append(lock, thread, el('<span class="home"></span>'));
   phone.querySelector('.home').classList.add('light');
   const open = () => { lock.hidden = true; thread.hidden = false; phone.querySelector('.home').classList.remove('light'); hint(true); };
   lock.querySelector('.pn').onclick = open;
   thread.querySelectorAll('[data-yes]').forEach(b => b.onclick = () => { hint(false); s.yes(thread); });
   thread.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { hint(false); s.no(thread); });
-  thread.querySelectorAll('[data-reply]').forEach(b => b.onclick = () => { hint(false); s.reply && s.reply(thread); });
+  if (!thread.matches('.chat')) thread.querySelectorAll('[data-reply]').forEach(b => b.onclick = () => { hint(false); s.reply && s.reply(thread); });
   /* in the presentation page the phones play on their own if nobody taps: open after 3 s */
   if (new URLSearchParams(location.search).get('auto') !== '0') setTimeout(() => { if (!lock.hidden) open(); }, 3200);
 
@@ -356,8 +435,8 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
   function linked(){
     const ch = new BroadcastChannel('sprout-link-' + LINK), send = m => ch.postMessage(m);
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
-    const tl = m => { const h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
-    let ask = null, view = null, lock = null;
+
+    let ask = null, view = null, lock = null, updateRideTime;
     const reset = () => {
       phone.innerHTML = '';
       /* row 06 (class group): same clock as the class parents' lock screens (Ahmad, 25 Nov) */
@@ -367,7 +446,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
     };
     reset();
     const sms = () => ask.kind === 'text' || ask.kind === 'sitter';
-    const add = node => view.querySelector('.log').append(node);
+    const add = node => { const log = view.querySelector('.log'); log.append(node); log.scrollTop = log.scrollHeight; };
     const smsFrom = (from, text, href) => {
       add(el(`<span class="who in">${from}</span>`)); const r = el(`<div class="row in"><span class="av" style="background-image:url(${from === 'Sprout' ? SPROUT : TONY})"></span><div class="bb"></div></div>`);
       const bb = r.querySelector('.bb'), m = href && /sprout\.app\/\S+/.exec(text);
@@ -386,15 +465,10 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
     const sys = (icon, html) => add(el(`<div class="sys in"><i class="${icon}"></i>${html}</div>`));
     const composer = ph => `<form class="comp lk"><input placeholder="${ph}" aria-label="${ph}" autocomplete="off"></form>`;
     const card = () => view.querySelector('.ride');
-    const setState = node => { const c = card(); c.querySelector('[data-reply]')?.remove(); (c.querySelector('.two') || c.querySelector('[data-st]')).replaceWith(node); };
+    const setState = node => { const c = card(); c.querySelector('[data-reply]')?.remove(); c.querySelector('.state')?.remove(); (c.querySelector('.two') || c.querySelector('[data-st]')).replaceWith(node); };
     const state = (html, cls = 'f in') => { const n = el(`<div class="${cls}" data-st style="margin-top:12px">${html}</div>`); setState(n); };
 
     /* the four threads */
-    const rideCard = a => el(`<div class="ride in" style="animation-delay:.25s"><div class="h"><img src="${A}illus/carpool.webp" alt=""><div><b>Ride for ${esc(a.riders)}</b><small>${esc(a.day)} · ${a.at.l}</small></div></div>
-      <div class="f"><i class="ph ph-map-pin"></i>${esc(a.from)} to ${esc(a.to)}${a.back ? `, back at ${a.back}` : ', one way'}</div>
-      <div class="f"><i class="ph ph-navigation-arrow"></i>${esc(a.dist)}</div>
-      <div class="two"><button data-no>Can’t at ${a.at.l.replace(/ [AP]M$/, '')}</button><button class="go" data-yes>I can drive</button></div>
-      <button class="reply" data-reply>Reply to Tony</button></div>`);
     const regularCard = a => el(`<div class="ride in" style="animation-delay:.25s"><div class="h"><img src="${A}illus/carpool.webp" alt=""><div><b>${esc(a.title)}</b><small>${esc(a.when)}</small></div></div>
       <div class="f"><i class="ph ph-map-pin"></i>${esc(a.route)}</div>
       <div class="f"><i class="ph ph-arrows-left-right"></i>Two families, you take turns</div>
@@ -419,13 +493,18 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
         view.querySelector('[data-no]').onclick = () => { hint(false); answer('no', quick[1]); };
       } else {
         const chat = a.kind === 'chat', ride = chat || a.kind === 'dm';
-        view = el(`<section class="view chat">${sb()}
-          <div class="top"><span class="bk"><i class="ph ph-caret-left"></i></span><span class="lg" style="background-image:url(${chat ? (a.act === 'soccer' ? A + 'ssc-logo.webp' : SPROUT) : TONY})"></span><div><b>${chat ? esc(a.chat) : 'Tony Martin'}</b><small>${chat ? esc(a.size) : 'Jake’s dad'}</small></div></div>
-          <div class="log"></div>${composer(chat ? 'Message ' + esc(a.chat) : 'Message Tony')}</section>`);
+        view = el(`<section class="view chat">
+          <div class="log"></div></section>`);
         phone.insertBefore(view, phone.querySelector('.home'));
         fromTony(a.text);
-        add(ride ? rideCard(a) : regularCard(a));
-        view.querySelector('[data-reply]').onclick = () => view.querySelector('.comp input').focus();
+        if (!ride) add(regularCard(a));
+        const ui = window.mountSproutThread(view, view.querySelector('.log'), {
+          title:chat ? a.chat : 'Tony Martin', subtitle:chat ? a.size : 'Jake’s dad', direct:!chat,
+          photo:chat ? (a.act === 'soccer' ? A + 'ssc-logo.webp' : SPROUT) : TONY,
+          send:text => { mine(text); send({ t:'text', text }); },
+        });
+        if (ride) updateRideTime = addCompactRide(view,a,() => ui.input.focus());
+        else view.querySelector('[data-reply]').onclick = () => ui.input.focus();
         view.querySelector('[data-yes]').onclick = () => {
           hint(false);
           if (ride) confirmRide(a.at, false); else state('<span class="spin"></span>You’re in · Tony is setting the turns', 'f wait in');
@@ -434,7 +513,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
         view.querySelector('[data-no]').onclick = () => { hint(false); if (ride) whenCould(a); else { state('<i class="ph ph-x-circle"></i>You said you can’t this season. Only Tony sees it.'); card().querySelector('[data-st]').style.color = 'var(--subtle)'; send({ t:'no' }); } };
       }
       view.hidden = true;
-      view.querySelector('form').onsubmit = e => {
+      if (sms()) view.querySelector('form').onsubmit = e => {
         e.preventDefault();
         const i = view.querySelector('form input'), text = i.value.trim();
         if (!text) return;
@@ -444,7 +523,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inhe
     };
     const confirmRide = (at, moved) => {
       const c = card(); c.classList.add('done');
-      c.querySelector('.h small').textContent = `${ask.day} · ${at.l}`;
+      updateRideTime(at);
       setState(el(`<div class="conf in" data-st><div class="ch"><i class="ph-fill ph-check-circle"></i>You’re driving ${esc(ask.riders)}</div>
         <div class="f"><i class="ph ph-clock"></i>Pick up at ${at.l} · ${esc(ask.pickAddr)}</div>
         <div class="f"><i class="ph ph-flag-checkered"></i>Drop off at ${esc(ask.to)}</div>

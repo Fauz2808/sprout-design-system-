@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ride card, more information · 3 directions · Sprout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+<link rel="stylesheet" href="date-night-map.css">
+<!-- 3 Dec 2026. Tony on Mohit's build of the class-chat ride card (Syed asks for a ride for James):
+     "we need to retool this UI it needs more information please".
+     The RN card shows title, date+time, one route line, one button. The prototype card (receiver.html, ?v=carpool-chat)
+     already carried distance-from-you, Can't at <time> and Reply to <parent>; the build dropped them.
+     Three directions for the same request. Parts and tokens are receiver.html's .ride card; nothing new invented
+     beyond the route map. Pick one, then it goes into receiver.html + the handoff. -->
+<style>
+:root{--bg:#f4f1ea;--white:#fff;--strong:#1d2a22;--ink:#1e3e2b;--text:#333d36;--subtle:#6b746d;--soft:#ebe7de;--field:#f1eee7;--brand:#186338;--tint:#e3efe6;--line:#dfe9e1;
+  --serif:'Playfair Display',Georgia,serif;--sans:Inter,-apple-system,system-ui,sans-serif;--ios:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:#e7e2d7;font:15px/1.4 var(--sans);color:var(--text);-webkit-font-smoothing:antialiased}
+button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inherit}
+
+/* page */
+.pg{padding:40px 48px 60px}
+.pg h1{margin:0;font:500 34px var(--serif);color:var(--ink)}
+.pg .lede{max-width:880px;margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--text)}
+.need{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0;list-style:none}
+.need li{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#fff;font-size:13px;color:var(--strong)}
+.need li i{color:var(--brand);font-size:16px}
+.row{display:flex;gap:36px;margin-top:36px;overflow-x:auto;padding-bottom:20px;align-items:flex-start}
+.col{flex:none;width:393px}
+.col header{min-height:118px;margin-bottom:14px}
+.col header .tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--brand);color:#fff;font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase}
+.col header .tag.ref{background:#8a8172}
+.col header h2{margin:8px 0 4px;font:500 22px var(--serif);color:var(--ink)}
+.col header p{margin:0;font-size:13.5px;line-height:1.45;color:var(--subtle)}
+
+/* phone */
+.phone{position:relative;width:393px;height:852px;overflow:hidden;background:var(--bg);border-radius:48px;box-shadow:0 0 0 10px #1d241f,0 30px 60px rgb(0 0 0 / .25);display:flex;flex-direction:column}
+.sb{position:absolute;z-index:30;top:0;left:0;right:0;height:50px;padding:16px 30px 0 44px;display:flex;justify-content:space-between;font:600 16px var(--ios);color:#111}
+.sb i{font-size:15px;margin-left:4px}
+.home{position:absolute;z-index:40;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#111}
+
+/* class chat header, as in the RN build */
+.top{flex:none;padding:58px 16px 0;background:var(--bg)}
+.top .r{display:flex;align-items:center;gap:10px}
+.top .bk{width:38px;height:38px;border-radius:50%;background:var(--tint);display:grid;place-items:center;color:var(--brand);font-size:18px}
+.top .lg{width:42px;height:42px;border-radius:50%;background:#1e3e2b;display:grid;place-items:center;color:#fff;font:600 12px var(--serif)}
+.top b{display:block;font:500 20px var(--serif);color:var(--ink)}
+.top small{font-size:12.5px;color:var(--subtle)}
+.top .ed{margin-left:auto;color:var(--brand);font-size:22px}
+.tabs{display:flex;gap:20px;margin-top:12px;padding:0 4px;border-bottom:1px solid #ddd8cd}
+.tabs span{padding:8px 0 10px;font-size:14px;color:var(--subtle);display:flex;align-items:center;gap:5px}
+.tabs span.on{color:var(--brand);font-weight:500;box-shadow:inset 0 -2px var(--brand)}
+
+.log{flex:1;overflow:hidden;padding:12px 14px 0;display:flex;flex-direction:column;gap:10px;justify-content:flex-end}
+.m{display:flex;gap:8px;align-items:flex-end}
+.av{width:30px;height:30px;border-radius:50%;background:center/cover #ddd;flex:none}
+.m .b{max-width:82%;padding:9px 12px;border-radius:16px 16px 16px 4px;background:#fff;font-size:14px;line-height:1.38;color:#283329}
+.m .b small{display:block;margin-bottom:2px;font-size:11px;font-weight:600;color:var(--brand)}
+.comp{flex:none;margin:10px 12px 30px;height:44px;border-radius:999px;background:#fff;border:1px solid #e6e1d6;display:flex;align-items:center;padding:0 16px;font-size:14px;color:#a49a88}
+
+/* the ride card: receiver.html .ride, extended */
+.ride{margin-left:38px;padding:13px;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 18px -10px rgb(30 50 30 / .3)}
+.ride .h{display:flex;align-items:center;gap:10px}
+.ride .h img{width:40px;height:40px}
+.ride .h b{display:block;font:500 17px var(--serif);color:var(--ink)}
+.ride .h small{font-size:12.5px;color:var(--subtle)}
+.ride .f{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;color:var(--strong)}
+.ride .f i{color:var(--brand);font-size:17px;flex:none}
+.ride .two{display:flex;gap:8px;margin-top:12px}
+.ride .two button{flex:1;height:42px;border-radius:999px;font:500 15px var(--serif);background:var(--field);color:var(--ink)}
+.ride .two button.go{background:var(--brand);color:#fff}
+.ride .reply{display:block;width:100%;margin-top:6px;height:34px;border-radius:999px;color:var(--brand);font:500 14px var(--serif)}
+
+/* who: the kid, the parent */
+.kid{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 10px;border-radius:14px;background:var(--field)}
+.kid .av{width:36px;height:36px}
+.kid b{display:block;font-size:14px;font-weight:600;color:var(--strong)}
+.kid small{display:block;font-size:12px;color:var(--subtle)}
+.kid .pa{margin-left:auto;text-align:right}
+
+/* where + when: two stops */
+.stops{position:relative;margin-top:12px;padding-left:22px}
+.stops::before{content:"";position:absolute;left:6px;top:10px;bottom:22px;border-left:2px dashed #b9cfbf}
+.stop{position:relative;padding-bottom:10px}
+.stop:last-child{padding-bottom:0}
+.stop::before{content:"";position:absolute;left:-22px;top:4px;width:10px;height:10px;border-radius:50%;background:#fff;border:2.5px solid var(--brand)}
+.stop.end::before{background:var(--brand)}
+.stop .t{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600;color:var(--strong)}
+.stop .t em{font-style:normal;font-weight:600;color:var(--brand);white-space:nowrap}
+.stop small{display:block;font-size:12.5px;color:var(--subtle);line-height:1.35}
+
+/* facts */
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.facts span{display:flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;background:var(--tint);font-size:12px;font-weight:500;color:var(--ink)}
+.facts span i{font-size:14px;color:var(--brand)}
+.facts span.warn{background:#fbefd9;color:#6b4a12}.facts span.warn i{color:#a8711b}
+.state{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--subtle)}
+.state .dot{width:7px;height:7px;border-radius:50%;background:#2f9e5b;box-shadow:0 0 0 3px #d9efe1}
+
+/* route map = the playdate / birthday place map (sitter-v3.js partyMap + date-night-map.css):
+   OSM tiles toned like party-map, green house pin = your home, photo pins with label pills, recenter, OSM credit.
+   Added on top: the road route, brand green on a white casing (pickup to drop-off), and a grey dotted leg from your home to the pickup. */
+.ride .party-map,.sheet .party-map{margin:12px 0 0;border-radius:12px}
+.party-map .dnlayer{aspect-ratio:auto;background:none;width:100%;height:100%;transition:none}
+.party-map .party-map-tiles{position:absolute;inset:0;pointer-events:none;filter:saturate(.43) sepia(.16)}
+.party-map-tiles img{display:block;position:absolute;width:256px;height:256px;max-width:none}
+.party-map-credit{position:absolute;bottom:3px;left:5px;z-index:4;padding:2px 4px;border-radius:4px;background:var(--bg);color:var(--strong);font-size:10px;text-decoration:none}
+.party-map .rline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.party-map .dnpin{cursor:default}
+.party-map .dnpin.on{width:44px;height:44px;margin:-22px 0 0 -22px}
+
+/* C: details link + sheet */
+.more{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:6px;height:32px;color:var(--brand);font:500 13.5px var(--sans)}
+.scrim{position:absolute;inset:0;z-index:20;background:rgb(0 0 0 / .32)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:25;max-height:88%;padding:10px 18px 30px;border-radius:24px 24px 0 0;background:var(--bg);box-shadow:0 -10px 30px rgb(0 0 0 / .18);overflow:hidden}
+.sheet .grab{display:block;width:38px;height:5px;margin:0 auto 12px;border-radius:3px;background:#d4cec2}
+.sheet .map{margin:0;border-radius:16px;height:150px}
+.sheet h3{margin:14px 0 2px;font:500 22px var(--serif);color:var(--ink)}
+.sheet .sub{font-size:13px;color:var(--subtle)}
+.sheet .card{margin-top:12px;padding:12px;border-radius:16px;background:#fff}
+.sheet .card .lbl{font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--subtle);margin-bottom:8px}
+.sheet .card .stops{margin-top:0}
+.sheet .kid{margin-top:0;background:transparent;padding:0}
+.sheet .two{display:flex;gap:8px;margin-top:14px}
+.sheet .two button{flex:1;height:46px;border-radius:999px;font:500 15.5px var(--serif);background:#fff;color:var(--ink)}
+.sheet .two button.go{background:var(--brand);color:#fff}
+.sheet .reply{display:block;width:100%;margin-top:4px;height:34px;color:var(--brand);font:500 14px var(--serif)}
+/* The selected option uses the same card and sheet as the comparison above. */
+body.compact-demo{min-height:100dvh;display:grid;place-items:center}
+.compact-demo .phone{border-radius:0;box-shadow:none;width:min(100%,393px);height:min(100dvh,852px)}
+.compact-demo .log{overflow:auto;justify-content:safe flex-end}
+dialog.sheet{position:fixed;top:auto;bottom:max(0px,calc((100dvh - 852px)/2));margin:0 auto;width:min(100%,393px);max-width:100%;max-height:min(88dvh,750px);border:0;overflow-y:auto;color:var(--text)}
+dialog.sheet{transform:translateY(calc(100% + max(0px,(100dvh - 852px)/2)));transition:transform .38s cubic-bezier(.2,.9,.3,1)}
+dialog.sheet.on{transform:none}
+dialog.sheet::backdrop{background:rgb(0 0 0 / .32);opacity:0;transition:opacity .3s}
+dialog.sheet.on::backdrop{opacity:1}
+@media (prefers-reduced-motion:reduce){
+  dialog.sheet,dialog.sheet::backdrop{transition:none}
+}
+.sheet button.close-sheet{display:grid;place-items:center;width:100%;min-height:30px;margin:-8px auto 0}
+.sheet button.close-sheet .grab{margin:0}
+</style>
+</head>
+<body>
+<div class="pg">
+  <h1>Ride card: more information</h1>
+  <p class="lede">Tony, 3 Dec, on Mohit's build: “we need to retool this UI it needs more information please.” The built card says only the title, day and time, one route line and I can drive. A parent deciding to drive someone else's kid needs to know these things before tapping yes:</p>
+  <ul class="need">
+    <li><i class="ph ph-baby"></i>Which kid, how old, whose</li>
+    <li><i class="ph ph-map-pin"></i>Real pickup and drop-off addresses (“home” means nothing to the driver)</li>
+    <li><i class="ph ph-clock"></i>Pickup time and when they'd be done</li>
+    <li><i class="ph ph-navigation-arrow"></i>How far it is from them</li>
+    <li><i class="ph ph-circle"></i>Still open, or already taken</li>
+  </ul>
+  <p class="lede">Same request in all three. Answers stay as decided on 20 Nov: I can drive, Can't at 7:30 (opens the times sheet), Reply to Syed. One-time ride: the first yes drives.</p>
+
+  <div class="row">
+
+    <!-- REF: what's built -->
+    <div class="col">
+      <header><span class="tag ref">Built now</span><h2>Mohit's build, for reference</h2><p>Title, day, one route line, one button. No kid, no addresses, no distance, no way to say “not at 7:30” or ask a question.</p></header>
+      <div class="phone">
+        <div class="sb"><span>7:12</span><span><i class="ph-fill ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph-fill ph-battery-half"></i></span></div>
+        <div class="top"><div class="r"><span class="bk"><i class="ph ph-caret-left"></i></span><span class="lg">RP</span><div><b>Room Parents</b><small>7 Members</small></div><i class="ph ph-pencil-simple ed"></i></div>
+          <div class="tabs"><span class="on">Chat</span><span>Calendar</span><span>Updates</span><span>Links</span></div></div>
+        <div class="log">
+          <div class="m"><span class="av" style="background-image:url(assets/sitters/man.webp)"></span><div class="b"><small>Syed Tauret</small>Hi everyone! Could anyone near us take James from Ridgemont to home on Fri, Dec 4 at 7:30 AM? We're on Lucknow. Happy to return the favor! Syed</div></div>
+          <div class="ride"><div class="h"><img src="assets/illus/carpool.webp" alt=""><div><b>Ride for James</b><small>Fri, Dec 4 · 7:30 AM</small></div></div>
+            <div class="f"><i class="ph ph-map-pin"></i>Ridgemont to home, one way</div>
+            <div class="two"><button class="go">I can drive</button></div></div>
+        </div>
+        <div class="comp">Type Message</div><span class="home"></span>
+      </div>
+    </div>
+
+    <!-- A -->
+    <div class="col">
+      <header><span class="tag">Direction A</span><h2>Everything on the card</h2><p>Same card, taller. Kid and parent, two stops with real addresses and times, two facts (distance from you, drive time), and whether it's still open. Nothing to tap to decide.</p></header>
+      <div class="phone">
+        <div class="sb"><span>7:12</span><span><i class="ph-fill ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph-fill ph-battery-half"></i></span></div>
+        <div class="top"><div class="r"><span class="bk"><i class="ph ph-caret-left"></i></span><span class="lg">RP</span><div><b>Room Parents</b><small>7 Members</small></div><i class="ph ph-pencil-simple ed"></i></div>
+          <div class="tabs"><span class="on">Chat</span><span>Calendar</span><span>Updates</span><span>Links</span></div></div>
+        <div class="log">
+          <div class="m"><span class="av" style="background-image:url(assets/sitters/man.webp)"></span><div class="b"><small>Syed Tauret</small>Hi everyone! Could anyone near us take James from Ridgemont to home on Fri, Dec 4 at 7:30 AM? Happy to return the favor!</div></div>
+          <div class="ride"><div class="h"><img src="assets/illus/carpool.webp" alt=""><div><b>Ride for James</b><small>Fri, Dec 4 · one way</small></div></div>
+            <div class="kid"><span class="av" style="background-image:url(assets/jake.webp)"></span><div><b>James, 7</b><small>Ms. Lee’s class</small></div><div class="pa"><small>Syed's son</small></div></div>
+            <div class="stops">
+              <div class="stop"><div class="t">Ridgemont School<em>7:30 AM</em></div><small>2100 Ridgemont Dr</small></div>
+              <div class="stop end"><div class="t">Syed's home<em>~7:38 AM</em></div><small>1408 Lucknow Dr</small></div>
+            </div>
+            <div class="facts"><span><i class="ph ph-navigation-arrow"></i>1.3 mi from you</span><span><i class="ph ph-car-profile"></i>6 min drive</span></div>
+            <div class="state"><span class="dot"></span>Open · first parent to say yes drives</div>
+            <div class="two"><button>Can't at 7:30</button><button class="go">I can drive</button></div>
+            <button class="reply">Reply to Syed</button></div>
+        </div>
+        <div class="comp">Type Message</div><span class="home"></span>
+      </div>
+    </div>
+
+    <!-- B -->
+    <div class="col">
+      <header><span class="tag">Direction B · Picked, Tony 7 Dec</span><h2>Route map first</h2><p>Tony, 7 Dec: “I thought we were doing a different UI”; his “3rd option” in the Loom is this map card, not C. The card opens with the route: where you are, the pickup, the drop-off, how long. Under it, the kid and the two times. Reads like a ride request in Uber; distance is seen, not read.</p></header>
+      <div class="phone">
+        <div class="sb"><span>7:12</span><span><i class="ph-fill ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph-fill ph-battery-half"></i></span></div>
+        <div class="top"><div class="r"><span class="bk"><i class="ph ph-caret-left"></i></span><span class="lg">RP</span><div><b>Room Parents</b><small>7 Members</small></div><i class="ph ph-pencil-simple ed"></i></div>
+          <div class="tabs"><span class="on">Chat</span><span>Calendar</span><span>Updates</span><span>Links</span></div></div>
+        <div class="log">
+          <div class="m"><span class="av" style="background-image:url(assets/sitters/man.webp)"></span><div class="b"><small>Syed Tauret</small>Hi everyone! Could anyone near us take James from Ridgemont to home on Fri, Dec 4 at 7:30 AM?</div></div>
+          <!--MAP_CARD_START-->
+          <div class="ride">
+            <div class="h"><img src="assets/illus/carpool.webp" alt=""><div><b>Ride for James, 7</b><small>Syed's son · Fri, Dec 4</small></div></div>
+            <div class="dnmap wide party-map" data-ride-map role="region" aria-label="Map of the ride"><div class="dnlayer"><div class="party-map-tiles" aria-hidden="true"></div></div><button type="button" class="dnrecenter" aria-label="Recenter map"><i class="ph-bold ph-crosshair"></i></button><a class="party-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+            <div class="f"><i class="ph ph-navigation-arrow"></i>1.3 mi from you · 6 min drive, 2.2 mi</div>
+            <div class="f"><i class="ph ph-clock"></i>Pick up 7:30 AM at Ridgemont School, 2100 Ridgemont Dr</div>
+            <div class="f"><i class="ph ph-flag-checkered"></i>Drop off ~7:38 AM at 1408 Lucknow Dr</div>
+            <div class="state"><span class="dot"></span>Open · first parent to say yes drives</div>
+            <div class="two"><button>Can't at 7:30</button><button class="go">I can drive</button></div>
+            <button class="reply">Reply to Syed</button></div>
+          <!--MAP_CARD_END-->
+        </div>
+        <div class="comp">Type Message</div><span class="home"></span>
+      </div>
+    </div>
+
+    <!-- C1 -->
+    <div class="col">
+      <header><span class="tag">Direction C · 1 of 2 · not picked</span><h2>Short card, details on tap</h2><p>The chat stays light: kid, pickup and drop-off times, distance from you. Everything else is one tap away in Ride details. Answer from the card or the sheet.</p></header>
+      <!--COMPACT_CHAT_START-->
+      <div class="phone">
+        <div class="sb"><span>7:12</span><span><i class="ph-fill ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph-fill ph-battery-half"></i></span></div>
+        <div class="top"><div class="r"><span class="bk"><i class="ph ph-caret-left"></i></span><span class="lg">RP</span><div><b>Room Parents</b><small>7 Members</small></div><i class="ph ph-pencil-simple ed"></i></div>
+          <div class="tabs"><span class="on">Chat</span><span>Calendar</span><span>Updates</span><span>Links</span></div></div>
+        <div class="log">
+          <div class="m"><span class="av" style="background-image:url(assets/sitters/man.webp)"></span><div class="b"><small>Syed Tauret</small>Hi everyone! Could anyone near us take James from Ridgemont to home on Fri, Dec 4 at 7:30 AM? We're on Lucknow. Happy to return the favor! Syed</div></div>
+          <!--COMPACT_CARD_START-->
+          <div class="ride"><div class="h"><img src="assets/illus/carpool.webp" alt=""><div><b>Ride for James, 7</b><small>Fri, Dec 4 · Syed's son</small></div></div>
+            <div class="stops">
+              <div class="stop"><div class="t">Ridgemont School<em>7:30 AM</em></div></div>
+              <div class="stop end"><div class="t">Lucknow Dr<em>~7:38 AM</em></div></div>
+            </div>
+            <div class="facts"><span><i class="ph ph-navigation-arrow"></i>1.3 mi from you</span></div>
+            <div class="two"><button>Can't at 7:30</button><button class="go">I can drive</button></div>
+            <button class="more">Ride details<i class="ph ph-caret-right"></i></button></div>
+          <!--COMPACT_CARD_END-->
+        </div>
+        <div class="comp">Type Message</div><span class="home"></span>
+      </div>
+      <!--COMPACT_CHAT_END-->
+    </div>
+
+    <!-- C2 -->
+    <div class="col">
+      <header><span class="tag">Direction C · 2 of 2 · not picked</span><h2>Ride details sheet</h2><p>Opens from Ride details. Map, full addresses, the kid, and the same three answers. Reply to Syed lives here, not on the card.</p></header>
+      <div class="phone">
+        <div class="sb"><span>7:12</span><span><i class="ph-fill ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph-fill ph-battery-half"></i></span></div>
+        <div class="top"><div class="r"><span class="bk"><i class="ph ph-caret-left"></i></span><span class="lg">RP</span><div><b>Room Parents</b><small>7 Members</small></div><i class="ph ph-pencil-simple ed"></i></div>
+          <div class="tabs"><span class="on">Chat</span><span>Calendar</span><span>Updates</span><span>Links</span></div></div>
+        <div class="log"></div><div class="comp">Type Message</div>
+        <div class="scrim"></div>
+        <!--RIDE_SHEET_START-->
+        <div class="sheet"><span class="grab"></span>
+          <div class="dnmap wide party-map" style="margin-top:0" data-ride-map role="region" aria-label="Map of the ride"><div class="dnlayer"><div class="party-map-tiles" aria-hidden="true"></div></div><button type="button" class="dnrecenter" aria-label="Recenter map"><i class="ph-bold ph-crosshair"></i></button><a class="party-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+          <h3 id="ride-title">Ride for James</h3><div class="sub">Fri, Dec 4 · one way · 6 min, 2.2 mi · 1.3 mi from you</div>
+          <div class="card"><div class="kid"><span class="av" style="width:36px;height:36px;background-image:url(assets/jake.webp)"></span><div><b>James, 7</b><small>Ms. Lee’s class</small></div><div class="pa"><small>Syed Tauret</small></div></div></div>
+          <div class="card"><div class="stops">
+              <div class="stop"><div class="t">Pick up · Ridgemont School<em>7:30 AM</em></div><small>2100 Ridgemont Dr</small></div>
+              <div class="stop end"><div class="t">Drop off · Syed's home<em>~7:38 AM</em></div><small>1408 Lucknow Dr</small></div></div></div>
+          <div class="two"><button>Can't at 7:30</button><button class="go">I can drive</button></div>
+          <button class="reply">Reply to Syed</button>
+        </div>
+        <!--RIDE_SHEET_END-->
+        <span class="home"></span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* Same tile math as sitter-v3.js partyMap / miniMap (Web Mercator, OSM 256px tiles). Demo coords in South Austin,
+   the area the carpool and playdate flows already use (CP_SCHOOLS, PARTY_HOME). */
+const RIDE = {
+  pickup:{ c:[30.22809, -97.81860], photo:'assets/la-school.webp', lbl:'Pickup · 7:30' },
+  drop:{ c:[30.21606, -97.83390], photo:'assets/sitters/man.webp', lbl:'Syed’s home' },
+  you:[30.22180, -97.81162],
+  /* road geometry from the public OSRM router (OpenStreetMap roads), fetched 3 Dec and baked in, RDP-simplified.
+     ride = pickup to drop-off (2.2 mi, ~5 min free flow); leg = your home to the pickup (1.3 mi) */
+  ride:[[30.22809,-97.8186],[30.228,-97.81831],[30.228,-97.81791],[30.22835,-97.81637],[30.22855,-97.81587],[30.2288,-97.81543],[30.22925,-97.8149],[30.22931,-97.81498],[30.22888,-97.8155],[30.22858,-97.81607],[30.22821,-97.81747],[30.22812,-97.81804],[30.22817,-97.81839],[30.22831,-97.81872],[30.22906,-97.81943],[30.22957,-97.82039],[30.22285,-97.82486],[30.21765,-97.82814],[30.21389,-97.83039],[30.21441,-97.83146],[30.21477,-97.83203],[30.21514,-97.83251],[30.2158,-97.83321],[30.21559,-97.83352],[30.21606,-97.8339]],
+  leg:[[30.2218,-97.81162],[30.22757,-97.80788],[30.22842,-97.80967],[30.22843,-97.81023],[30.22873,-97.81052],[30.22876,-97.81092],[30.22888,-97.81106],[30.22915,-97.8112],[30.22954,-97.81198],[30.22991,-97.81256],[30.23064,-97.81404],[30.2295,-97.8148],[30.22888,-97.8155],[30.22858,-97.81607],[30.22848,-97.81638],[30.22815,-97.81777],[30.22812,-97.81804],[30.22822,-97.81854],[30.22809,-97.8186]]
+};
+function rideMap(map, ride){
+  /* fit all three points at a fractional zoom: tiles render at the next whole zoom and the tile layer scales down;
+     pins sit above the layer so they keep the playdate size */
+  const T = 256, layer = map.querySelector('.dnlayer'), tiles = map.querySelector('.party-map-tiles');
+  layer.querySelectorAll('.rline,.dnhome,.dnpin').forEach(node => node.remove());
+  tiles.replaceChildren();
+  const W = map.clientWidth, H = map.clientHeight, pts = [ride.pickup.c, ride.drop.c, ...ride.ride, ...ride.leg];
+  if (ride.you) pts.push(ride.you);
+  const proj = (z, [lat, lng]) => { const w = T * 2 ** z, s = Math.sin(lat * Math.PI / 180); return { x:w * (lng + 180) / 360, y:w * (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) }; };
+  const span = z => { const q = pts.map(p => proj(z, p)); return [Math.max(...q.map(p => p.x)) - Math.min(...q.map(p => p.x)), Math.max(...q.map(p => p.y)) - Math.min(...q.map(p => p.y))]; };
+  const [sx, sy] = span(0), zf = Math.min(15, Math.log2((W - 56) / sx), Math.log2((H - 70) / sy)), zi = Math.ceil(zf), k = 2 ** (zf - zi);
+  const q = pts.map(p => proj(zf, p)), cx = (Math.max(...q.map(p => p.x)) + Math.min(...q.map(p => p.x))) / 2, cy = (Math.max(...q.map(p => p.y)) + Math.min(...q.map(p => p.y))) / 2 + 20;
+  const ox = cx - W / 2, oy = cy - H / 2, at = p => { const r = proj(zf, p); return { x:r.x - ox, y:r.y - oy }; };
+  const OX = ox / k, OY = oy / k;   // the same window at the whole zoom
+  tiles.style.cssText = `transform:scale(${k});transform-origin:0 0;width:${W / k}px;height:${H / k}px`;
+  for (let tx = Math.floor(OX / T); tx <= Math.floor((OX + W / k) / T); tx++) for (let ty = Math.floor(OY / T); ty <= Math.floor((OY + H / k) / T); ty++) {
+    const img = document.createElement('img'); img.alt = ''; img.src = `https://tile.openstreetmap.org/${zi}/${tx}/${ty}.png`;
+    img.style.cssText = `left:${tx * T - OX}px;top:${ty * T - OY}px`; tiles.append(img);
+  }
+  const A = at(ride.pickup.c), B = at(ride.drop.c), Y = ride.you && at(ride.you), line = pts => pts.map(p => { const r = at(p); return `${r.x.toFixed(1)},${r.y.toFixed(1)}`; }).join(' ');
+  layer.insertAdjacentHTML('beforeend', `<svg class="rline" aria-hidden="true">
+      <polyline points="${line(ride.leg)}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+      <polyline points="${line(ride.leg)}" fill="none" stroke="#6b746d" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="${line(ride.ride)}" fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="${line(ride.ride)}" fill="none" stroke="#186338" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    ${Y ? `<span class="dnhome" aria-label="Your home" style="left:${Y.x}px;top:${Y.y}px"><i class="ph-fill ph-house"></i></span>` : ''}
+    <span class="dnpin on" style="left:${A.x}px;top:${A.y}px;background-image:url(${ride.pickup.photo})"><span class="lbl">${ride.pickup.lbl}</span></span>
+    <span class="dnpin" style="left:${B.x}px;top:${B.y}px;background-image:url(${ride.drop.photo})"><span class="lbl">${ride.drop.lbl}</span></span>`);
+}
+function bindRideSheet(dialog, trigger, ride, prepare){
+  const map = dialog.querySelector('[data-ride-map]');
+  const close = dialog.querySelector('.close-sheet');
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  trigger.setAttribute('aria-controls', dialog.id);
+  let mapWidth, mapHeight;
+  function fitMap(){
+    const width = map.clientWidth, height = map.clientHeight;
+    if (!width || !height || (width === mapWidth && height === mapHeight)) return;
+    rideMap(map, ride);
+    mapWidth = width;
+    mapHeight = height;
+  }
+  trigger.onclick = () => {
+    if (dialog.open) return;
+    prepare?.();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    fitMap();
+    dialog.classList.add('on');
+    close.focus({preventScroll:true});
+  };
+  async function dismiss(){
+    if (!dialog.classList.contains('on')) return;
+    dialog.classList.remove('on');
+    const slide = dialog.getAnimations().find(animation => animation.transitionProperty === 'transform');
+    if (slide) await slide.finished.catch(() => {}); // Reduced motion can be enabled mid-slide.
+    dialog.close();
+  }
+  close.onclick = dismiss;
+  dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss();
+  });
+  dialog.addEventListener('close', () => trigger.focus({preventScroll:true}));
+  new ResizeObserver(fitMap).observe(map);
+  map.querySelector('.dnrecenter').onclick = () => rideMap(map, ride);
+  return dismiss;
+}
+/* End shared ride sheet */
+const dialog = document.querySelector('dialog.sheet');
+if (dialog) bindRideSheet(dialog, document.querySelector('.ride .more'), RIDE);
+else document.querySelectorAll('[data-ride-map]').forEach(map => rideMap(map, RIDE));
+</script>
+</body>
+</html>

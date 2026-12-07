@@ -17,9 +17,14 @@ Dari rapat Jumat 4 Desember (waktu US) dengan Tony, Mohit dan Syed. Sebagian bes
 
 - [ ] **Terima masukan TestFlight dari Tony.** Selama akhir pekan, Tony menguji notifikasi dan Live Activities Babysitter. Ia menyukai semua perbaikan desain di build dan label “Sprout Assist” di bawah ikon. Ia akan mengirim masukan dan sync desain dengan Ahmad. Rapat 07:05–07:35 dan 09:41–10:13.
 
+- [x] **Ganti kartu Carpool di chat grup ke opsi peta (Tony, 7 Des).** Tony melihat kartu ringkas di build dan menulis “I thought we were doing a different UI for this.” Ahmad bertanya apakah opsi 3 di Loom adalah UI dengan peta, dan Tony menjawab “Yes”. Yang benar adalah Direction B, yaitu peta rute langsung di kartu, bukan C (kartu ringkas + sheet Ride details) yang dikirim ke Syed pada 4 Des.
+  - **Hasil.** Demo chat grup, ponsel Priya, dan baris dua ponsel yang terhubung kini memakai kartu B. Isinya peta rute, jarak dan waktu tempuh, jemput, antar, status Open, Can’t at / I can drive, serta Reply to Tony. Sheet Ride details sudah dihapus. Jawaban I can drive, tawaran jam lain, dan jam jemput yang dipindah Tony sudah dicek tanpa error di console. Data demo tim juga diperbaiki: 27,6 mi ke Lakeline Park sebelumnya ditulis 12 menit, sekarang 35 menit. [Frame Figma CP·06](https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/?node-id=16920-2) · [Handoff baru untuk Syed](<08 - Generated Screens/AI Assist/task-first-assist/HANDOFF-SYED-2026-12-07.md>) · Handoff 4 Des sudah ditandai “Replaced”.
+  - [x] Sudah di-deploy ke Vercel dan dicek ulang di tautan publik: peta, tombol, dan jawaban I can drive jalan. Jam antar di demo chat grup juga dirapikan jadi “~7:38 AM”. [Chat grup](https://sprout-assist-tasks.vercel.app/carpool-group-chat/) · [Ponsel Priya](https://sprout-assist-tasks.vercel.app/receiver/?v=carpool-chat) · [Dua ponsel](https://sprout-assist-tasks.vercel.app/other-side/#carpool-chat)
+  - [ ] Kirim handoff 7 Des ke Syed. Situs handoff chatgpt.site dari 4 Des masih menampilkan kartu lama, jangan dikirim.
+
 ### Sisa dari 4 Desember
 
-- [ ] Konfirmasi pengiriman [tautan Carpool dan Babysitter](https://sprout-carpool-babysitter-handoff.meetingpoint-8674.chatgpt.site/) ke Syed.
+- [ ] Konfirmasi pengiriman [tautan Carpool dan Babysitter](https://sprout-carpool-babysitter-handoff.meetingpoint-8674.chatgpt.site/) ke Syed. Bagian Carpool di tautan ini sudah usang. Kirim handoff 7 Des.
 - [ ] Konfirmasi pengiriman [ZIP App Store V43](<../Downloads/Sprout App Store - iPhone Screenshots V43.zip>) ke Mohit.
 
 ## Tindak lanjut tim
