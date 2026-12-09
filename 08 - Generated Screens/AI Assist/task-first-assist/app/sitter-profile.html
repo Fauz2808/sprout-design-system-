@@ -470,7 +470,8 @@
   /* Ahmad, 22 Nov: payments = the /pay/ setup (saved per sitter by /pay/), shown on the profile with Change */
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
   const payKey = () => 'sprout:sitter-pay:' + (state.first || 'jordan').toLowerCase();
-  const readPay = () => demoPay ? { way:'bank', bank:'Chase', apps:[{ k:'venmo', n:'Venmo', h:'(512) 555-0148' }, { k:'paypal', n:'PayPal', h:'jordan.sits@email.com' }, { k:'cash', n:'Cash', h:'' }] }
+  /* the sample setup uses the sitter on screen (Maria or Jordan), never another sitter's number or email */
+  const readPay = () => demoPay ? { way:'bank', bank:'Chase', apps:[{ k:'venmo', n:'Venmo', h:state.phone }, { k:'paypal', n:'PayPal', h:`${(state.first || 'jordan').toLowerCase()}.sits@email.com` }, { k:'cash', n:'Cash', h:'' }] }
     : (() => { try { return JSON.parse(localStorage.getItem(payKey())); } catch { return null; } })();
   function paintPay(){
     const pay = readPay(), rows = [];
