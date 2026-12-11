@@ -38,9 +38,9 @@ const GROUPS = {   /* chat = the title the class chat already uses (Miss Taylor'
 };
 /* other Lincoln families (examples). cls = the kid's class if it is one of ours; clubs = shared clubs */
 const FAM = {
-  priya:{ n:'Priya', kid:'Leo', rel:'mom', cls:'taylor', clubs:['soccer'], ph:'priya-face.webp?v=1796976382' },
-  aisha:{ n:'Aisha', kid:'Ava', rel:'mom', cls:'taylor', clubs:['art'], ph:'aisha-face.webp?v=1796976382' },
-  elena:{ n:'Elena', kid:'Noah', rel:'mom', cls:'poole', clubs:['soccer'], ph:'elena-face.webp?v=1796976382' },
+  priya:{ n:'Priya', kid:'Leo', rel:'mom', cls:'taylor', clubs:['soccer'], ph:'priya-face.webp?v=1796988944' },
+  aisha:{ n:'Aisha', kid:'Ava', rel:'mom', cls:'taylor', clubs:['art'], ph:'aisha-face.webp?v=1796988944' },
+  elena:{ n:'Elena', kid:'Noah', rel:'mom', cls:'poole', clubs:['soccer'], ph:'elena-face.webp?v=1796988944' },
   mara:{ n:'Mara', kid:'Zoe', rel:'mom', cls:'taylor', clubs:[] },
   nina:{ n:'Nina', kid:'Lily', rel:'mom', cls:'taylor', clubs:['art'] },
   jess:{ n:'Jess', kid:'Owen', rel:'mom', cls:'poole', clubs:['soccer'] },
@@ -618,3 +618,11 @@ addEventListener('hashchange', boot);
 addEventListener('resize', () => { if (M && S) M.pick(S.focus, true); });
 boot();
 })();
+
+/* desktop review: shrink the phone to fit short screens, the same fit as the live prototype's Daily Brief
+   (task-first-assist/app/app.js), so switching tabs keeps one phone size. Board iframes size their own phones. */
+if (!document.documentElement.classList.contains('framed')){
+  const fit = () => { const ph = document.getElementById('phone'); if (innerWidth < 600) { ph.style.transform = ''; ph.style.margin = ''; return; }
+    const k = Math.min(1, (innerHeight - 48) / 874); ph.style.transform = k < 1 ? `scale(${k})` : ''; ph.style.margin = k < 1 ? `${-(1 - k) * 852 / 2}px ${-(1 - k) * 393 / 2}px` : ''; };
+  addEventListener('resize', fit); fit();
+}

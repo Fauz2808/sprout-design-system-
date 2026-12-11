@@ -618,3 +618,11 @@ addEventListener('hashchange', boot);
 addEventListener('resize', () => { if (M && S) M.pick(S.focus, true); });
 boot();
 })();
+
+/* desktop review: shrink the phone to fit short screens, the same fit as the live prototype's Daily Brief
+   (task-first-assist/app/app.js), so switching tabs keeps one phone size. Board iframes size their own phones. */
+if (!document.documentElement.classList.contains('framed')){
+  const fit = () => { const ph = document.getElementById('phone'); if (innerWidth < 600) { ph.style.transform = ''; ph.style.margin = ''; return; }
+    const k = Math.min(1, (innerHeight - 48) / 874); ph.style.transform = k < 1 ? `scale(${k})` : ''; ph.style.margin = k < 1 ? `${-(1 - k) * 852 / 2}px ${-(1 - k) * 393 / 2}px` : ''; };
+  addEventListener('resize', fit); fit();
+}

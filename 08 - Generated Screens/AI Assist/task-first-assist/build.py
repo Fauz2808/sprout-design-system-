@@ -100,7 +100,8 @@ EV = HERE.parents[1] / 'Events' / 'nearby'
 subprocess.run(['python3', str(EV / 'build.py')], check=True, stdout=subprocess.DEVNULL)
 shutil.copytree(HERE.parents[1] / 'Events' / 'research' / 'nearby' / 'app', SITE / 'events', dirs_exist_ok=True)
 ev_page = (SITE / 'events' / 'phone.html').read_text()
-ev_page = re.sub(r'<aside class="desk".*?</aside>', '', ev_page, flags=re.S)
+# keep an empty, invisible panel the width of the home page's review panel, so the phone sits in the same spot on both tabs
+ev_page = re.sub(r'<aside class="desk".*?</aside>', '<aside class="desk" aria-hidden="true" style="visibility:hidden;width:300px"></aside>', ev_page, flags=re.S)
 ev_page = ev_page.replace('https://sprout-assist-tasks.vercel.app/?open=assist', '/?open=assist').replace('https://sprout-assist-tasks.vercel.app/', '/')
 (SITE / 'events' / 'index.html').write_text(ev_page)
 (SITE / 'events' / 'phone.html').unlink()
