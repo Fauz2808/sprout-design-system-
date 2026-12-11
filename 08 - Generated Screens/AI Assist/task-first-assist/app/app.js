@@ -785,6 +785,8 @@ window.Sprout = (() => {
   if (inviteBtn) inviteBtn.onclick = shareInvite;
   if (inviteLater) inviteLater.onclick = () => { $('#brief-invite').hidden = true; toast('Hidden for today'); };
   $('#assistBtn').onclick = () => { if (pendingOpen) { showPlan(pendingOpen); pendingOpen = null; } else showHome(); openSheet(); };
+  /* the Events page's Sprout Assist button lands here with ?open=assist */
+  if (new URLSearchParams(location.search).get('open') === 'assist') setTimeout(() => $('#assistBtn').click(), 300);
 
   /* a plan needs the parent while Assist is closed: badge + peek on the clover (approved navbar motion) */
   function notify(p, title, sub){

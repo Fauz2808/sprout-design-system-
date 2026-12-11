@@ -93,6 +93,18 @@ thread_runtime = ('(() => {\n' + chat_init +
 for f in ['app.css', 'app.js', 'flows.js', 'date-night.js', 'date-night-map.js', 'date-night-map.css', 'sitter-v3.js', 'sitter-v3.css', 'ui-directions.js', 'ui-directions.css']:
     shutil.copy2(APP / f, SITE / f)
 (SITE / 'sitter-v3.js').write_text(thread_runtime + '\n' + (APP / 'sitter-v3.js').read_text())
+# 11 Dec: the Events tab = the nearby-events prototype (Events/nearby, round 7). Rebuilt here so it is never stale,
+# served at /events/ with its nav pointing back into this site. The review aside is scaffolding, so it is dropped.
+import subprocess
+EV = HERE.parents[1] / 'Events' / 'nearby'
+subprocess.run(['python3', str(EV / 'build.py')], check=True, stdout=subprocess.DEVNULL)
+shutil.copytree(HERE.parents[1] / 'Events' / 'research' / 'nearby' / 'app', SITE / 'events', dirs_exist_ok=True)
+ev_page = (SITE / 'events' / 'phone.html').read_text()
+ev_page = re.sub(r'<aside class="desk".*?</aside>', '', ev_page, flags=re.S)
+ev_page = ev_page.replace('https://sprout-assist-tasks.vercel.app/?open=assist', '/?open=assist').replace('https://sprout-assist-tasks.vercel.app/', '/')
+(SITE / 'events' / 'index.html').write_text(ev_page)
+(SITE / 'events' / 'phone.html').unlink()
+
 # B3 review: the three date night directions side by side
 (SITE / 'date-night').mkdir(exist_ok=True)
 # The self-contained review phones use the same lock-screen component as the app.

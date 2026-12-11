@@ -1,0 +1,232 @@
+/* Events tab, rounds 3 to 5 (11 Dec 2026): nearby events on a real map. Layout glue only: the map, pins, cards, day tiles,
+   chips and sheets are parts from the live Assist prototype CSS loaded above. No new colors, fonts, radii or shadows. */
+
+/* The tab is the map: header on top, map behind everything, cards floating above the tab bar. Nothing scrolls. */
+.ev-scroll{position:absolute;inset:0;overflow:hidden;padding:0}
+.ev-top{position:absolute;left:0;right:0;top:0;z-index:5;padding:var(--st) 0 10px;background:var(--bg);border-bottom:1px solid var(--border-soft,#e2ddd2)}
+.ev-top .db{padding:0 16px}
+.ev-area{display:inline-flex;align-items:center;gap:3px;margin-top:1px;padding:0;background:none;font:400 13px var(--sans);color:var(--subtle)}
+.ev-area .ph-fill{color:var(--brand);font-size:13px}
+.ev-area .ph-caret-down{font-size:11px}
+/* clay map/list toggle (Figma AI clay set, 11 Dec) */
+.ev-view{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:22px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.ev-view img{width:32px;height:32px;object-fit:contain}
+.ev-view:active{transform:scale(.94)}
+
+/* Round 5: the compact date strip. One 44px row: a filter button, then day pills (weekday over a Playfair numeral).
+   Selected = brand green. A dot = you have plans that day. The month is named where it starts and turns over. */
+.ev-dates{display:flex;align-items:center;margin:10px 0 0;padding:0 0 0 10px}
+.ev-fbtn{position:relative;width:40px;height:44px;flex:none;display:grid;place-items:center;border-radius:14px;background:#fff;border:1px solid var(--border-soft,#e2ddd2);font-size:19px;color:var(--strong)}
+.ev-fbtn.on{border-color:var(--brand);color:var(--brand)}
+.ev-fbtn.on::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--brand)}
+.ev-strip{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 16px 0 0;scroll-padding-inline:8px}
+.ev-strip::-webkit-scrollbar{display:none}
+.ev-day{position:relative;flex:none;width:44px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:14px;background:transparent;color:var(--strong)}
+.ev-day small{font:500 10.5px/1 var(--sans);letter-spacing:.02em;color:var(--subtle)}
+.ev-day b{font:500 19px/1 var(--serif);font-variant-numeric:lining-nums}
+.ev-day em{position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--brand)}
+.ev-day.on{background:var(--brand);color:#fff}
+.ev-day.on small{color:rgba(255,255,255,.8)}
+.ev-day.on em{background:#fff}
+.ev-mon{flex:none;align-self:stretch;display:flex;align-items:flex-start;padding:4px 2px 0 6px;border-left:1px solid var(--border-soft,#e2ddd2);font:600 10px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--brand)}
+.ev-days .dtile{width:48px}
+
+/* map: the Assist place-search map, full bleed */
+.ev-map.dnmap{position:absolute;left:0;right:0;bottom:0;width:auto;height:auto;aspect-ratio:auto;border-radius:0;margin:0}
+.ev-map .dnrecenter{top:12px;bottom:auto;right:12px}
+.ev-map .party-map-credit{top:14px;bottom:auto;left:12px}
+.dnpin.ev-inv{border-color:var(--brand)}
+.dnpin .lbl{max-width:170px;overflow:hidden;text-overflow:ellipsis}
+
+/* the card row floats above the tab bar and the raised Assist clover */
+.ev-cards{position:absolute;left:0;right:0;bottom:calc(98px + var(--sb));z-index:4}
+.ev-cards .dncar{margin:0;padding:2px 16px 6px;scroll-padding-inline:16px}
+.ev-cards .dncar .card{flex-basis:calc(100% - 44px);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.ev-cards .dncar .card:only-child{flex-basis:100%}
+.ev-card{padding:12px 14px}
+.ev-card .dnrow{cursor:pointer}
+.ev-card .thumb{width:72px;height:72px}
+.ev-when{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--brand)}
+.ev-when .gpill{margin:0}
+.ev-title{display:block;margin-top:3px;font:500 17px/1.2 var(--serif);color:var(--strong);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ev-sub{margin-top:3px;font-size:12.5px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-card .dn3cta{margin-top:10px;gap:8px}
+.ev-card .dn3cta .faces{margin:0;min-width:0;font-size:12.5px;line-height:1.25}
+.ev-card .dn3cta .faces span i{width:24px;height:24px}
+.ev-card .dn3cta .faces span{flex:none}
+.ev-from{min-width:0;font-size:12.5px;color:var(--subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-card .dn3go{margin-left:auto;flex:none}
+.ev-card .dn3link{flex:none;white-space:nowrap}
+.ev-card .dn3link+.dn3go{margin-left:0}
+.ev-card .dn3cta .dn3link:first-child{margin-left:auto}
+.ev-done i,.bsheet .btn i{margin-right:5px}
+.ev-none .bh{margin:0}
+.ev-none .bp{margin:6px 0 10px}
+.ev-none .chips{margin:0}
+
+/* list view: the same cards stacked, the header stays */
+.ev-list{position:absolute;inset:0;overflow-y:auto;padding:0 16px calc(110px + var(--sb))}
+.ev-list .ev-card{margin-top:10px}
+.ev-daylabel{margin:14px 2px 0}
+
+/* sheets */
+.ev-fine{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--subtle)}
+.ev-sheetlabel{margin:14px 2px 8px}
+.bsheet .faces{margin:8px 0}
+.bsheet .bfoot .btn+.btn{margin-top:8px}
+.nav a.tab{text-decoration:none}
+
+/* Round 4: people on the map */
+.dnpin .ev-n{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;border:2px solid #fff;background:var(--brand);color:#fff;font:600 11px/16px var(--sans);text-align:center;box-sizing:border-box}
+.dnpin.on .ev-n{top:-4px;right:-4px}
+.dnpin.ev-ring{border-color:var(--brand)}
+.ev-tog{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:12.5px;font-weight:500;color:var(--brand)}
+.ev-tog i{font-size:14px}
+
+.ev-who{margin:5px 0 0;gap:6px;font-size:12.5px;min-width:0}
+.ev-who span i{width:20px;height:20px}
+.ev-whotxt{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ev-fit{margin-top:4px;font-size:12.5px;color:var(--subtle)}
+.ev-card .dn3cta>:first-child{margin-left:auto}
+.ev-people{margin:2px 0 6px}
+.ev-person{display:flex;align-items:center;gap:10px;padding:5px 0}
+.ev-person>i{width:32px;height:32px;border-radius:16px;background-size:cover;flex:none;font-style:normal}
+.ev-person>i.n{background:var(--brand-subtle);font:600 12px/32px var(--sans);text-align:center;color:var(--strong)}
+.ev-person b{display:block;font-size:14px;font-weight:500;color:var(--strong)}
+.ev-person small{display:block;font-size:12.5px;color:var(--subtle)}
+.ev-more{margin:4px 0 0 42px;font-size:12.5px;color:var(--subtle)}
+
+/* avatars: sitter-v3.css .uaph, given its base look here (there it is scoped to its rows) */
+.uaph{display:block;border-radius:50%;background:center/cover no-repeat;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.uaph.uamono{box-shadow:none}
+/* initials: the real class chat's look (Chat/subgroup-chat-compact.html .mini): solid green, white Playfair letter */
+.uaph.uamono{display:grid;place-items:center;background:#306447;color:#fff;font:500 15px/1 var(--serif)}
+.ev-fam .uaph.uamono{font-size:19px}
+.faces span i.n{display:grid;place-items:center;background:#306447;color:#fff;font:500 11px/1 var(--serif)!important}
+.faces span i.n.more{background:var(--brand-subtle,#e3efe6);color:var(--brand);font:600 10px/1 var(--sans)!important}
+.ev-tog span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Round 5: the details sheet, compact. Short photo, title, three fact tiles, who it suits, who is going (tap for all). */
+.ev-detail .ev-hero{position:relative;height:auto;aspect-ratio:4/3.4}
+.ev-detail .ev-hero .gpill{position:absolute;top:10px;left:10px;margin:0}
+/* Round 6 (Ahmad: "iterate the date, place and ticket UI"): a calendar leaf beside the title, then one grouped card
+   with two rows (where + directions, cost + ages). Same white surface and hairline as the Assist cards. */
+.ev-dhead{display:flex;align-items:center;gap:12px;margin:14px 0 0}
+.ev-dhead .btitle{margin:0}
+.ev-leaf{flex:none;width:54px;display:flex;flex-direction:column;align-items:center;overflow:hidden;border-radius:14px;background:#fff;border:1px solid var(--border-soft,#e2ddd2);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.ev-leaf small{align-self:stretch;padding:3px 0 2px;background:var(--brand);color:#fff;font:600 10.5px/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.ev-leaf b{margin-top:3px;font:500 24px/1 var(--serif);color:var(--strong)}
+.ev-leaf span{margin:1px 0 5px;font:500 10.5px/1 var(--sans);color:var(--subtle)}
+.ev-dtime{margin-top:3px;font-size:13.5px;color:var(--subtle)}
+.ev-meta{margin:12px 0 0;border-radius:16px;background:#fff;border:1px solid var(--border-soft,#e2ddd2);overflow:hidden}
+.ev-mrow{display:flex;align-items:center;gap:12px;padding:11px 14px;text-decoration:none;color:var(--strong)}
+.ev-mrow+.ev-mrow{border-top:1px solid var(--border-soft,#e2ddd2)}
+.ev-mrow>i:first-child{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--brand-subtle,#e3efe6);font-size:18px;color:var(--brand)}
+.ev-mrow>span{flex:1;min-width:0}
+.ev-mrow b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-mrow small{display:block;font-size:12.5px;color:var(--subtle)}
+.ev-mrow>i:last-child{font-size:16px;color:var(--brand)}
+
+/* Round 6: after Going. What happens next (Daily Brief, reminder, who knows), Can't go anymore, Your plans */
+.ev-next{border-radius:16px;background:var(--brand-subtle,#e3efe6);padding:4px 14px}
+.ev-nrow{display:flex;align-items:center;gap:12px;padding:9px 0}
+.ev-nrow+.ev-nrow{border-top:1px solid rgba(24,99,56,.12)}
+.ev-nrow>i{font-size:20px;color:var(--brand);flex:none}
+.ev-nrow b{display:block;font-size:14px;font-weight:600;color:var(--strong)}
+.ev-nrow small{display:block;font-size:12.5px;color:var(--subtle)}
+.ev-cantlink{display:block;width:100%;margin:0 0 8px;padding:4px 0;background:none;font:500 13.5px var(--sans);color:var(--subtle);text-align:center}
+.bfoot:has(.ev-cantlink){flex-direction:column}
+.ev-plansbtn{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;margin-right:8px;border-radius:22px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.ev-plansbtn img{width:30px;height:30px;object-fit:contain;mix-blend-mode:multiply}
+.ev-plansbtn i{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;border:2px solid #fff;background:var(--brand);color:#fff;font:600 10.5px/14px var(--sans);font-style:normal;text-align:center}
+.ev-plan{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:10px 12px;border-radius:16px;background:#fff;border:1px solid var(--border-soft,#e2ddd2);text-align:left;color:var(--strong)}
+.ev-plan .thumb{width:52px;height:52px;flex:none;border-radius:12px;background:center/cover}
+.ev-ptx{flex:1;min-width:0}
+.ev-ptx b{display:block;font:500 16px/1.2 var(--serif)}
+.ev-ptx small{display:block;margin-top:2px;font-size:12.5px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-ptx em{display:flex;align-items:center;gap:5px;margin-top:4px;font:500 12.5px var(--sans);font-style:normal;color:var(--brand)}
+.ev-plan>i{font-size:16px;color:var(--subtle)}
+.ev-plans .bh{display:flex;align-items:center;gap:10px}
+.ev-plans .bh .icotile{width:40px;height:40px;flex:none;display:grid;place-items:center;overflow:hidden}
+.ev-plans .bh .icotile img{width:34px;height:34px;object-fit:contain;mix-blend-mode:multiply}
+.ev-gowho,.ev-togbox{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:var(--brand-subtle,#e3efe6);text-align:left;color:var(--strong)}
+.ev-gowho .faces{margin:0;flex:none}
+.ev-gowho>span:nth-child(2),.ev-togbox>span{flex:1;min-width:0}
+.ev-gowho b,.ev-togbox b{display:block;font-size:14px;font-weight:600}
+.ev-gowho small,.ev-togbox small{display:block;font-size:12.5px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-gowho>i{font-size:16px;color:var(--brand);transition:transform .2s}
+.ev-gowho[aria-expanded="true"]>i{transform:rotate(180deg)}
+.ev-peoplebox{padding:4px 4px 0}
+.ev-about{margin:12px 0 0}
+.ev-foot2{display:flex;gap:8px;flex:1;width:100%}
+.ev-foot2 .btn{flex:1;margin:0!important}
+.ev-foot2 .btn.ev-icon{flex:none;width:52px;padding:0;font-size:20px}
+.ev-foot2 .btn i{margin-right:5px}
+.ev-foot2 .btn.ev-icon i{margin:0}
+
+/* Round 5: "How are you going?" Three ways, each a .pick row with its clay art; then a short second step */
+.ev-mini{align-items:center;margin:2px 0 4px}
+.ev-mini .thumb{width:52px;height:52px}
+.ev-q{margin:14px 0 10px;font:500 22px/1.2 var(--serif);color:var(--strong)}
+.ev-proof{margin:-4px 0 12px;gap:6px;font-size:13px;color:var(--subtle)}
+.ev-proof span i{width:22px;height:22px}
+.ev-way{width:100%;align-items:center;gap:12px;margin:0 0 8px;padding:12px 14px;text-align:left}
+.ev-wayart{width:44px;height:44px;object-fit:contain;flex:none;mix-blend-mode:multiply}   /* some clay PNGs carry a baked square */
+.ev-way .ptx{flex:1}
+.ev-way>i{font-size:18px;color:var(--subtle)}
+.ev-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 10px;padding:0;background:none;font:500 13.5px var(--sans);color:var(--brand)}
+.ev-fams{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px}
+.ev-fam{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;background:none;color:var(--strong)}
+.ev-fam .uaph{margin:2px;background-repeat:no-repeat}
+.ev-fam b{font-size:13px;font-weight:500}
+.ev-fam small{font-size:11px;color:var(--subtle)}
+.ev-fam .ck{position:absolute;top:2px;right:10px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#fff;font-size:11px;border:2px solid #fff;opacity:0;transform:scale(.6);transition:.15s}
+.ev-fam.on .uaph{box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 0 0 2px var(--bg),0 0 0 4px var(--brand)}
+.ev-fam.on .ck{opacity:1;transform:none}
+.ev-groups{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ev-grp{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:14px;background:#fff;border:1.5px solid var(--border-soft,#e2ddd2);text-align:left;color:var(--strong)}
+.ev-grp img{width:34px;height:34px;object-fit:contain;margin-bottom:4px}
+.ev-grp b{font-size:14px;font-weight:600}
+.ev-grp small{font-size:12px;color:var(--subtle)}
+.ev-grp.on{border-color:var(--brand);background:var(--brand-subtle,#e3efe6)}
+.ev-sheetlabel .ev-opt{font-weight:400;text-transform:none;letter-spacing:0}
+.ev-field{display:block;animation:none}
+.ev-field textarea,.ev-field input{display:block;width:100%;padding:0;border:0;background:none;resize:none;font:400 15px/1.4 var(--sans);color:var(--strong);outline:none}
+.ev-field input::placeholder{color:var(--subtle)}
+.ev-meet{display:flex;align-items:center;gap:8px;margin-top:8px}
+.ev-meet i{font-size:17px;color:var(--brand)}
+
+/* Round 5: the real class chat (.jc-screen from sitter-v3.css, header/tabs/composer from the chat template in thread.js).
+   The event is the approved ride card (ride.css) with the place on its map. */
+.ev-thread{z-index:60}
+.jc-log .ride.ev-ride{margin:0 0 14px 49px}
+.jc-log .ride.ev-ride.mine{margin-left:auto;max-width:300px}
+.jc-log .ride .h img{border-radius:10px;object-fit:cover}
+.ev-minimap.party-map{position:relative;height:118px;overflow:hidden}
+.ev-minimap .dnpin{pointer-events:none}
+.ev-inrow{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--tint)}
+.ev-inrow i{font-size:20px;color:var(--brand)}
+.ev-inrow b{display:block;font-size:14px;font-weight:600;color:var(--brand)}
+.ev-inrow small{display:block;font-size:12.5px;color:var(--subtle)}
+.jc-log .jc-sys{justify-content:center;margin:-4px 0 8px}
+
+/* Toast sits above the card row */
+.toast{bottom:calc(270px + var(--sb));z-index:70}
+.ev-listmode~.toast{bottom:calc(150px + var(--sb))}
+
+/* Review frame: inside the review board's iframes the phone has no desktop frame, so draw the
+   status bar, island and home bar here (same sizes as ssc-base's desktop frame). Scaffolding only. */
+html.framed #phone{--st:54px;--sb:24px}
+html.framed .island{display:block;position:absolute;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#151515;z-index:50}
+html.framed .sbar{display:flex;position:absolute;top:0;left:0;right:0;height:54px;align-items:center;justify-content:space-between;padding:6px 34px 0 52px;font:600 16px var(--sans);color:#151515;z-index:40;pointer-events:none}
+html.framed .homebar{display:block;position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#151515;z-index:50;pointer-events:none}
+
+/* Round 7 (Ahmad): kind-of-event chips float on the map, first chip inset 16px, each with a lift shadow */
+.ev-chips{position:absolute;left:0;right:0;z-index:4;display:flex;gap:8px;margin:0;padding:2px 16px 10px;overflow-x:auto;scrollbar-width:none;pointer-events:none}
+.ev-chips::-webkit-scrollbar{display:none}
+.ev-chips .chip{flex:none;pointer-events:auto;background:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,.16)}
+.ev-chips .chip.sel{background:var(--brand);color:#fff;border-color:var(--brand)}
+.ev-listmode .ev-chips .chip{box-shadow:0 1px 4px rgba(0,0,0,.1)}
+/* map controls sit below the floating chips */
+.ev-map .dnloc,.ev-map .dnattr,.ev-map>button,.ev-map>a{margin-top:46px}
+.nav a.tab{text-decoration:none}
