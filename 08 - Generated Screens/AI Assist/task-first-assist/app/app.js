@@ -785,6 +785,13 @@ window.Sprout = (() => {
   if (inviteBtn) inviteBtn.onclick = shareInvite;
   if (inviteLater) inviteLater.onclick = () => { $('#brief-invite').hidden = true; toast('Hidden for today'); };
   $('#assistBtn').onclick = () => { if (pendingOpen) { showPlan(pendingOpen); pendingOpen = null; } else showHome(); openSheet(); };
+  /* Upcoming events: Show more (N) / Show less (Tony, 11 Dec) */
+  document.addEventListener('click', e => { const b = e.target.closest('[data-events-more]'); if (!b) return;
+    const open = b.getAttribute('aria-expanded') !== 'true', list = b.closest('.brief-events-list');
+    list.querySelectorAll('[data-more-row]').forEach(r => r.hidden = !open);
+    b.setAttribute('aria-expanded', open);
+    b.innerHTML = open ? 'Show less<i class="ph ph-caret-up"></i>' : `Show more (${b.dataset.n})<i class="ph ph-caret-down"></i>`;
+    if (!open) list.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   /* the Events page's Sprout Assist button lands here with ?open=assist */
   if (new URLSearchParams(location.search).get('open') === 'assist') setTimeout(() => $('#assistBtn').click(), 300);
 

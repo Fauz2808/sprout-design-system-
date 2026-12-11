@@ -8,6 +8,8 @@ Assist home (Figma A·1 14892:33659) and thin variants of SSC parts.
     cd site && vercel deploy --prod --yes
 """
 from pathlib import Path
+from datetime import date
+from html import escape
 import base64
 import json, re, shutil, subprocess, sys
 from io import BytesIO
@@ -35,7 +37,7 @@ icon_guard = HERE.parents[2] / 'tools' / 'ui_guard.py'
 if icon_guard.is_file():
     subprocess.run([sys.executable, str(icon_guard), 'check-icons', str(APP)], check=True)
 
-ROUTES = ['sitter-notifications', 'carpool-notifications', 'assist', 'sports', 'summer-camps', 'own-sitters', 'class-families', 'night-out',
+ROUTES = ['sitter-notifications', 'carpool-notifications', 'carpool-lock-screen', 'assist', 'sports', 'summer-camps', 'own-sitters', 'class-families', 'night-out',
           'birthdays', 'birthday-invite', 'create-event', 'create-club', 'accounts-payments',
           'date-night-a', 'date-night-b', 'date-night-c', 'date-night-v2',
           'sitter-v3', 'sitter-v3-class', 'sitter-v3-none', 'sitter-v3-share', 'sitter-v3-share-saved', 'sitter-v3-share-none', 'date-night-v3',
@@ -43,8 +45,52 @@ ROUTES = ['sitter-notifications', 'carpool-notifications', 'assist', 'sports', '
           'sitter-profile',
           'playdate', 'playdate-new-time', 'playdate-cant', 'playdate-invite',
           'ui-a', 'ui-b', 'ui-c', 'pay-todo', 'happening-am', 'happening-pm',
-          'book-a-sitter', 'book-a-sitter-saved', 'plan-a-date-night', 'booked-evening', 'chat-history', 'add-account', 'assist-ongoing', 'assist-closing', 'plan-carpool-no-home', 'plan-carpool-home-saved', 'after-school', 'tutoring',
+          'book-a-sitter', 'book-a-sitter-saved', 'babysitter-lock-screen', 'plan-a-date-night', 'booked-evening', 'chat-history', 'add-account', 'assist-ongoing', 'assist-closing', 'plan-carpool-no-home', 'plan-carpool-home-saved', 'after-school', 'tutoring',
           'carpool-a', 'carpool-b', 'plan-carpool', 'plan-carpool-none', 'plan-carpool-new-time', 'plan-carpool-two-schools']
+
+# Event dates are the source for both the calendar face and the weekday above the title.
+upcoming_events = [
+    ('2026-10-23', 'APEX Fun Run', ''),
+    ('2026-10-23', 'APEX Fundraiser', ''),
+    ('2026-10-27', 'Picture Day', ''),
+    ('2026-10-30', 'Fall Festival', '5 PM–7 PM'),
+    ('2026-11-03', 'No School', ''),
+    ('2026-11-06', 'Book Fair', '8 AM–3 PM'),
+    ('2026-11-11', 'Veterans Day Assembly', '9 AM–10 AM'),
+    ('2026-11-13', 'Spirit Friday', ''),
+    ('2026-11-18', '5th Grade Music Performance', '6 PM–7 PM'),
+    ('2026-11-20', 'Thanksgiving Food Drive', ''),
+    ('2026-12-03', 'Spelling Bee', ''),
+    ('2026-12-17', 'Holiday Book Exchange', ''),
+]
+# Tony, 11 Dec: "add a 'see more' CTA after 8 events. My list is super long. But I want the option to look at more."
+# Tony, 11 Dec (later): "just show 3 and have a show more button"
+EVENTS_SHOWN = 3
+
+
+def render_event_row(iso_date, title, hours, extra=False):
+    day = date.fromisoformat(iso_date)
+    hours_html = f'<span class="brief-event-hours">{escape(hours)}</span>' if hours else ''
+    return f'''<li class="brief-event-row"{' data-more-row hidden' if extra else ''}>
+        <time class="brief-date-tile" datetime="{iso_date}" aria-label="{day:%B} {day.day}">
+          <img class="brief-date-art" src="/assets/illus/week.webp" alt="">
+          <span class="brief-date-print" aria-hidden="true"><span class="brief-date-month">{day:%b}</span><b class="brief-date-number">{day.day}</b></span>
+        </time>
+        <div class="brief-event-info">
+          <div class="brief-event-schedule"><span>{day:%A}</span>{hours_html}</div>
+          <span class="brief-event-title">{escape(title)}</span>
+        </div>
+      </li>'''
+
+
+def render_event_list(events, direction='bound'):
+    rows = '\n'.join(render_event_row(*event, extra=i >= EVENTS_SHOWN) for i, event in enumerate(events))
+    more = len(events) - EVENTS_SHOWN
+    if more > 0:   # first 3, then Show more (N) opens the rest in place; Show less folds them back
+        rows += (f'\n<li class="brief-events-more"><button type="button" data-events-more data-n="{more}" aria-expanded="false">'
+                 f'Show more ({more})<i class="ph ph-caret-down"></i></button></li>')
+    return f'<ul class="brief-events-list brief-date-{direction}">{rows}</ul>'
+
 
 # The design checkout has the approved SSC demo. The engineering handoff carries its CSS.
 ssc_styles = APP / 'assets' / 'ssc-base.css'
@@ -56,6 +102,8 @@ else:
     css = ssc_styles.read_text()
 css = css.replace('url(assets/', 'url(/assets/')
 page = (APP / 'index.html').read_text().replace('<!--SSC_CSS-->', '<style>\n/* copied from ssc-kids-signup-demo/prototype/index.html */' + css + '</style>')
+main_event_list = render_event_list(upcoming_events)
+page = page.replace('<!--UPCOMING_EVENTS-->', main_event_list)
 import time
 v = str(int(time.time()))
 for f in ['app.css', 'app.js', 'flows.js', 'date-night.js', 'date-night-map.js', 'date-night-map.css', 'sitter-v3.js', 'sitter-v3.css', 'ui-directions.js', 'ui-directions.css', 'assets/navbar-motion.js', 'assets/navbar-motion.css']:
@@ -100,6 +148,7 @@ EV = HERE.parents[1] / 'Events' / 'nearby'
 subprocess.run(['python3', str(EV / 'build.py')], check=True, stdout=subprocess.DEVNULL)
 shutil.copytree(HERE.parents[1] / 'Events' / 'research' / 'nearby' / 'app', SITE / 'events', dirs_exist_ok=True)
 ev_page = (SITE / 'events' / 'phone.html').read_text()
+# keep an empty, invisible panel the width of the home page's review panel, so the phone sits in the same spot on both tabs
 # the same review panel as the home page (the NAV list in flows.js), so every flow stays one click away from Events
 nav_src = re.search(r'const NAV = \[.*?\n\];', (APP / 'flows.js').read_text(), re.S).group()
 home_desk = re.search(r'<aside class="desk".*?</aside>', page, re.S).group()
@@ -149,7 +198,24 @@ if (APP / 'sprout-map.html').exists():   # I1 (17 Nov): whole-Sprout map; data i
 (SITE / 'brief-top-invite').mkdir(exist_ok=True)
 (SITE / 'brief-top-invite' / 'index.html').write_text((APP / 'brief-top-invite.html').read_text())
 (SITE / 'brief-date-options').mkdir(exist_ok=True)
-shutil.copy2(APP / 'brief-date-options.html', SITE / 'brief-date-options' / 'index.html')
+# Both tile directions use the same existing October and December event fixtures.
+date_examples = [
+    upcoming_events[0],
+    ('2026-12-03', 'Spelling Bee', ''),
+    ('2026-12-03', 'Fall Field Days', '11:45 AM–2:20 PM'),
+    ('2026-12-04', 'Spirit Friday', ''),
+    ('2026-12-04', 'Spirit Day – Wear Blue', ''),
+]
+brief_section = re.search(r'<section class="brief-upcoming".*?</section>', page, re.S).group()
+comparison = (APP / 'brief-date-options.html').read_text()
+for direction in ('bound', 'tab'):
+    section = brief_section.replace(main_event_list, render_event_list(date_examples, direction))
+    preview = SITE / 'brief-date-options' / direction
+    preview.mkdir()
+    (preview / 'index.html').write_text(page.replace(brief_section, section))
+    comparison = comparison.replace(f'<!--DATE_LIST_{direction.upper()}-->',
+                                    section.replace('brief-events-title', f'brief-events-{direction}'))
+(SITE / 'brief-date-options' / 'index.html').write_text(comparison)
 # K1 (18 Nov): Assist home, Uber-style services grid, current vs A vs B
 (SITE / 'assist-home').mkdir(exist_ok=True)
 (SITE / 'assist-home' / 'index.html').write_text((APP / 'home-review.html').read_text())

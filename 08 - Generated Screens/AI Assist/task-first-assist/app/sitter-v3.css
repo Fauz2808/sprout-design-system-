@@ -873,3 +873,41 @@
 .brief-event-hours { color: #6d6a62; font-weight: 400; }
 .brief-event-info { min-width: 0; overflow-wrap: anywhere; }
 .brief-event-title { display: block; color: #1e3e2b; font: 500 15.5px/1.35 "Playfair Display", Georgia, serif; }
+
+.brief-date-bound .brief-event-row,
+.brief-date-tab .brief-event-row { grid-template-columns: 64px minmax(0, 1fr); align-items: center; }
+.brief-date-tile { position: relative; display: block; width: 64px; color: var(--strong, #1e3e2b); }
+.brief-date-tile .brief-date-art { display: block; object-fit: contain; }
+.brief-date-month { font: 600 10px/1 var(--sans, Inter, system-ui, sans-serif); text-transform: uppercase; }
+.brief-date-number { font: 600 21px/1 var(--sans, Inter, system-ui, sans-serif); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Cover the little check boxes on the calendar face, following the page and the pencil. */
+.brief-date-bound .brief-date-tile { height: 64px; }
+.brief-date-bound .brief-date-art { width: 100%; height: 100%; }
+.brief-date-bound .brief-date-tile::after {
+  content: ""; position: absolute; inset: 0; background: var(--warn-bg, #f5ead0);
+  clip-path: polygon(25% 33%, 77.5% 27%, 82% 46%, 73.5% 72%, 73.5% 76%, 29% 81%);
+}
+.brief-date-bound .brief-date-print {
+  position: absolute; z-index: 1; inset: 29% 24% 22% 25%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-6deg);
+}
+.brief-date-bound .brief-date-month { color: var(--brand, #186338); }
+
+.brief-date-tab .brief-date-tile {
+  height: 42px; overflow: hidden; border: 1px solid var(--brand, #186338); border-radius: 8px;
+  background: var(--bg, #f4f1ea);
+}
+.brief-date-tab .brief-date-print { height: 100%; display: grid; grid-template-columns: 28px 1fr; align-items: center; }
+.brief-date-tab .brief-date-month {
+  align-self: stretch; display: grid; align-items: end; text-align: center; padding-bottom: 4px;
+  color: var(--white, #fff); background: var(--brand, #186338);
+}
+.brief-date-tab .brief-date-art { position: absolute; top: 1px; left: 2px; width: 24px; height: 24px; }
+.brief-date-tab .brief-date-number { text-align: center; font-size: 24px; }
+
+/* Tony, 11 Dec: Upcoming events shows 3, then Show more (N) opens the rest in place, Show less folds them back */
+.brief-events-more { border-top: 1px solid #efebe3; }
+.brief-events-more button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 13px 14px; background: none; border: 0; font: 600 14px/1.2 var(--sans, Inter, system-ui, sans-serif); color: var(--brand, #186338); cursor: pointer; }
+.brief-events-more i { font-size: 14px; }
+.brief-events-list .brief-event-row[hidden] { display: none; }
