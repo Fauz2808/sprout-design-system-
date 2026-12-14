@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sprout LinkedIn cover, round 2</title>
+<!-- Round 2 (14 Dec), Tony's Friday feedback: drop "Your school's parent community" and the envelope,
+     use the App Store parent photos (V43 slides 5 and 6) in landscape, headers that say what the app does.
+     1584x396 CSS px, rendered at 2x. Text and faces stay right of x=440 (Tony's avatar, bottom-left). -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --cream:#f4f1ea; --green:#186338; --deep:#0f3f24; --night:#0b2e1a; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1584px; height:396px; overflow:hidden; background:#000; color-scheme:light; }
+  .cover { position:absolute; inset:0; overflow:hidden; display:none; }
+  body.d .vd, body.e .ve, body.f .vf { display:block; }
+  .pf { font-family:'Playfair Display', serif; }
+  .in { font-family:Inter, system-ui, sans-serif; }
+  h1 { font-family:'Playfair Display', serif; font-weight:500; letter-spacing:-.4px; }
+  h1 i { font-style:italic; }
+  .mark { display:flex; align-items:center; gap:10px; font-family:'Playfair Display',serif; font-size:24px; font-weight:600; }
+  .mark img { width:30px; height:30px; display:block; }
+  .mark.tile img { width:22px; height:22px; }
+  .mark.tile span { width:34px; height:34px; border-radius:9px; background:#fff; display:grid; place-items:center; box-shadow:0 4px 12px rgba(0,0,0,.18); }
+  .meta { font-family:Inter, system-ui, sans-serif; font-size:15px; font-weight:500; }
+  .photo { position:absolute; background-repeat:no-repeat; }
+
+  /* D: store-slide green, two parent photos side by side (V43 slides 5 and 6, landscape) */
+  .vd { background:
+        radial-gradient(640px 420px at 30% 0%, #1f6a3f 0%, rgba(31,106,63,0) 70%),
+        linear-gradient(180deg, #14462a, var(--night)); }
+  .vd .copy { position:absolute; left:470px; top:58px; width:440px; color:var(--cream); }
+  .vd .mark { color:var(--cream); }
+  .vd h1 { margin-top:20px; font-size:47px; line-height:1.06; }
+  .vd p { margin-top:16px; font-size:17px; line-height:1.5; color:#d6e3d9; width:410px; }
+  .vd .meta { position:absolute; left:470px; bottom:34px; color:#a9c4b0; }
+  .vd .ph { top:0; height:396px; width:332px; background-size:cover; }
+  .vd .ph::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg, rgba(11,46,26,.55), rgba(11,46,26,0) 22%); }
+  .vd .p1 { left:920px; background-image:url(assets/people/pickleball-dads.webp); background-position:50% 32%; }
+  .vd .p2 { left:1252px; background-image:url(assets/people/class-sidewalk.webp); background-position:50% 40%; }
+
+  /* E: one wide photo, parents meeting at school, store-header type over a green wash */
+  .ve { background:linear-gradient(180deg, #14462a, var(--night)); }
+  .ve .ph { left:740px; top:-12px; width:1010px; height:571px; background:url(assets/people/festival.webp) no-repeat 0 0 / 100% 100%; }
+  .ve .wash { position:absolute; inset:0;
+              background:linear-gradient(90deg, rgba(14,60,34,1) 0%, rgba(14,60,34,1) 54%, rgba(14,60,34,.6) 60%, rgba(14,60,34,0) 67%); }
+  .ve .copy { position:absolute; left:470px; top:56px; width:440px; color:var(--cream); }
+  .ve .mark { color:var(--cream); }
+  .ve h1 { margin-top:18px; font-size:44px; line-height:1.06; }
+  .ve p { margin-top:14px; font-size:17px; line-height:1.5; color:#dfe9e1; width:400px; }
+  .ve .meta { position:absolute; left:470px; bottom:32px; color:#b8cfbe; }
+
+  /* F: three store-style tiles in a row, header over photo, cream ground */
+  .vf { background:
+        radial-gradient(800px 380px at 30% 0%, #fbf9f4 0%, rgba(251,249,244,0) 70%),
+        var(--cream); }
+  .vf .copy { position:absolute; left:470px; top:60px; width:380px; }
+  .vf .mark { color:var(--green); }
+  .vf h1 { margin-top:20px; font-size:46px; line-height:1.06; color:var(--deep); }
+  .vf p { margin-top:14px; font-size:16.5px; line-height:1.5; color:#4d5a51; width:360px; }
+  .vf .meta { position:absolute; left:470px; bottom:32px; color:#6a756d; }
+  .vf .tile { position:absolute; top:26px; width:224px; height:344px; border-radius:22px; overflow:hidden;
+              box-shadow:0 14px 30px rgba(40,50,35,.18); background-size:cover; }
+  .vf .tile::before { content:''; position:absolute; inset:0;
+              background:linear-gradient(180deg, rgba(11,46,26,.9) 0%, rgba(11,46,26,.62) 30%, rgba(11,46,26,0) 56%); }
+  .vf .tile h2 { position:absolute; left:16px; right:16px; top:20px; color:var(--cream);
+              font-family:'Playfair Display',serif; font-weight:500; font-size:22px; line-height:1.14; text-align:center; }
+  .vf .tile h2 i { font-style:italic; }
+  .vf .t1 { left:880px;  background-image:url(assets/people/pickleball-dads.webp); background-position:50% 62%; }
+  .vf .t2 { left:1110px; background-image:url(assets/people/class-sidewalk.webp); background-position:50% 66%; }
+  .vf .t3 { left:1340px; background-image:url(assets/people/picnic.webp); background-size:auto 100%; background-position:46% 50%; }
+</style>
+</head>
+<body>
+
+<!-- D -->
+<section class="cover vd">
+  <div class="copy">
+    <div class="mark tile"><span><img src="assets/clover-800.png" alt=""></span>Sprout</div>
+    <h1>Meet the parents<br><i>in your kid’s class.</i></h1>
+    <p class="in">Class chat, events and playdates with the families you see at pickup, in one app.</p>
+  </div>
+  <div class="meta">Free for parents on iPhone and Android · joinsprout.co</div>
+  <div class="photo ph p1"></div>
+  <div class="photo ph p2"></div>
+</section>
+
+<!-- E -->
+<section class="cover ve">
+  <div class="photo ph"></div>
+  <div class="wash"></div>
+  <div class="copy">
+    <div class="mark tile"><span><img src="assets/clover-800.png" alt=""></span>Sprout</div>
+    <h1>School is easier<br><i>with the other parents.</i></h1>
+    <p class="in">Chat with your kid’s class, find events nearby and plan playdates together.</p>
+  </div>
+  <div class="meta">Free for parents on iPhone and Android · joinsprout.co</div>
+</section>
+
+<!-- F -->
+<section class="cover vf">
+  <div class="copy">
+    <div class="mark"><img src="assets/clover-800.png" alt="">Sprout</div>
+    <h1>The app for<br><i>school parents.</i></h1>
+    <p class="in">Everything your kid’s class shares, and the families behind it.</p>
+  </div>
+  <div class="meta">Free for parents on iPhone and Android · joinsprout.co</div>
+  <div class="tile t1"><h2>Meet the<br><i>other parents.</i></h2></div>
+  <div class="tile t2"><h2>Class chat,<br><i>all in one place.</i></h2></div>
+  <div class="tile t3"><h2>Playdates,<br><i>in a few taps.</i></h2></div>
+</section>
+
+<script>
+  document.body.className = location.hash.slice(1) || 'd';
+</script>
+</body>
+</html>
