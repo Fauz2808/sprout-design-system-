@@ -37,27 +37,231 @@
   .pick{border:2px solid var(--green)}
   .phone-link{display:none}
   @media(max-width:700px){.phone-link{display:inline-flex}}
+  #plan{display:none}
+  #plan .states{display:flex;gap:6px;flex-wrap:wrap;margin:0 auto 12px;padding:0 16px}
+  #plan .states .chip{padding:10px 12px;text-decoration:none}
+  #plan .states [aria-current]{background:var(--green);color:white}
+  #plan:has(.states) .top{margin-bottom:8px}
+  #plan:has(.states) h2{margin:0;font-size:24px}
+  body:has(#plan:target)>:not(#plan){display:none}
+  #plan:target{display:block;margin:auto;max-width:940px;padding:18px 0}
+  #plan .board{padding:8px 16px 24px;justify-content:safe center;gap:32px}
+  #plan .panel p{min-height:0;margin-bottom:18px}
+  #plan .panel h3 span{color:var(--green)}
+  #plan .top{margin:0 auto 16px;padding:0 16px;max-width:894px}
+  @media(min-width:810px){
+    #plan{--s:clamp(.6,min(calc((100dvh - 191px)/874px),calc((100vw - 72px)/830px)),1)}
+    #plan:has(.states){--s:clamp(.6,min(calc((100dvh - 226px)/874px),calc((100vw - 72px)/830px)),1)}
+    #plan .states{justify-content:center}
+    #plan .top{max-width:calc(830px * var(--s) + 64px)}
+    #plan .panel{width:calc(415px * var(--s));height:calc(874px * var(--s) + 82px)}
+    #plan .panel p{font-size:13px}
+    #plan .frame{position:relative;top:calc(11px * var(--s));left:calc(11px * var(--s));margin:0;transform:scale(var(--s));transform-origin:top left}
+    #plan .board{overflow:clip;padding-bottom:12px}
+  }
+  @media(max-width:480px){
+    #plan .panel{width:100vw}
+    #plan .board{padding-inline:0;scroll-padding-inline:0;scroll-snap-type:x mandatory}
+    #plan .frame{width:min(100vw,393px);margin:auto;border-radius:0;box-shadow:none}
+    #plan .panel h3,#plan .panel p{padding-inline:16px}
+  }
 </style>
 </head>
 <body>
+<section id="plan" aria-label="Event invitation review">
+  <div class="top"><h2>Joining a plan</h2><a href="./#plan" id="restart-plan">Restart</a></div>
+  <div class="board">
+    <figure class="panel"><h3><span>Sender</span>Aisha</h3><p>Watch who joins below the invitation.</p>
+      <div class="frame"><iframe id="sender" title="Aisha’s invitation" data-phone="plan-host"></iframe></div></figure>
+    <figure class="panel"><h3><span>Receiver</span>Priya</h3><p>Already going. Tap Join plan.</p>
+      <div class="frame"><iframe id="receiver" title="Priya’s invitation" data-phone="already-going"></iframe></div></figure>
+  </div>
+</section>
+<script>
+  const sender = document.querySelector('#sender'), receiver = document.querySelector('#receiver');
+  function openPair(){
+    if (location.hash !== '#plan') return;
+    const params = new URLSearchParams(location.search);
+    const id = params.get('picnic');
+    const family = params.get('family');
+    if (['new','going','change','live'].includes(family)){
+      const live = family === 'live', compose = !live && params.has('compose');
+      const prefix = 'sprout.events.direct.v1:' + family + ':';
+      const plan = document.querySelector('#plan'), restart = plan.querySelector('#restart-plan');
+      const records = () => Object.keys(localStorage).filter(k => k.startsWith(prefix))
+        .map(k => JSON.parse(localStorage.getItem(k))).filter(Boolean).sort((a,b) => b.sent - a.sent);
+      const options = [['new','New invitation'],['going','Already going'],['change','Decline or change']];
+      if (live && !records().length){ location.replace('?family=new#plan'); return; }
+      plan.setAttribute('aria-label', 'Family invitations');
+      document.title = plan.querySelector('h2').textContent = 'Family invitations';
+      const nav = document.createElement('nav');
+      nav.className = 'states';
+      nav.setAttribute('aria-label', 'Invitation scenarios');
+      for (const [value, title] of live ? [...options,['live','Your invitations']] : options){
+        const link = document.createElement('a');
+        link.href = '?family=' + value + '#plan';
+        link.className = 'chip';
+        if (value === family) link.setAttribute('aria-current','page');
+        link.textContent = title;
+        nav.append(link);
+      }
+      plan.querySelector('.top').after(nav);
+      function clearExample(){
+        if (live) return;
+        for (const k of Object.keys(localStorage)){
+          if (k.startsWith(prefix) || k.startsWith('sprout.events.attendance.v1:direct:' + family + ':')) localStorage.removeItem(k);
+        }
+      }
+      if (!live){
+        const start = document.createElement('a');
+        start.href = '?family=' + family + (compose ? '' : '&compose=1') + '#plan';
+        start.textContent = compose ? 'See sent invitation' : 'Start before sending';
+        if (!compose) start.onclick = clearExample;
+        restart.before(start);
+      }
+      restart.textContent = live ? 'Refresh' : 'Restart';
+      restart.onclick = e => { e.preventDefault(); clearExample(); location.reload(); };
+      function caption(phone, role, name, hint){
+        const panel = phone.closest('figure');
+        panel.querySelector('h3 span').textContent = role;
+        panel.querySelector('h3').lastChild.textContent = name;
+        panel.querySelector('p').textContent = hint;
+        phone.title = role + ' · ' + name;
+      }
+      const base = live ? '' : 'family=' + family;
+      const defaultTo = family === 'going' ? 'priya' : 'aisha';
+      const latest = records()[0];
+      let current;
+      function receive(to, item){
+        current = to;
+        const name = to[0].toUpperCase() + to.slice(1);
+        const url = '?' + (base ? base + '&' : '') + 'as=' + encodeURIComponent(to);
+        const detail = item && (family === 'change' || item.reply !== 'pending');
+        caption(receiver, 'Receiver', name, family === 'going' ? 'Join Tony or go separately.' :
+          family === 'change' ? 'Decline, then change your reply.' : 'Open the card or reply here.');
+        receiver.src = detail ? 'app/phone.html' + url + '#event=' + item.id + '@' + item.iso : '/' + url + '#brief-invitations';
+      }
+      function recipients(){
+        nav.querySelectorAll('[data-to]').forEach(node => node.remove());
+        const rows = records(), people = [...new Set(rows.map(row => row.to))];
+        if (people.length < 2) return;
+        for (const to of people){
+          const button = document.createElement('a');
+          button.className = 'chip'; button.href = '#plan'; button.dataset.to = to;
+          button.textContent = to[0].toUpperCase() + to.slice(1);
+          if (current === to) button.setAttribute('aria-current','true');
+          button.onclick = e => { e.preventDefault(); receive(to,rows.find(r => r.to === to)); recipients(); };
+          nav.append(button);
+        }
+      }
+      caption(sender, 'Sender', 'Tony', compose ? 'Edit the note and send the invite.' : 'See each family’s reply here.');
+      sender.addEventListener('load', () => {
+        if (current) return;
+        const item = records()[0];
+        receive(item?.to || defaultTo, item);
+        recipients();
+      }, {once:true});
+      sender.src = 'app/phone.html?' + base + (live ? '#event=' + latest.id + '@' + latest.iso : compose ? '#compose' : '#family');
+      addEventListener('storage', event => {
+        if (!event.key?.startsWith(prefix) || !current) return;
+        const rows = records();
+        if (compose && rows.length) caption(sender,'Sender','Tony','See each family’s reply here.');
+        if (rows.length && !rows.some(row => row.to === current)) receive(rows[0].to, rows[0]);
+        recipients();
+      });
+      return;
+    }
+    const states = [
+      ['loading', 'Loading', 'Play to load the pins and cards.', 'Play to load today’s events.'],
+      ['filtered', 'No matches', 'Show everything for Thursday.', 'See all week to keep Arts selected.'],
+      ['nearby', 'Distance', 'Look farther and choose 10 miles.', 'Try the same distance in the list.'],
+      ['community', 'Community only', 'Open an invitation or a shared plan.', 'Try the birthday invitation.'],
+      ['preparing', 'Preparing', 'Sprout is still finding events.', 'Invitations are ready to open.'],
+      ['error', 'Connection error', 'Try again to load Tuesday’s events.', 'Tap All week, then Try again.']
+    ];
+    const active = states.find(([key]) => key === params.get('state'));
+    if (active){
+      const [key, label] = active, plan = document.querySelector('#plan');
+      document.title = label + ' · Event Discovery';
+      plan.setAttribute('aria-label', document.title);
+      plan.querySelector('h2').textContent = 'Event Discovery';
+      const nav = document.createElement('nav');
+      nav.className = 'states';
+      nav.setAttribute('aria-label', 'Event states');
+      for (const [value, title] of states){
+        const link = document.createElement('a');
+        link.href = '?state=' + value + '#plan';
+        link.className = 'chip';
+        if (value === key) link.setAttribute('aria-current','page');
+        link.textContent = title;
+        nav.append(link);
+      }
+      plan.querySelector('.top').after(nav);
+      let playback = 0;
+      function show(query){
+        [sender,receiver].forEach((phone, i) => {
+          const panel = phone.closest('figure'), view = i ? 'List' : 'Map';
+          panel.querySelector('h3').textContent = view;
+          panel.querySelector('p').textContent = active[i + 2];
+          phone.title = view + ' · ' + label;
+          phone.src = 'app/phone.html' + query + '#' + key + (i ? '-list' : '');
+        });
+      }
+      show(key === 'loading' ? '?still=1' : '');
+      if (key === 'loading'){
+        const play = plan.querySelector('#restart-plan');
+        play.textContent = 'Play loading';
+        play.onclick = event => { event.preventDefault(); show('?play=' + ++playback); play.textContent = 'Replay loading'; };
+      }
+      return;
+    }
+    if (/^class-[a-z0-9]+$/.test(id)){
+      const saved = JSON.parse(localStorage.getItem('sprout.events.class.v1:' + id));
+      const guest = saved?.group === 'poole' ? 'Elena' : 'Priya';
+      const title = saved?.title || 'Friday Picnic';
+      document.title = title + ' · Sprout';
+      document.querySelector('#plan h2').textContent = title;
+      for (const [phone, role, name, hint, path] of [
+        [sender, 'Organizer', 'Tony', 'Watch the RSVP change as the guest replies.', '?host=' + id + '#hosting'],
+        [receiver, 'Receiver', guest, 'Open the invitation or reply in the chat.', '?guest=' + id + '#invitation']
+      ]){
+        const panel = phone.closest('figure');
+        panel.querySelector('h3 span').textContent = role;
+        panel.querySelector('h3').lastChild.textContent = name;
+        panel.querySelector('p').textContent = hint;
+        phone.title = name + ' · ' + title;
+        phone.src = 'app/phone.html' + path;
+      }
+      if (id !== 'class-demo') document.querySelector('#restart-plan').textContent = 'Refresh';
+      return;
+    }
+    for (const phone of [sender,receiver]) phone.src = 'app/phone.html#' + phone.dataset.phone;
+  }
+  receiver.addEventListener('plan-joined', () => sender.dispatchEvent(new Event('priya-joined')));
+  document.querySelector('#restart-plan').onclick = event => { event.preventDefault();
+    if (new URLSearchParams(location.search).get('picnic') === 'class-demo') localStorage.removeItem('sprout.events.class.v1:class-demo');
+    location.reload(); };
+  addEventListener('hashchange', openPair);
+  openPair();
+</script>
 <header class="band" style="padding-bottom:24px">
   <div class="wrap">
     <div class="top">
-      <div class="mark"><i aria-hidden="true"></i>Sprout · Events tab, round 5</div>
-      <div class="meta">Ahmad · 11 Dec 2026 · <a href="../">Back to the research</a> · <a href="../plans/index.html">Plans rounds</a></div>
+      <div class="mark"><i aria-hidden="true"></i>Sprout · Events tab, round 8</div>
+      <div class="meta">Ahmad · 14 Dec 2026 · <a href="#plan">Sender and receiver</a> · <a href="?family=new#plan">Family invitations</a> · <a href="?state=loading#plan">Loading and empty states</a> · <a href="../">Back to the research</a> · <a href="../plans/index.html">Plans rounds</a></div>
     </div>
     <h1>Events: go alone or together</h1>
-    <p class="lede">Discovery stays: nearby events on a real map, by day. What changed is the moment a parent says yes. They choose how: just their family, invite families they know, or post it in a class or club chat where anyone can tap I’m in. Every event becomes a reason to use the community.</p>
+    <p class="lede">See the next seven days on one map. Pick a day to narrow the results or switch to the list to compare times. Tap an activity to choose a date and decide who to bring.</p>
     <p class="phone-link"><a class="chip g" href="app/phone.html">On a phone? Open it full screen</a></p>
   </div>
 </header>
 
 <section class="band alt" id="how">
   <div class="wrap">
-    <h2>What changed (rounds 5 and 6)</h2>
+    <h2>How it works</h2>
     <div class="phases steps">
       <div class="card"><div class="step">Going</div><h4>Alone or together</h4><p>I’m going asks how: just our family, invite families, or post in a group chat. The people chips from round 4 are gone.</p></div>
-      <div class="card"><div class="step">Dates</div><h4>One compact row</h4><p>Day pills with the weekday over a Playfair numeral, the filter button at the start. The header is 121px, down from about 200.</p></div>
+      <div class="card"><div class="step">Dates</div><h4>One compact row</h4><p>All week stays in place as you scroll through the days. Tap it to return to the next seven days.</p></div>
       <div class="card"><div class="step">Details</div><h4>Readable at a glance</h4><p>A squarer photo, a calendar leaf beside the title, one card for where and what it costs, then who is going in one row.</p></div>
       <div class="card"><div class="step">Chat</div><h4>The real class chat</h4><p>The same chat template the app uses (header, clay tabs, composer), and the ride card Tony picked as the event card.</p></div>
     </div>
@@ -66,11 +270,11 @@
 
 <section class="concept" id="phones">
   <div class="wrap">
-    <h2>Sixteen phones you can tap</h2>
+    <h2>Try the Events tab</h2>
     <p class="sec-lede">Every phone is live. Tap I’m going and try each way. After you invite or post, a parent or two answers a few seconds later. Scroll sideways for more.</p>
   </div>
   <div class="board">
-      <figure class="panel"><h3><span>1</span>Today</h3><p>Compact header: title, area, a clay list toggle, then one row of day pills with the filter button. Cards say who from Lincoln is going.</p><div class="frame"><iframe src="app/phone.html#today" title="Today" loading="lazy"></iframe></div></figure>
+      <figure class="panel"><h3><span>1</span>All week</h3><p>Each activity has one pin. Check the date on its card, then tap the photo to see other dates or select a day above the map.</p><div class="frame"><iframe src="app/phone.html#week" title="All week" loading="lazy"></iframe></div></figure>
       <figure class="panel"><h3><span>2</span>Event details</h3><p>Short photo, three fact tiles (when, how far, cost), who it suits, and who is going. Tap the people row for the full list.</p><div class="frame"><iframe src="app/phone.html#detail" title="Event details" loading="lazy"></iframe></div></figure>
       <figure class="panel"><h3><span>3</span>How are you going?</h3><p>I’m going opens three ways: just our family, invite families, or post in a group chat. Families you know who are going sit on top.</p><div class="frame"><iframe src="app/phone.html#going" title="How are you going?" loading="lazy"></iframe></div></figure>
       <figure class="panel"><h3><span>4</span>Just our family</h3><p>One tap. It goes on the Daily Brief and the card says so. Invite others stays one tap away.</p><div class="frame"><iframe src="app/phone.html#solo" title="Just our family" loading="lazy"></iframe></div></figure>
@@ -81,11 +285,11 @@
       <figure class="panel"><h3><span>9</span>Back on the map</h3><p>Your get-together, 2 in, with Open chat on the card.</p><div class="frame"><iframe src="app/phone.html#posted" title="Back on the map" loading="lazy"></iframe></div></figure>
       <figure class="panel"><h3><span>9b</span>What happens next</h3><p>Details of anything you are going to: on the Daily Brief that day, a reminder an hour before with the meet point, and who is going with you. Can’t go anymore tells only them.</p><div class="frame"><iframe src="app/phone.html#going-next" title="What happens next" loading="lazy"></iframe></div></figure>
       <figure class="panel"><h3><span>10</span>Someone else’s get-together</h3><p>Aisha posted the creek walk in Maya’s class chat. It shows on your map with I’m in on the card.</p><div class="frame"><iframe src="app/phone.html#theirs" title="Someone else’s get-together" loading="lazy"></iframe></div></figure>
-      <figure class="panel"><h3><span>11</span>Join it in the chat</h3><p>Same card in the chat. I’m in tells Aisha. Can’t this time tells nobody.</p><div class="frame"><iframe src="app/phone.html#theirs-chat" title="Join it in the chat" loading="lazy"></iframe></div></figure>
+      <figure class="panel"><h3><span>11</span>Join it in the chat</h3><p>Open details before replying. I’m in joins Aisha’s plan. Can’t this time stays private.</p><div class="frame"><iframe src="app/phone.html#theirs-chat" title="Join it in the chat" loading="lazy"></iframe></div></figure>
       <figure class="panel"><h3><span>12</span>An invitation</h3><p>A school invite uses the same choice. A birthday invite stays Going or Can’t go, answered to the host.</p><div class="frame"><iframe src="app/phone.html#invite" title="An invitation" loading="lazy"></iframe></div></figure>
-      <figure class="panel"><h3><span>13</span>List view</h3><p>The clay toggle switches to the same cards stacked.</p><div class="frame"><iframe src="app/phone.html#list" title="List view" loading="lazy"></iframe></div></figure>
+      <figure class="panel"><h3><span>13</span>List view</h3><p>Compare times by day. Each date of a recurring activity has its own entry, so you can save just the one you want.</p><div class="frame"><iframe src="app/phone.html#list" title="List view" loading="lazy"></iframe></div></figure>
       <figure class="panel"><h3><span>14</span>Kind of event</h3><p>Chips float on the map under the dates: Everything, Outdoors, Water, Arts, Indoor, Sports, Free. One tap filters the map.</p><div class="frame"><iframe src="app/phone.html#water" title="Filters" loading="lazy"></iframe></div></figure>
-      <figure class="panel"><h3><span>15</span>Feed found nothing</h3><p>Invitations and get-togethers from your classes and clubs still show.</p><div class="frame"><iframe src="app/phone.html#empty" title="Feed found nothing" loading="lazy"></iframe></div></figure>
+      <figure class="panel"><h3><span>15</span>Feed found nothing</h3><p>Invitations and get-togethers from your classes and clubs still show.</p><div class="frame"><iframe src="app/phone.html#community" title="Feed found nothing" loading="lazy"></iframe></div></figure>
   </div>
 </section>
 

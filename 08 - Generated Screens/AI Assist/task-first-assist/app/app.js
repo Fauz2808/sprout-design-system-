@@ -769,6 +769,11 @@ window.Sprout = (() => {
   function showPlan(p){ if (!p) return showHome(); hideAll(); current = p; p.chat.hidden = false; $('#composer').hidden = false; hsub.textContent = p.sub; p.attnSeen = true; if (p.attn) { p.attn = false; renderHome(); } syncOrb(); applyComposer(); syncPlanMenu(); p.scroll(); }
   function openSheet(){ sheet.classList.add('on'); scrim.classList.add('on'); }
   function closeSheet(){
+    const create = new URLSearchParams(location.search);
+    if (location.pathname === '/create-event/' && create.get('from') === 'events'){
+      const back = create.get('return');
+      return location.replace(back && back.startsWith('/events/') ? back : '/events/');
+    }
     sheet.classList.remove('on'); scrim.classList.remove('on');
     if (S.sscDone && !S.briefShowsDone) { S.briefShowsDone = true; renderPromo(); renderDay(); $('#brief').scrollTo({ top:0, behavior:'smooth' }); }
   }
@@ -785,6 +790,202 @@ window.Sprout = (() => {
   if (inviteBtn) inviteBtn.onclick = shareInvite;
   if (inviteLater) inviteLater.onclick = () => { $('#brief-invite').hidden = true; toast('Hidden for today'); };
   $('#assistBtn').onclick = () => { if (pendingOpen) { showPlan(pendingOpen); pendingOpen = null; } else showHome(); openSheet(); };
+  /* Use the same demo clock as Events. A review date lets us see the day of class. */
+  function installAttendance(){
+    const params = new URLSearchParams(location.search);
+    const guest = params.get('guest'), host = params.get('host');
+    const family = ['new','going','change'].includes(params.get('family')) ? params.get('family') : '';
+    const recipient = /^(priya|aisha|elena|mara|nina|jess|dev)$/.test(params.get('as')) ? params.get('as') : '';
+    const scope = family || recipient ? ':direct:' + (family || 'live') + ':' + (recipient || 'tony')
+      : guest ? ':guest:' + guest : host === 'class-demo' ? ':host:' + host : '';
+    const storageKey = 'sprout.events.attendance.v1' + scope;
+    const list = $('.brief-upcoming .brief-events-list'), today = $('#brief-today');
+    if (!list || !today || location.pathname !== '/') return;
+    const more = list.querySelector('[data-events-more]');
+    const school = [...list.querySelectorAll('.brief-event-row')];
+    const limit = school.filter(row => !row.hidden).length;
+    const monday = '2026-07-27';
+    const dateParam = new URLSearchParams(location.search).get('day');
+    const date = /^\d{4}-\d\d-\d\d$/.test(dateParam) ? dateParam : monday;
+    const format = (iso, options) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', options);
+    const weekDay = iso => format(iso, { weekday:'long' });
+    const fullDate = iso => format(iso, { month:'long', day:'numeric' });
+    const heading = today.querySelector('.hp-head small');
+    const baseCount = date === monday ? parseInt(heading.textContent, 10) : 0;
+    if (date !== monday){
+      $('#brief .dbhead .mid span').textContent = weekDay(date) + ', ' + fullDate(date);
+      today.querySelector('.brief-today-art').hidden = true;
+    }
+    const classKey = 'sprout.events.class.v1:';
+    const eventsUrl = '/events/' + (family || recipient ? location.search : guest ? '?guest=' + encodeURIComponent(guest) : host ? '?host=' + encodeURIComponent(host) : '');
+    const eventsTab = $('a.tab[href="/events/"]');
+    if (eventsTab) eventsTab.href = eventsUrl;
+    const openEvent = item => { location.href = eventsUrl + '#event=' + encodeURIComponent(item.id) + '@' + item.iso; };
+    const inbox = $('#brief-invitations'), art = inbox.querySelector('.brief-invitations-art');
+    const directPrefix = 'sprout.events.direct.v1:' + (family || 'live') + ':';
+    if (recipient){
+      document.documentElement.classList.add('family-brief');
+      if (window.self !== window.top) document.documentElement.classList.add('framed');
+      const avatar = $('#brief .dbhead .me');
+      if (['aisha','priya','elena'].includes(recipient)) avatar.style.backgroundImage = `url("/events/assets/${recipient}-face.webp")`;
+      else { avatar.style.backgroundImage = 'none'; avatar.textContent = recipient[0].toUpperCase(); }
+      art.hidden = true;
+    }
+    function invitationCard(item){
+      const card = el(`<article class="brief-invite-card" data-direct-card>
+        <a class="dnrow"><span class="thumb"></span><div>
+          <b></b><div class="btitle"></div><div class="dn3sub"></div></div></a>
+        <div class="msgpv"><p></p></div>
+        <div class="dn3cta"><button class="dn3link" data-direct="no"></button><button class="btn dn3go" data-direct="yes"></button></div></article>`);
+      const link = card.querySelector('a');
+      link.href = eventsUrl + '#event=' + encodeURIComponent(item.id) + '@' + item.iso;
+      link.querySelector('b').textContent = item.prior ? 'You’re already going. Join Tony’s plan?' : 'Tony invited you to go together';
+      link.querySelector('.btitle').textContent = item.title;
+      link.querySelector('.dn3sub').textContent = format(item.iso,{ weekday:'short',month:'short',day:'numeric' }) + ' · ' + item.start + ' · ' + item.place;
+      if (/^[\w/-]+\.(webp|jpg|png)$/.test(item.photo)) link.querySelector('.thumb').style.backgroundImage = 'url(/events/assets/' + item.photo + ')';
+      if (item.note) card.querySelector('p').textContent = '“' + item.note + '”';
+      else card.querySelector('.msgpv').remove();
+      card.querySelector('[data-direct=no]').textContent = item.prior ? 'No thanks' : 'Can’t make it';
+      card.querySelector('[data-direct=yes]').textContent = item.prior ? 'Join plan' : 'I’m in';
+      card.querySelector('.msgpv')?.addEventListener('click', () => link.click());
+      card.querySelectorAll('[data-direct]').forEach(button => button.onclick = () => {
+        const reply = button.dataset.direct;
+        try {
+          const latest = JSON.parse(localStorage.getItem(item.storage));
+          if (!latest || latest.reply !== 'pending') return sync();
+          localStorage.setItem(item.storage, JSON.stringify({ ...latest, reply }));
+        } catch { toast('Couldn’t save your reply. Try again.'); return; }
+        sync();
+        if (reply === 'yes' || item.prior){
+          const section = item.iso === date ? today : $('.brief-upcoming');
+          if (section.getBoundingClientRect().bottom < 0 || section.getBoundingClientRect().top > 420) section.scrollIntoView({ block:'start' });
+          else $('#brief').scrollTop = 0;
+          toast(reply === 'yes' ? 'You’re going with Tony' : 'You’re still going on your own');
+        } else {
+          location.href = eventsUrl + '#event=' + item.id + '@' + item.iso;
+        }
+      });
+      return card;
+    }
+    function familyInvitations(items){
+      const pending = [];
+      for (const storage of Object.keys(localStorage).filter(k => k.startsWith(directPrefix) && k.endsWith(':' + recipient))){
+        const item = JSON.parse(localStorage.getItem(storage));
+        if (!item || item.to !== recipient || item.iso < date) continue;
+        if (item.reply === 'pending') pending.push({ ...item, storage });
+        if (item.prior || item.reply === 'yes') items.set(item.id + '@' + item.iso, { ...items.get(item.id + '@' + item.iso), ...item, together:item.reply === 'yes' });
+      }
+      inbox.querySelectorAll('[data-direct-card]').forEach(node => node.remove());
+      inbox.hidden = !pending.length;
+      inbox.querySelector('small').textContent = pending.length + (pending.length === 1 ? ' Event' : ' Events');
+      pending.sort((a,b) => a.iso.localeCompare(b.iso) || a.minutes - b.minutes);
+      for (const item of pending) art.before(invitationCard(item));
+    }
+    function upcomingRow(item){
+      const row = school[0].cloneNode(true);
+      const tile = row.querySelector('time');
+      tile.dateTime = item.iso;
+      tile.setAttribute('aria-label', fullDate(item.iso));
+      row.querySelector('.brief-date-month').textContent = format(item.iso, { month:'short' });
+      row.querySelector('.brief-date-number').textContent = Number(item.iso.slice(-2));
+      const schedule = row.querySelector('.brief-event-schedule');
+      schedule.firstElementChild.textContent = (item.weekly ? 'Every ' : '') + weekDay(item.iso);
+      const hours = schedule.querySelector('.brief-event-hours') || el('<span class="brief-event-hours"></span>');
+      hours.textContent = item.time + (item.together ? ' · With Tony' : '');
+      schedule.append(hours);
+      row.querySelector('.brief-event-title').textContent = item.title + ' · ' + item.place;
+      row.tabIndex = 0;
+      row.setAttribute('role', 'link');
+      row.onclick = () => openEvent(item);
+      row.onkeydown = e => { if (e.key === 'Enter') openEvent(item); };
+      return row;
+    }
+    function todayRow(item){
+      const row = el(`<button class="hp-row"><span class="hp-when"></span><span class="hp-body"><b></b>
+        <span class="hp-chips"><span class="hp-chip"></span></span><span class="hp-note"></span></span><i class="ph ph-caret-right"></i></button>`);
+      row.querySelector('.hp-when').textContent = item.start;
+      row.querySelector('b').textContent = item.title;
+      row.querySelector('.hp-chip').textContent = item.together ? 'Going with Tony' : item.hosting ? 'You’re hosting' : item.weekly ? 'Every ' + weekDay(item.iso) : 'Going';
+      row.querySelector('.hp-note').textContent = item.place;
+      row.onclick = () => openEvent(item);
+      return row;
+    }
+    // Only the next class per weekly plan goes in Upcoming. Work in date-only
+    // UTC days so changing the browser's time zone never shifts an occurrence.
+    function briefDates(){
+      const data = JSON.parse(localStorage.getItem(storageKey));
+      const items = new Map();
+      if (!recipient && !family) for (const k of Object.keys(localStorage).filter(key => key.startsWith(classKey))){
+        const event = JSON.parse(localStorage.getItem(k));
+        if (!event || event.cancelled || event.iso < date) continue;
+        if (guest ? event.id !== guest || event.reply !== 'yes' : event.id === 'class-demo' && host !== event.id) continue;
+        const time = m => new Date(2026, 6, 27, 0, m).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' });
+        items.set(event.id, { ...event, start:time(event.from), minutes:event.from,
+          time:time(event.from) + ' to ' + time(event.to), hosting:!guest });
+      }
+      if (!data?.activities){
+        if (recipient) familyInvitations(items);
+        return [...items.values()].sort((a,b) => a.iso.localeCompare(b.iso) || a.minutes - b.minutes);
+      }
+      for (const entry of Object.keys(data.once)){
+        const [id, iso] = entry.split('@');
+        if (iso >= date) items.set(entry, { ...data.activities.find(e => e.id === id), iso });
+      }
+      const week = 7 * 86400000;
+      for (const [key, rule] of Object.entries(data.weekly)){
+        const activity = data.activities.find(e => e.id === key.split(':')[0]);
+        const start = Date.parse(rule.start);
+        let next = start + Math.max(0, Math.ceil((Date.parse(date) - start) / week)) * week;
+        while (Number.isFinite(next)){
+          const iso = new Date(next).toISOString().slice(0, 10);
+          next += week;
+          if (rule.skip.includes(iso)) continue;
+          items.set(activity.id + '@' + iso, { ...activity, iso, weekly:true });
+          if (iso > date) break;
+        }
+      }
+      if (recipient) familyInvitations(items);
+      return [...items.values()].sort((a, b) => a.iso.localeCompare(b.iso) || a.minutes - b.minutes);
+    }
+    function sync(){
+      let items = [];
+      try { items = briefDates(); } catch {}
+      const now = items.filter(item => item.iso === date);
+      today.querySelector('[data-attendance]')?.remove();
+      if (now.length){
+        const card = el('<div class="hp-card" data-attendance></div>');
+        card.append(...now.map(todayRow));
+        today.querySelector('.hp-head').after(card);
+      }
+      if (recipient) today.hidden = !now.length;
+      const count = (recipient ? 0 : baseCount) + now.length;
+      heading.textContent = count + (count === 1 ? ' thing' : ' things');
+      const rows = school.filter(row => row.querySelector('time').dateTime >= date)
+        .concat(items.filter(item => item.iso > date).map(upcomingRow));
+      const stamp = row => row.querySelector('time').dateTime;
+      rows.sort((a, b) => stamp(a).localeCompare(stamp(b)));
+      const open = more.getAttribute('aria-expanded') === 'true';
+      rows.forEach((row, i) => {
+        row.toggleAttribute('data-more-row', i >= limit);
+        row.hidden = i >= limit && !open;
+      });
+      more.parentElement.hidden = rows.length <= limit;
+      more.dataset.n = Math.max(0, rows.length - limit);
+      if (!open) more.firstChild.nodeValue = `Show more (${more.dataset.n})`;
+      list.replaceChildren(...rows, more.parentElement);
+    }
+    sync();
+    const focusInvite = () => {
+      if (recipient && location.hash === '#brief-invitations') $('#brief').scrollTop = 0;
+    };
+    if (recipient) { requestAnimationFrame(focusInvite); addEventListener('load', focusInvite); }
+    addEventListener('storage', event => {
+      if (event.key === storageKey || event.key?.startsWith(classKey) || event.key === null) sync();
+      if (recipient && event.key?.startsWith(directPrefix) && event.key.endsWith(':' + recipient)){ sync(); focusInvite(); }
+    });
+    addEventListener('pageshow', event => { if (event.persisted) sync(); });
+  }
+  installAttendance();
   /* Upcoming events: Show more (N) / Show less (Tony, 11 Dec) */
   document.addEventListener('click', e => { const b = e.target.closest('[data-events-more]'); if (!b) return;
     const open = b.getAttribute('aria-expanded') !== 'true', list = b.closest('.brief-events-list');
@@ -856,7 +1057,9 @@ window.Sprout = (() => {
   };
   function renderDay(){
     const right = TOP_INVITE[TOP] || `<span class="wx3" aria-label="Sunny, low 78, high 98">${SUN(3)}<b>78–98°</b><span>Sunny</span></span>`;
-    $('#daySlot').innerHTML = `<div class="day"><span class="hi">Morning, Tony</span>${right}</div>`;
+    const viewer = new URLSearchParams(location.search).get('as');
+    const firstName = /^(priya|aisha|elena|mara|nina|jess|dev)$/.test(viewer) ? viewer[0].toUpperCase() + viewer.slice(1) : 'Tony';
+    $('#daySlot').innerHTML = `<div class="day"><span class="hi">Morning, ${firstName}</span>${right}</div>`;
     const top = $('[data-invite-top]'); if (top) top.onclick = shareInvite;
   }
   function renderPromo(){

@@ -999,9 +999,9 @@ X.flows.club = async p => {
 const NAV = [
   ['In the app', [['/assist/', 'Sprout Assist home'], ['/events/', 'Events · nearby, go together', 1], ['/playdate/', 'Playdate', 1], ['/book-a-sitter-saved/', 'Book a sitter', 1], ['/plan-carpool/', 'Carpool', 1], ['/plan-carpool-none/', 'Carpool · nobody nearby', 1], ['/plan-carpool-new-time/', 'Carpool · Priya offers a new time', 1],
     ['/plan-a-date-night/', 'Date night'], ['/birthdays/', 'Birthday', 1], ['/sports/', 'Sports · SSC Kids'], ['/after-school/', 'After school'], ['/summer-camps/', 'Camps'], ['/tutoring/', 'Tutoring']]],
-  ['The other side', [['/other-side/', 'Both sides of a request', 1], ['/sitter-signup/', 'Sitter sign-up, start to finish', 1], ['/pay/?n=Alex', 'Sitter pay link', 1],
+  ['The other side', [['/events/review.html?family=new#plan', 'Family invitations · both sides', 1], ['/events/review.html?picnic=class-demo#plan', 'Class event · both sides', 1], ['/other-side/', 'Both sides of a request', 1], ['/sitter-signup/', 'Sitter sign-up, start to finish', 1], ['/pay/?n=Alex', 'Sitter pay link', 1],
     ['/sitter-profile/?s=login', 'Sitter log in', 1], ['/date-night-live/', 'Lock screen · Live Activity', 1]]],
-  ['Review pages', [['/review/', 'All 8 flows on one page'], ['/assist-closing/', 'How a plan ends (A2)', 1], ['/plan-carpool-home-saved/', 'Carpool, home already saved (A3)', 1], ['/sitter-v3-none/?contacts=ask', 'Contacts, first time (A4)', 1], ['/sitter-v3-none/?contacts=limited', 'Contacts, limited access (A4)', 1]]],
+  ['Review pages', [['/events/review.html?state=loading#plan', 'Events · loading and empty states', 1], ['/review/', 'All 8 flows on one page'], ['/assist-closing/', 'How a plan ends (A2)', 1], ['/plan-carpool-home-saved/', 'Carpool, home already saved (A3)', 1], ['/sitter-v3-none/?contacts=ask', 'Contacts, first time (A4)', 1], ['/sitter-v3-none/?contacts=limited', 'Contacts, limited access (A4)', 1]]],
 ];
 const route = location.pathname.split('/').filter(Boolean)[0] || '';
 const review = new URLSearchParams(location.search).get('review');

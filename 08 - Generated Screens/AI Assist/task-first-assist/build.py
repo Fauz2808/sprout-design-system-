@@ -160,6 +160,13 @@ ev_page = re.sub(r'<aside class="desk".*?</aside>', lambda m: ev_desk, ev_page, 
 ev_page = ev_page.replace('https://sprout-assist-tasks.vercel.app/?open=assist', '/?open=assist').replace('https://sprout-assist-tasks.vercel.app/', '/')
 (SITE / 'events' / 'index.html').write_text(ev_page)
 (SITE / 'events' / 'phone.html').unlink()
+# Reuse the existing two-phone review in the same origin as Events and Assist.
+pair = (EV / 'board.html').read_text().split('<header class="band"', 1)[0] + '</body></html>'
+# Absolute, not './': Vercel's cleanUrls serves review.html at /events/review/, where './' is the review page itself.
+pair = pair.replace('app/phone.html', '/events/').replace('app/assets/', '/events/assets/')
+pair_css = (EV.parent / 'research' / 'style.css').read_text()
+pair = pair.replace('<link rel="stylesheet" href="../style.css">', '<style>' + pair_css + '</style>')
+(SITE / 'events' / 'review.html').write_text(pair)
 
 # B3 review: the three date night directions side by side
 (SITE / 'date-night').mkdir(exist_ok=True)

@@ -14,7 +14,7 @@ APP = OUT / 'app'
 
 CSS = {'ssc-base.css': ASSIST / 'assets' / 'ssc-base.css', 'app.css': ASSIST / 'app.css',
        'sitter-v3.css': ASSIST / 'sitter-v3.css', 'date-night-map.css': ASSIST / 'date-night-map.css'}
-ASSETS = ['tony.webp', 'priya.webp', 'clay/two-people.png', 'clay/calendar-check.png', 'clay/person-plus.png', 'illus/messages.webp', 'illus/sports.webp', 'illus/club.webp', 'aisha.webp', 'elena.webp', 'assist-clover-knit.png', 'app-icon-180.png', 'league-photo.webp',
+ASSETS = ['tony.webp', 'priya.webp', 'clay/two-people.png', 'clay/calendar-check.png', 'clay/person-plus.png', 'illus/messages.webp', 'illus/week.webp', 'illus/remind.webp', 'illus/invitations.webp', 'illus/sports.webp', 'illus/club.webp', 'aisha.webp', 'elena.webp', 'assist-clover-knit.png', 'app-icon-180.png', 'league-photo.webp',
           'playdate/dick-nichols.webp', 'playdate/mary-moore.webp', 'camp/creekside.webp',
           'party-venues/little-gym.webp', 'party-venues/thinkery.webp', 'party-venues/westgate.webp',
           'party-venues/zilker-park.webp', 'party-venues/austin-zoo.webp',
