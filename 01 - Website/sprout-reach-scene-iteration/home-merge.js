@@ -20,6 +20,8 @@
     mails.forEach((m) => m.classList.remove("scan", "hit", "done", "sent"));
     slots.forEach((s) => { s.classList.remove("mw-hold", "flash"); s.classList.add("mw"); s.inert = true; });
     stage.querySelectorAll(".m-ghost").forEach((g) => g.remove());
+    const sc = app.querySelector("[data-brief-scroll]");
+    if (sc && !touched) sc.scrollTop = 0;
   };
   const finish = () => {
     stage.classList.add("s1", "s2", "s3", "s4");
@@ -71,7 +73,33 @@
     stage.classList.add("s4");
     await wait(500); if (stop()) return;
     sec.classList.add("landed");
+    reveal(stop);
     return true;
+  }
+
+  /* Ahmad, 14 Dec: the brief scrolls in the phone like the app, so once the emails have landed it glides down to
+     Upcoming events, holds, and comes back to the to-dos. Timed, not scroll-driven; a parent touching the phone stops it. */
+  const scroller = app.querySelector("[data-brief-scroll]");
+  let touched = false;
+  ["pointerdown", "wheel", "touchstart", "keydown"].forEach((t) => app.addEventListener(t, () => { touched = true; }, { passive: true }));
+  const glide = (to, ms) => new Promise((done) => {
+    const from = scroller.scrollTop, t0 = performance.now();
+    const step = (now) => {
+      if (touched) return done();
+      const t = Math.min(1, (now - t0) / ms), e = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+      scroller.scrollTop = from + (to - from) * e;
+      t < 1 ? requestAnimationFrame(step) : done();
+    };
+    requestAnimationFrame(step);
+  });
+  async function reveal(stop) {
+    if (!scroller) return;
+    const head = [...scroller.querySelectorAll(".db2-sh")].find((h) => /Upcoming/.test(h.textContent));
+    if (!head) return;
+    await wait(1600); if (stop() || touched) return;
+    await glide(head.offsetTop - 8, 1500); if (stop() || touched) return;
+    await wait(2600); if (stop() || touched) return;
+    await glide(0, 1300);
   }
 
   let token = 0, done = false;
