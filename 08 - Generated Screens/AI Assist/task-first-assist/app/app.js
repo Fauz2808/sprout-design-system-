@@ -889,7 +889,7 @@ window.Sprout = (() => {
       row.querySelector('.brief-date-month').textContent = format(item.iso, { month:'short' });
       row.querySelector('.brief-date-number').textContent = Number(item.iso.slice(-2));
       const schedule = row.querySelector('.brief-event-schedule');
-      schedule.firstElementChild.textContent = (item.weekly ? 'Every ' : '') + weekDay(item.iso);
+      schedule.firstElementChild.textContent = (item.weekly ? item.every === 2 ? 'Every other ' : 'Every ' : '') + weekDay(item.iso);
       const hours = schedule.querySelector('.brief-event-hours') || el('<span class="brief-event-hours"></span>');
       hours.textContent = item.time + (item.together ? ' · With Tony' : '');
       schedule.append(hours);
@@ -905,7 +905,7 @@ window.Sprout = (() => {
         <span class="hp-chips"><span class="hp-chip"></span></span><span class="hp-note"></span></span><i class="ph ph-caret-right"></i></button>`);
       row.querySelector('.hp-when').textContent = item.start;
       row.querySelector('b').textContent = item.title;
-      row.querySelector('.hp-chip').textContent = item.together ? 'Going with Tony' : item.hosting ? 'You’re hosting' : item.weekly ? 'Every ' + weekDay(item.iso) : 'Going';
+      row.querySelector('.hp-chip').textContent = item.together ? 'Going with Tony' : item.hosting ? 'You’re hosting' : item.weekly ? (item.every === 2 ? 'Every other ' : 'Every ') + weekDay(item.iso) : 'Going';
       row.querySelector('.hp-note').textContent = item.place;
       row.onclick = () => openEvent(item);
       return row;
@@ -931,16 +931,18 @@ window.Sprout = (() => {
         const [id, iso] = entry.split('@');
         if (iso >= date) items.set(entry, { ...data.activities.find(e => e.id === id), iso });
       }
-      const week = 7 * 86400000;
       for (const [key, rule] of Object.entries(data.weekly)){
+        // Plans repeat every 1 or 2 weeks (Events sheet, 14 Dec) and may have a last date.
         const activity = data.activities.find(e => e.id === key.split(':')[0]);
+        const every = rule.every || 1, step = 7 * every * 86400000;
         const start = Date.parse(rule.start);
-        let next = start + Math.max(0, Math.ceil((Date.parse(date) - start) / week)) * week;
+        let next = start + Math.max(0, Math.ceil((Date.parse(date) - start) / step)) * step;
         while (Number.isFinite(next)){
           const iso = new Date(next).toISOString().slice(0, 10);
-          next += week;
+          next += step;
+          if (rule.until && iso > rule.until) break;
           if (rule.skip.includes(iso)) continue;
-          items.set(activity.id + '@' + iso, { ...activity, iso, weekly:true });
+          items.set(activity.id + '@' + iso, { ...activity, iso, weekly:true, every });
           if (iso > date) break;
         }
       }

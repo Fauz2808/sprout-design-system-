@@ -109,7 +109,7 @@ assert count()==16
 goto('/events/#list')
 assert count()==32
 tap('[data-k=pilates] [data-go]',500)
-tap('[data-frequency=weekly]');tap('[data-next]');tap('[data-way=solo]',520)
+tap('[data-mode=weekly]');tap('[data-next]');tap('[data-way=solo]',520)
 for key in ['error','preparing','community','loading','nearby','filtered']:
  visit(key)
  tap('[data-cat=plans]')

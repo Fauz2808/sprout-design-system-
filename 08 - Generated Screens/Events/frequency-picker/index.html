@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprout · Events · How often are you going? (3 directions)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+<style>
+/* Values copied from the live Events sheet (sprout-assist-tasks.vercel.app/events, 14 Dec 2026):
+   .bsheet, .pick, .cb, .ev-q, .ev-fine, .btn, filter chips, .ev-togbox. */
+:root{--brand:#186338;--strong:#1e3e2b;--subtle:#7d715e;--text:#4d525b;--bg:#f4f1ea;--pick:#efebe3;--brand-subtle:#e2e9e3;--ring:#cdcfd6;--serif:"Playfair Display",Georgia,serif;--sans:Inter,system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box;margin:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+body{background:#e9e4d9;font-family:var(--sans);color:var(--text);padding:28px 32px 48px}
+.top h1{font:500 30px/1.2 var(--serif);color:var(--strong)}
+.top p{font-size:14.5px;line-height:1.55;max-width:900px;margin-top:8px}
+.cases{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 6px;align-items:center}
+.cases .lbl{font-size:13px;color:var(--subtle);margin-right:4px}
+.chip{height:34px;padding:0 14px;border-radius:17px;background:#e3ddd1;color:var(--strong);font-size:14px;white-space:nowrap;flex:none}
+.chip.on{background:var(--brand);color:#fff}
+.goal{font-size:14px;color:var(--strong);min-height:22px;margin:6px 0 18px}
+.goal b{font-weight:600}
+.row{display:flex;gap:28px;align-items:flex-start}
+.col{flex:none}
+.col h2{font:500 20px/1.25 var(--serif);color:var(--strong)}
+.col .ctx{font-size:13px;line-height:1.5;color:var(--subtle);margin:4px 0 12px;max-width:var(--w)}
+.frame{width:var(--w);height:calc(852px * var(--k));position:relative}
+.phone{width:393px;height:852px;border-radius:52px;overflow:hidden;position:absolute;left:0;top:0;transform:scale(var(--k));transform-origin:0 0;background:var(--bg);box-shadow:0 0 0 3px #d6d2c9}
+.phone iframe{position:absolute;inset:0;width:393px;height:852px;border:0;pointer-events:none}
+.scrim{position:absolute;inset:0;background:rgba(20,22,20,.3)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:90%;display:flex;flex-direction:column;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+.grab{width:36px;height:5px;border-radius:3px;background:#cfc8b8;margin:8px auto 4px;flex:none}
+.bbody{padding:8px 16px 12px;overflow-y:auto;scrollbar-width:none;flex:1 1 auto}
+.bbody::-webkit-scrollbar{display:none}
+.bfoot{padding:10px 16px 34px;flex:none;border-top:1px solid #e7e2d7}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#1b1b1b}
+.mini{display:flex;gap:12px;align-items:center;margin:2px 0 4px}
+.thumb{width:52px;height:52px;border-radius:12px;background:#d9cfbd center/cover;flex:none}
+.mini b{display:block;font:500 17px/20px var(--serif);color:var(--strong)}
+.mini small{display:block;font-size:12.5px;color:var(--subtle);margin-top:3px}
+.q{font:500 22px/26px var(--serif);color:var(--strong);margin:14px 0 10px}
+.q.sm{margin-top:4px}
+.sub{font-size:13.5px;line-height:1.45;color:var(--subtle);margin:-4px 0 12px}
+.fine{font-size:12.5px;line-height:18px;color:var(--subtle);margin-top:10px}
+.pick{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:12px;background:var(--pick);border:1.5px solid transparent;margin:0 0 8px;text-align:left;font-size:14.5px}
+.pick.on{background:var(--brand-subtle);border-color:var(--brand)}
+.ptx{flex:1;min-width:0}
+.ptx small{display:block;font-size:12.5px;color:var(--subtle);margin-top:1px}
+.cb{width:22px;height:22px;border-radius:11px;border:1.5px solid var(--ring);background:#fff;display:grid;place-items:center;color:#fff;font-size:12px;flex:none}
+.on>.cb,.cb.on{background:var(--brand);border-color:var(--brand)}
+.btn{display:block;width:100%;height:44px;border-radius:22px;background:var(--brand);color:#fff;font:500 15px var(--serif)}
+.btn.ghost{background:transparent;color:var(--brand);height:38px;margin-top:4px}
+.err{font-size:12.5px;color:#a3372b;margin:0 0 8px;text-align:center}
+.back{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--brand);margin:2px 0 0}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}
+.chips::-webkit-scrollbar{display:none}
+.chips .chip{height:36px;font-size:14px}
+.card{background:#fff;border-radius:16px;padding:2px 14px}
+.lr{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;border-bottom:1px solid #eeebe4;text-align:left;font-size:15px;color:var(--strong)}
+.card>.lr:last-child{border-bottom:0}
+.lr .t{flex:1}
+.lr.off .t{color:#b3aa9b;text-decoration:line-through}
+.mon{font-size:12px;font-weight:600;color:var(--brand);padding:8px 0 2px;border-bottom:1px solid #eeebe4}
+.skipbtn{height:30px;padding:0 12px;border-radius:15px;background:var(--pick);font-size:13px;color:var(--strong)}
+.lr.off .skipbtn{background:var(--brand-subtle);color:var(--brand)}
+.tog{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:var(--brand-subtle);text-align:left;color:var(--strong)}
+.tog b{display:block;font-size:14px;font-weight:600}
+.tog small{display:block;font-size:12.5px;color:var(--subtle);margin-top:1px}
+.tog span:first-child{flex:1}
+.sw{width:44px;height:26px;border-radius:13px;background:#cdc6b6;position:relative;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:#fff;transition:transform .15s}
+.sw.on{background:var(--brand)}
+.sw.on::after{transform:translateX(18px)}
+.field{display:flex;align-items:center;width:100%;padding:12px 14px;border-radius:12px;background:var(--pick);margin:0 0 8px;font-size:14.5px;text-align:left}
+.field .k{flex:1;color:var(--text)}
+.field .v{color:var(--strong);font-weight:500;display:flex;align-items:center;gap:4px}
+.lab{font-size:13px;color:var(--subtle);margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.wk{height:58px;border-radius:12px;background:var(--brand-subtle);border:1.5px solid var(--brand);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--strong);font-size:14px;font-weight:500}
+.wk small{font-size:11px;font-weight:400;color:var(--brand);margin-top:1px}
+.wk.off{background:transparent;border:1.5px dashed var(--ring);color:#b3aa9b;text-decoration:line-through}
+.wk.off small{color:var(--subtle);text-decoration:none}
+.wk.no{background:var(--pick);border-color:transparent;color:var(--strong);font-weight:400}
+.wk.no small{color:var(--subtle)}
+.say{font-size:13.5px;line-height:1.45;color:var(--strong);margin-top:12px;padding:10px 12px;background:#fff;border-radius:12px}
+.done{text-align:center;padding:10px 0 4px}
+.done i.big{font-size:40px;color:var(--brand)}
+.done .q{margin:8px 0 6px}
+.done p{font-size:14px;line-height:1.45;color:var(--strong)}
+.strip{display:flex;gap:4px;justify-content:center;margin:14px 0 4px;flex-wrap:wrap}
+.strip span{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:11.5px;line-height:1.1;text-align:center;background:transparent;border:1.5px dashed var(--ring);color:#b3aa9b}
+.strip span.on{background:var(--brand);border:0;color:#fff}
+.read{width:var(--w);margin-top:14px;background:#fff;border-radius:14px;padding:12px 14px;font-size:13px}
+.read .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.read .hd b{font-size:15px;color:var(--strong)}
+.badge{font-size:12px;font-weight:600;border-radius:10px;padding:2px 8px;margin-left:auto}
+.badge.ok{background:var(--brand-subtle);color:var(--brand)}
+.badge.no{background:#f6e3df;color:#a3372b}
+.cells{display:flex;gap:3px;align-items:center;margin:4px 0}
+.cells .n{width:46px;font-size:11.5px;color:var(--subtle)}
+.cells i{width:22px;height:16px;border-radius:4px;background:#ece8df;font-style:normal}
+.cells i.on{background:var(--brand)}
+.cells em{font-style:normal;font-size:11.5px;color:var(--subtle);margin-left:6px;white-space:nowrap}
+.cells em.on{color:var(--brand);font-weight:600}
+.dl{display:flex;gap:3px;margin-left:46px}
+.dl span{width:22px;font-size:9.5px;color:var(--subtle);text-align:center}
+.reset{font-size:13px;color:var(--brand);text-decoration:underline;margin-left:8px}
+.tally{margin-top:26px;max-width:1240px}
+body{min-width:max-content}
+.tally h3{font:500 18px var(--serif);color:var(--strong);margin-bottom:8px}
+.tally table{border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:13.5px;width:100%}
+.tally th,.tally td{padding:9px 12px;text-align:left;border-bottom:1px solid #eeebe4}
+.tally th{font-weight:600;color:var(--strong);background:#faf8f3}
+.tally td.x{color:#b3aa9b}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Pilates · How often are you going?</h1>
+  <p>Three ways to let a parent set which Thursdays they’ll go, after tapping “I’m going” on Thu, Jul 30. Pick a parent case, then do it on each phone. Every tap inside a phone counts. When you confirm, the card under the phone checks the result against the goal. The map behind each sheet is the live Events page.</p>
+</div>
+<div class="cases" id="cases"><span class="lbl">Parent case</span></div>
+<div class="goal" id="goal"></div>
+<div class="row" id="row"></div>
+<div class="tally"><h3>Taps to finish each case</h3><table id="tally"></table></div>
+
+<script>
+const D = ['2026-07-30','2026-08-06','2026-08-13','2026-08-20','2026-08-27','2026-09-03','2026-09-10','2026-09-17'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pd = iso => { const [y,m,d] = iso.split('-').map(Number); return { m:m-1, d }; };
+const short = iso => { const p = pd(iso); return MON[p.m] + ' ' + p.d; };
+const long = iso => 'Thu, ' + short(iso);
+const LAST = D[D.length-1];
+const every2 = D.filter((_, i) => i % 2 === 0);
+
+const CASES = [
+  { id:'once', name:'Try it once', goal:'Go on Jul 30 only.', dates:['2026-07-30'], on:false },
+  { id:'weekly', name:'Every week', goal:'Every Thursday, no end date.', dates:D, on:true },
+  { id:'vacation', name:'Every week, except one', goal:'Every Thursday, no end date, but away on Aug 13.', dates:D.filter(d => d !== '2026-08-13'), on:true },
+  { id:'scattered', name:'Two weeks only', goal:'Only Aug 6 and Aug 20 (the weeks the kids are with you).', dates:['2026-08-06','2026-08-20'], on:false },
+  { id:'every2', name:'Every other week', goal:'Every other Thursday from Jul 30, no end date.', dates:every2, on:true },
+  { id:'until', name:'Until camp starts', goal:'Every Thursday until Aug 13, then stop.', dates:['2026-07-30','2026-08-06','2026-08-13'], on:false },
+  { id:'free', name:'Free play', goal:'', dates:null }
+];
+let CASE = CASES[2];
+
+const head = () => `<div class="mini"><div class="thumb" style="background-image:url(zilker-park.webp)"></div><div><b>Pilates</b><small>Thu, Jul 30 · 4:00 PM · Zilker Park</small></div></div>`;
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+function doneView(res, again){
+  const cells = D.map(d => `<span class="${res.dates.includes(d) ? 'on' : ''}">${short(d).replace(' ', '<br>')}</span>`).join('');
+  return `<div class="bbody"><div class="done"><i class="ph-bold ph-check-circle big"></i>
+    <div class="q">Added to your plans</div><p>${sentence(res)}</p>
+    <div class="strip">${cells}</div>
+    <p class="fine">${res.on ? 'Keeps going after Sep 17. Skip a week or stop it from My plans.' : 'Nothing after ' + short(res.dates[res.dates.length-1] || D[0]) + '.'}</p></div></div>
+    <div class="bfoot"><button class="btn ghost" data-a="${again}">Start over</button></div>`;
+}
+function sentence(res){
+  const n = res.dates.length;
+  if (!n) return 'No Thursdays picked.';
+  if (eq(res.dates, D) && res.on) return 'Every Thursday at 4:00 PM, starting Jul 30.';
+  if (eq(res.dates, every2) && res.on) return 'Every other Thursday at 4:00 PM, starting Jul 30.';
+  if (n === 1 && !res.on) return 'Thu, ' + short(res.dates[0]) + ' at 4:00 PM.';
+  const missing = D.filter(d => !res.dates.includes(d) && d < res.dates[n-1]);
+  if (res.on && missing.length && missing.length <= 2 && res.dates[0] === D[0]) return 'Every Thursday from Jul 30, skipping ' + missing.map(short).join(' and ') + '.';
+  if (!res.on && !missing.length) return 'Every Thursday from ' + short(res.dates[0]) + ' to ' + short(res.dates[n-1]) + '.';
+  return plural(n, 'Thursday') + ': ' + res.dates.map(short).join(', ') + (res.on ? ', then keeps going.' : '.');
+}
+const eq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/* ---------- A · Two answers, skip later ---------- */
+const A = {
+  key:'A', title:'A · Two answers, then skips',
+  ctx:'Ask once vs every week. Weekly goes to a second screen where every Thursday starts on, and you skip the weeks you’ll miss. No end date.',
+  init(){ return { step:1, mode:'once', skip:new Set() }; },
+  act(s, a, v){
+    if (a === 'mode') s.mode = v;
+    if (a === 'next'){ if (s.mode === 'once') return { dates:[D[0]], on:false }; s.step = 2; }
+    if (a === 'back') s.step = 1;
+    if (a === 'skip') s.skip.has(v) ? s.skip.delete(v) : s.skip.add(v);
+    if (a === 'add'){ return { dates:D.filter(d => !s.skip.has(d)), on:true }; }
+  },
+  view(s){
+    if (s.step === 1) return `<div class="bbody">${head()}<div class="q">How often are you going?</div>
+      <button class="pick ${s.mode==='once'?'on':''}" data-a="mode" data-v="once"><span class="ptx">Just this Thursday<small>Jul 30 · 4:00 PM</small></span><span class="cb"><i class="ph-bold ph-check"></i></span></button>
+      <button class="pick ${s.mode==='weekly'?'on':''}" data-a="mode" data-v="weekly"><span class="ptx">Every Thursday<small>4:00 PM · Starting Jul 30</small></span><span class="cb"><i class="ph-bold ph-check"></i></span></button>
+      <p class="fine">Adds your plans to Daily Brief. This doesn’t reserve a spot.</p></div>
+      <div class="bfoot"><button class="btn" data-a="next">${s.mode==='once' ? 'Add to my plans' : 'Continue'}</button></div>`;
+    const rows = D.map(d => `<div class="lr ${s.skip.has(d)?'off':''}"><span class="t">${long(d)}</span><button class="skipbtn" data-a="skip" data-v="${d}">${s.skip.has(d)?'Undo':'Skip'}</button></div>`).join('');
+    const n = s.skip.size;
+    return `<div class="bbody"><button class="back" data-a="back"><i class="ph-bold ph-caret-left"></i>Back</button>
+      <div class="q sm">Any Thursdays you’ll miss?</div><p class="sub">Every Thursday is on. Skip the ones you can’t make. You can skip more later in My plans.</p>
+      <div class="card">${rows}</div><p class="fine">Keeps going after Sep 17 until you stop it.</p></div>
+      <div class="bfoot"><button class="btn" data-a="add">${n ? 'Add every Thursday, skip ' + n : 'Add every Thursday'}</button></div>`;
+  }
+};
+
+/* ---------- B · One list of Thursdays ---------- */
+const B = {
+  key:'B', title:'B · One list of Thursdays',
+  ctx:'Every upcoming Thursday as a checklist, with shortcuts on top. What you check is what you get. Keep going appears once the last listed week is checked.',
+  init(){ return { sel:new Set([D[0]]), keep:false, err:'' }; },
+  act(s, a, v){
+    s.err = '';
+    if (a === 'preset'){
+      s.sel = new Set(v === 'once' ? [D[0]] : v === 'weekly' ? D : every2);
+      s.keep = v !== 'once';
+    }
+    if (a === 'day'){ s.sel.has(v) ? s.sel.delete(v) : s.sel.add(v); if (!s.sel.has(LAST)) s.keep = false; }
+    if (a === 'keep') s.keep = !s.keep;
+    if (a === 'add'){
+      if (!s.sel.size){ s.err = 'Pick at least one Thursday.'; return; }
+      return { dates:D.filter(d => s.sel.has(d)), on:s.keep };
+    }
+  },
+  preset(s){
+    const sel = D.filter(d => s.sel.has(d));
+    if (eq(sel, [D[0]]) && !s.keep) return 'once';
+    if (eq(sel, D) && s.keep) return 'weekly';
+    if (eq(sel, every2) && s.keep) return 'every2';
+    return '';
+  },
+  view(s){
+    const p = this.preset(s);
+    const chip = (id, t) => `<button class="chip ${p===id?'on':''}" data-a="preset" data-v="${id}">${t}</button>`;
+    let rows = '', m = -1;
+    for (const d of D){
+      const mm = pd(d).m;
+      if (mm !== m){ rows += `<div class="mon">${MONL[mm]}</div>`; m = mm; }
+      rows += `<button class="lr" data-a="day" data-v="${d}"><span class="t">${long(d)}</span><span class="cb ${s.sel.has(d)?'on':''}"><i class="ph-bold ph-check"></i></span></button>`;
+    }
+    const cad = s.sel.has('2026-09-10') ? 'Every Thursday' : 'Every other Thursday';
+    const keep = s.sel.has(LAST) ? `<button class="tog" data-a="keep"><span><b>Keep going after Sep 17</b><small>${cad}, until you stop it</small></span><span class="sw ${s.keep?'on':''}"></span></button>` : '';
+    const n = s.sel.size;
+    const label = p === 'weekly' ? 'Add every Thursday' : p === 'every2' ? 'Add every other Thursday'
+      : n === 0 ? 'Add Thursdays' : 'Add ' + plural(n, 'Thursday') + (s.keep ? ' and keep going' : '');
+    return `<div class="bbody">${head()}<div class="q">Which Thursdays?</div>
+      <div class="chips">${chip('once','Just Jul 30')}${chip('weekly','Every week')}${chip('every2','Every other week')}</div>
+      <div class="card">${rows}</div>${keep}
+      <p class="fine">Adds your plans to Daily Brief. This doesn’t reserve a spot.</p></div>
+      <div class="bfoot">${s.err ? `<p class="err">${s.err}</p>` : ''}<button class="btn" data-a="add">${label}</button></div>`;
+  }
+};
+
+/* ---------- C · Repeat rule, then exceptions ---------- */
+const C = {
+  key:'C', title:'C · Pick dates or a repeat',
+  ctx:'One week grid for every answer. Pick dates: Jul 30 starts on, tap any other Thursday to add it. Every week or every 2 weeks: all on, set an end date, tap a week to skip it.',
+  init(){ return { freq:'dates', pick:new Set([D[0]]), until:null, open:false, skip:new Set(), err:'' }; },
+  gen(s){
+    const base = s.freq === 'weekly' ? D : every2;
+    return base.filter(d => !s.until || d <= s.until);
+  },
+  act(s, a, v){
+    s.err = '';
+    if (a === 'freq'){ s.freq = v; s.skip.clear(); s.open = false; s.until = null; }
+    if (a === 'open') s.open = !s.open;
+    if (a === 'until'){ s.until = v === 'never' ? null : v; s.open = false; for (const d of [...s.skip]) if (s.until && d > s.until) s.skip.delete(d); }
+    if (a === 'skip') s.skip.has(v) ? s.skip.delete(v) : s.skip.add(v);
+    if (a === 'pick') s.pick.has(v) ? s.pick.delete(v) : s.pick.add(v);
+    if (a === 'add'){
+      if (s.freq === 'dates'){
+        if (!s.pick.size){ s.err = 'Pick at least one Thursday.'; return; }
+        return { dates:D.filter(d => s.pick.has(d)), on:false };
+      }
+      const dates = this.gen(s).filter(d => !s.skip.has(d));
+      if (!dates.length){ s.err = 'Every week is skipped. Keep at least one.'; return; }
+      return { dates, on:!s.until };
+    }
+  },
+  view(s){
+    const chip = (id, t) => `<button class="chip ${s.freq===id?'on':''}" data-a="freq" data-v="${id}">${t}</button>`;
+    let body = '', label = 'Add to my plans';
+    if (s.freq === 'dates'){
+      // Not picked = plain tile (nothing to skip), picked = the same "Going" tile the repeat modes use.
+      const tiles = D.map(d => `<button class="wk ${s.pick.has(d)?'':'no'}" data-a="pick" data-v="${d}">${short(d)}<small>${s.pick.has(d)?'Going':'Add'}</small></button>`).join('');
+      const res = { dates:D.filter(d => s.pick.has(d)), on:false };
+      const n = res.dates.length;
+      body = `<div class="lab">Tap the Thursdays you’re going</div><div class="grid">${tiles}</div>
+        <div class="say">${n ? sentence(res) : 'No Thursdays picked yet.'}</div>`;
+      if (n) label = 'Add ' + plural(n, 'Thursday');
+    } else {
+      const opts = ['never', ...D.slice(1)].map(d => `<button class="chip ${(s.until||'never')===d?'on':''}" data-a="until" data-v="${d}">${d==='never'?'No end date':short(d)}</button>`).join('');
+      const g = this.gen(s);
+      const tiles = g.map(d => `<button class="wk ${s.skip.has(d)?'off':''}" data-a="skip" data-v="${d}">${short(d)}<small>${s.skip.has(d)?'Skip':'Going'}</small></button>`).join('');
+      const res = { dates:g.filter(d => !s.skip.has(d)), on:!s.until };
+      body = `<div class="field"><span class="k">Starts</span><span class="v">Thu, Jul 30</span></div>
+        <button class="field" data-a="open"><span class="k">Ends</span><span class="v">${s.until ? long(s.until) : 'No end date'}<i class="ph-bold ph-caret-${s.open?'up':'down'}"></i></span></button>
+        ${s.open ? `<div class="chips">${opts}</div>` : ''}
+        <div class="lab">Tap a week you’ll miss</div><div class="grid">${tiles}</div>
+        <div class="say">${sentence(res)}</div>`;
+    }
+    return `<div class="bbody">${head()}<div class="q">How often are you going?</div>
+      <div class="chips">${chip('dates','Pick dates')}${chip('weekly','Every week')}${chip('every2','Every 2 weeks')}</div>${body}</div>
+      <div class="bfoot">${s.err ? `<p class="err">${s.err}</p>` : ''}<button class="btn" data-a="add">${label}</button></div>`;
+  }
+};
+
+/* ---------- harness: phones, tap counter, result check ---------- */
+const DIRS = [A, B, C];
+const TALLY = {};   // TALLY[case][dir] = { taps, ok }
+const live = {};
+
+function cellsRow(name, dates, on){
+  return `<div class="cells"><span class="n">${name}</span>${D.map(d => `<i class="${dates.includes(d)?'on':''}"></i>`).join('')}<em class="${on?'on':''}">${on ? '→ keeps going' : 'stops'}</em></div>`;
+}
+function readout(P){
+  const r = P.result;
+  let hd = `<b>${P.taps} ${P.taps===1?'tap':'taps'}</b><span>${r ? 'to finish' : 'so far'}</span>`;
+  let ok = null;
+  if (r && CASE.dates){ ok = eq(r.dates, CASE.dates) && r.on === CASE.on; hd += `<span class="badge ${ok?'ok':'no'}">${ok?'Matches the goal':'Not the goal'}</span>`; }
+  hd += `<button class="reset" data-reset="${P.dir.key}">Restart</button>`;
+  let body = `<div class="dl">${D.map(d => `<span>${pd(d).d}</span>`).join('')}</div>`;
+  if (CASE.dates) body += cellsRow('Goal', CASE.dates, CASE.on);
+  body += r ? cellsRow('Result', r.dates, r.on) : `<div class="cells"><span class="n">Result</span><em>Not confirmed yet</em></div>`;
+  return { html:`<div class="hd">${hd}</div>${body}`, ok };
+}
+function paint(P){
+  P.sheet.innerHTML = P.result ? doneView(P.result, 'again') : P.dir.view(P.s);
+  const ro = readout(P);
+  P.read.innerHTML = ro.html;
+  P.read.querySelector('[data-reset]').onclick = () => start(P);
+}
+function start(P){ P.s = P.dir.init(); P.taps = 0; P.result = null; paint(P); }
+
+function build(){
+  const row = document.getElementById('row');
+  fit(); addEventListener('resize', fit);
+  for (const dir of DIRS){
+    const col = document.createElement('div');
+    col.className = 'col';
+    col.innerHTML = `<h2>${dir.title}</h2><p class="ctx">${dir.ctx}</p>
+      <div class="frame"><div class="phone"><iframe src="https://sprout-assist-tasks.vercel.app/events/" tabindex="-1" aria-hidden="true"></iframe><div class="scrim"></div><section class="sheet"></section><div class="home"></div></div></div>
+      <div class="read"></div>`;
+    row.appendChild(col);
+    const P = { dir, sheet:col.querySelector('.sheet'), read:col.querySelector('.read') };
+    live[dir.key] = P;
+    P.sheet.addEventListener('click', e => {
+      const t = e.target.closest('[data-a]');
+      if (!t) return;
+      if (t.dataset.a === 'again') return start(P);
+      P.taps++;
+      const out = dir.act(P.s, t.dataset.a, t.dataset.v);
+      if (out){
+        P.result = out;
+        if (CASE.dates){ (TALLY[CASE.id] ||= {})[dir.key] = { taps:P.taps, ok:eq(out.dates, CASE.dates) && out.on === CASE.on }; tally(); }
+      }
+      paint(P);
+    });
+    start(P);
+  }
+}
+function fit(){
+  // Fit three phones side by side; below 62% the page scrolls sideways instead of shrinking further.
+  const k = Math.max(0.62, Math.min(0.8, (document.documentElement.clientWidth - 64 - 2 * 28) / (3 * 393)));
+  document.documentElement.style.setProperty('--k', k);
+  document.documentElement.style.setProperty('--w', (393 * k) + 'px');
+}
+function cases(){
+  const box = document.getElementById('cases');
+  box.querySelectorAll('.chip').forEach(c => c.remove());
+  for (const c of CASES){
+    const b = document.createElement('button');
+    b.className = 'chip' + (c === CASE ? ' on' : '');
+    b.textContent = c.name;
+    b.onclick = () => { CASE = c; cases(); Object.values(live).forEach(start); };
+    box.appendChild(b);
+  }
+  document.getElementById('goal').innerHTML = CASE.dates ? `<b>Goal:</b> ${CASE.goal}` : 'No goal. Try anything.';
+}
+function tally(){
+  const rows = CASES.filter(c => c.dates).map(c => `<tr><td>${c.name}</td>${DIRS.map(d => {
+    const t = TALLY[c.id]?.[d.key];
+    return t ? `<td>${t.taps} ${t.taps===1?'tap':'taps'}${t.ok ? '' : ' · not the goal'}</td>` : '<td class="x">not tried</td>';
+  }).join('')}</tr>`).join('');
+  document.getElementById('tally').innerHTML = `<tr><th>Parent case</th>${DIRS.map(d => `<th>${d.title}</th>`).join('')}</tr>${rows}`;
+}
+cases(); build(); tally();
+</script>
+</body>
+</html>

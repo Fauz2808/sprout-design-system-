@@ -21,6 +21,10 @@ const longDay = iso => { const t = day(iso); return `${WD[t.getDay()]}, ${t.toLo
 const monthDay = iso => { const t = day(iso); return `${MON[t.getMonth()]} ${t.getDate()}`; };
 const shortDay = iso => `${wd(iso).slice(0, 3)}, ${monthDay(iso)}`;
 const wd = iso => WD[day(iso).getDay()];
+// A repeating plan: every 1 or 2 weeks from start, up to an optional last date, minus skipped weeks.
+const onRule = (rule, iso) => !!rule && iso >= rule.start && (!rule.until || iso <= rule.until)
+  && Math.round((day(iso) - day(rule.start)) / 6048e5) % (rule.every || 1) === 0 && !rule.skip.includes(iso);
+const cadence = (every, iso) => (every === 2 ? 'every other ' : 'every ') + wd(iso);
 const TODAY = '2026-07-27';                 // Monday, July 27, 9:41 AM: the same morning as the Daily Brief demo
 const DAYS = Array.from({ length:14 }, (_, i) => addDays(TODAY, i));
 const WEEK = DAYS.slice(0, 7);
@@ -41,9 +45,9 @@ const GROUPS = {   /* chat = the title the class chat already uses (Miss Taylor'
 };
 /* other Lincoln families (examples). cls = the kid's class if it is one of ours; clubs = shared clubs */
 const FAM = {
-  priya:{ n:'Priya', kid:'Leo', rel:'mom', cls:'taylor', clubs:['soccer'], ph:'priya-face.webp?v=1797240881' },
-  aisha:{ n:'Aisha', kid:'Ava', rel:'mom', cls:'taylor', clubs:['art'], ph:'aisha-face.webp?v=1797240881' },
-  elena:{ n:'Elena', kid:'Noah', rel:'mom', cls:'poole', clubs:['soccer'], ph:'elena-face.webp?v=1797240881' },
+  priya:{ n:'Priya', kid:'Leo', rel:'mom', cls:'taylor', clubs:['soccer'], ph:'priya-face.webp?v=1797252769' },
+  aisha:{ n:'Aisha', kid:'Ava', rel:'mom', cls:'taylor', clubs:['art'], ph:'aisha-face.webp?v=1797252769' },
+  elena:{ n:'Elena', kid:'Noah', rel:'mom', cls:'poole', clubs:['soccer'], ph:'elena-face.webp?v=1797252769' },
   mara:{ n:'Mara', kid:'Zoe', rel:'mom', cls:'taylor', clubs:[] },
   nina:{ n:'Nina', kid:'Lily', rel:'mom', cls:'taylor', clubs:['art'] },
   jess:{ n:'Jess', kid:'Owen', rel:'mom', cls:'poole', clubs:['soccer'] },
@@ -210,7 +214,7 @@ function priorAttendance(e, iso, to){
   const storage = 'sprout.events.attendance.v1:direct:' + (familyDemo || 'live') + ':' + to;
   const data = JSON.parse(localStorage.getItem(storage)) || { once:{}, weekly:{}, activities:[] };
   const rule = data.weekly[seriesKey(e,iso)];
-  if (data.once[key(e,iso)] || (rule && iso >= rule.start && !rule.skip.includes(iso))) return true;
+  if (data.once[key(e,iso)] || onRule(rule, iso)) return true;
   if (!e.go.includes(to)) return false;
   data.once[key(e,iso)] = true;
   if (!data.activities.some(item => item.id === e.id))
@@ -397,9 +401,9 @@ function readAttendance(){
 }
 let attendance;
 function repeating(e, iso){
-  const rule = attendance.weekly[seriesKey(e, iso)];
-  return rule && iso >= rule.start && !rule.skip.includes(iso);
+  return onRule(attendance.weekly[seriesKey(e, iso)], iso);
 }
+const everyTxt = (e, iso) => cadence(attendance.weekly[seriesKey(e, iso)]?.every, iso);
 const scheduled = (e, iso) => e.invite
   ? !e.invite.cancelled && e.invite.iso === iso && (!guestId || e.invite.reply === 'yes')
   : attendance.once[key(e, iso)] || repeating(e, iso) || incoming(e, iso)?.prior || incoming(e, iso)?.reply === 'yes';
@@ -408,7 +412,11 @@ function calendarDays(){
   if (recipient) for (const [row] of Object.values(S.direct)) dates.add(row.iso);
   for (const e of EVENTS) if (e.invite) dates.add(e.invite.iso);
   for (const rule of Object.values(attendance.weekly)){
-    for (let i = 0; i < 8 + rule.skip.length; i++) dates.add(addDays(rule.start, 7 * i));
+    for (let i = 0; i < 8 + rule.skip.length; i++){
+      const iso = addDays(rule.start, 7 * (rule.every || 1) * i);
+      if (rule.until && iso > rule.until) break;
+      dates.add(iso);
+    }
   }
   return [...dates].sort().map(iso => ({ iso, events:EVENTS
     .filter(e => scheduled(e, iso) && onDate(e, iso))
@@ -427,12 +435,11 @@ function writeAttendance(){
 }
 function attend(e, choice){
   if (!choice && scheduled(e, S.sel)) return true;
-  const { dates, weekly } = choice || { dates:[S.sel] };
+  const { dates, weekly, every = 1, until = null, skip = [] } = choice || { dates:[S.sel] };
   S.sel = dates[0];
   if (weekly){
-    const k = seriesKey(e, S.sel), old = attendance.weekly[k];
-    const start = old && old.start < S.sel ? old.start : S.sel;
-    attendance.weekly[k] = { start, skip:old?.skip || [] };
+    // A new answer from the sheet replaces the old rule for this weekday.
+    attendance.weekly[seriesKey(e, S.sel)] = { start:S.sel, every, until, skip:[...skip] };
   }
   for (const iso of dates){
     delete S.reply[key(e, iso)];
@@ -454,7 +461,7 @@ function changeWeekly(e){
   const s = sheet({ instant:true, cls:'ev-go', body:`${mini(e)}
     <div class="ev-q">Change your attendance</div>
     <button class="pick ev-way" data-skip><span class="ptx">Skip ${monthDay(S.sel)}<small>Keep the other ${wd(S.sel)}s.</small></span></button>
-    <button class="pick ev-way" data-stop><span class="ptx">Stop going every ${wd(S.sel)}<small>Remove the whole weekly plan.</small></span></button>`,
+    <button class="pick ev-way" data-stop><span class="ptx">Stop going ${everyTxt(e, S.sel)}<small>Remove the whole repeating plan.</small></span></button>`,
     foot:'<button class="btn ghost" data-x>Cancel</button>' });
   $('[data-skip]', s.el).onclick = () => { s.close(); quit(e.id); };
   $('[data-stop]', s.el).onclick = () => {
@@ -464,41 +471,79 @@ function changeWeekly(e){
       if (id === e.id && seriesKey(e, iso) === k && repeating(e, iso) && !attendance.once[entry]) removePlan(e, iso);
     }
     delete attendance.weekly[k];
-    s.close(); refresh(); toast(writeAttendance() ? 'Weekly plan removed' : 'Changes only apply in this tab');
+    s.close(); refresh(); toast(writeAttendance() ? 'Repeating plan removed' : 'Changes only apply in this tab');
   };
 }
+/* How often (Ahmad, 14 Dec, direction C of Events/frequency-picker): one week grid for every answer.
+   Pick dates starts with the tapped day on and adds others. Every week or every 2 weeks start all on,
+   take an end date, and a tap skips a week. The grid shows the next 8 of that weekday. */
+function freqSay(c, brief = false){
+  const d = c.dates;
+  if (!c.weekly) return d.length === 1 ? shortDay(d[0]) + (brief ? '' : ' only.') : d.length + ' ' + wd(d[0]) + 's: ' + d.map(monthDay).join(', ') + (brief ? '' : '.');
+  const head = cadence(c.every, d[0]).replace(/^e/, 'E');
+  if (brief) return head + ' at ' + startTxt(byId(c.id)) + (c.until ? ' to ' + monthDay(c.until) : '');
+  const skip = c.skip.length ? ', skipping ' + c.skip.map(monthDay).join(' and ') : '';
+  return head + ' from ' + monthDay(d[0]) + (c.until ? ' to ' + monthDay(c.until) : '') + skip + (c.until ? '.' : '. No end date.');
+}
 function frequency(e, choice = { dates:[S.sel] }, instant = false){
-  const first = S.sel, dayName = wd(first);
-  const dates = Array.from({ length:6 }, (_, i) => addDays(first, 7 * i));
-  let mode = choice.weekly ? 'weekly' : choice.custom ? 'dates' : 'once';
-  const selected = new Set(choice.dates);
-  const option = (id, title, note) => `<button type="button" class="pick ev-way" data-frequency="${id}"><span class="ptx">${title}<small>${note}</small></span><span class="cb rd"><i class="ph-bold ph-check"></i></span></button>`;
-  const s = sheet({ instant, cls:'ev-go', body:`${mini(e)}
-    <div class="ev-q">How often are you going?</div>
-    ${option('once', 'Just this ' + dayName, monthDay(first) + ' · ' + startTxt(e))}
-    ${option('weekly', 'Every ' + dayName + ' at ' + startTxt(e), 'Starting ' + monthDay(first) + ' · Skip any week')}
-    ${option('dates', 'Select specific dates', 'Pick the ' + dayName + 's that work for you')}
-    <div data-options><div class="ev-strip ev-repeat">${dayPills(dates, null)}</div></div>
+  const first = choice.first || S.sel, dayName = wd(first);
+  const weeks = Array.from({ length:8 }, (_, i) => addDays(first, 7 * i));
+  let mode = choice.weekly ? (choice.every === 2 ? 'every2' : 'weekly') : 'dates', open = false;
+  let until = choice.until || null;
+  const pick = new Set(choice.weekly ? [first] : choice.dates);
+  const skip = new Set(choice.weekly ? weeks.filter(d => d < choice.dates[0] || choice.skip.includes(d)) : []);
+  const s = sheet({ instant, cls:'ev-go', body:`${mini(e, first)}
+    <div class="ev-q">How often are you going?</div><div data-freq></div>
     <p class="ev-fine">Adds your plans to Daily Brief. This doesn’t reserve a spot.</p>`,
-    foot:'<button type="button" class="btn" data-next>Continue</button>' });
-  const next = $('[data-next]', s.el);
-  const mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
-  function update(){
-    $$('[data-frequency]', s.el).forEach(b => mark(b, mode === b.dataset.frequency));
-    $('[data-options]', s.el).hidden = mode !== 'dates';
-    $$('[data-day]', s.el).forEach(b => mark(b, selected.has(b.dataset.day)));
-    next.disabled = mode === 'dates' && !selected.size;
+    foot:'<p class="ev-ferr" data-err hidden></p><button type="button" class="btn" data-next>Continue</button>' });
+  const box = $('[data-freq]', s.el), errEl = $('[data-err]', s.el);
+  const every = () => mode === 'every2' ? 2 : 1;
+  const repeats = () => weeks.filter((d, i) => i % every() === 0 && (!until || d <= until));
+  // Skipping the first weeks just starts the plan later; only skips after the start are stored.
+  const result = () => {
+    if (mode === 'dates') return { id:e.id, first, dates:weeks.filter(d => pick.has(d)), custom:pick.size > 1 || !pick.has(first) };
+    const all = repeats(), dates = all.filter(d => !skip.has(d));
+    return { id:e.id, first, weekly:true, every:every(), until, dates, skip:all.filter(d => skip.has(d) && d > dates[0]) };
+  };
+  const clear = () => { errEl.hidden = true; };
+  const chip = (id, t) => `<button type="button" class="chip${mode === id ? ' sel' : ''}" data-mode="${id}" aria-pressed="${mode === id}">${t}</button>`;
+  const tile = (d, on, act) => `<button type="button" class="ev-wk${on ? '' : ' is-' + act}" data-${act}="${d}" aria-pressed="${on}" aria-label="${shortDay(d)}">${monthDay(d)}<small>${on ? 'Going' : act === 'skip' ? 'Skip' : 'Add'}</small></button>`;
+  function paint(){
+    const r = result();
+    let html = `<div class="ev-fchips">${chip('dates', 'Pick dates')}${chip('weekly', 'Every week')}${chip('every2', 'Every 2 weeks')}</div>`;
+    if (mode === 'dates'){
+      html += `<div class="ev-lab">Tap the ${dayName}s you’re going</div>
+        <div class="ev-wks">${weeks.map(d => tile(d, pick.has(d), 'pick')).join('')}</div>`;
+    } else {
+      const ends = ['', ...weeks.filter((d, i) => i > 0 && i % every() === 0)];
+      html += `<div class="ev-field"><span>Starts</span><b>${shortDay(first)}</b></div>
+        <button type="button" class="ev-field" data-open aria-expanded="${open}"><span>Ends</span><b>${until ? shortDay(until) : 'No end date'}<i class="ph-bold ph-caret-${open ? 'up' : 'down'}"></i></b></button>
+        ${open ? `<div class="ev-fchips">${ends.map(d => `<button type="button" class="chip${(until || '') === d ? ' sel' : ''}" data-until="${d}">${d ? monthDay(d) : 'No end date'}</button>`).join('')}</div>` : ''}
+        <div class="ev-lab">Tap a week you’ll miss</div>
+        <div class="ev-wks">${repeats().map(d => tile(d, !skip.has(d), 'skip')).join('')}</div>`;
+    }
+    if (r.dates.length) html += `<div class="ev-say">${freqSay(r)}</div>`;
+    box.innerHTML = html;
+    $$('[data-mode]', box).forEach(b => b.onclick = () => { mode = b.dataset.mode; skip.clear(); until = null; open = false; clear(); paint(); });
+    $('[data-open]', box)?.addEventListener('click', () => { open = !open; paint(); });
+    $$('[data-until]', box).forEach(b => b.onclick = () => {
+      until = b.dataset.until || null; open = false;
+      for (const d of [...skip]) if (until && d > until) skip.delete(d);
+      paint();
+    });
+    $$('[data-pick]', box).forEach(b => b.onclick = () => { const d = b.dataset.pick; pick.has(d) ? pick.delete(d) : pick.add(d); clear(); paint(); });
+    $$('[data-skip]', box).forEach(b => b.onclick = () => { const d = b.dataset.skip; skip.has(d) ? skip.delete(d) : skip.add(d); clear(); paint(); });
   }
-  $$('[data-frequency]', s.el).forEach(b => b.onclick = () => { mode = b.dataset.frequency; update(); });
-  $$('[data-day]', s.el).forEach(b => b.onclick = () => {
-    const iso = b.dataset.day;
-    selected.has(iso) ? selected.delete(iso) : selected.add(iso);
-    update();
-  });
-  update();
-  next.onclick = () => goSheet(e.id, { instant:true, choice:{
-    dates:mode === 'dates' ? [...selected].sort() : [first], weekly:mode === 'weekly', custom:mode === 'dates'
-  } });
+  paint();
+  $('[data-next]', s.el).onclick = () => {
+    const r = result();
+    if (!r.dates.length){
+      errEl.textContent = mode === 'dates' ? 'Pick at least one ' + dayName + '.' : 'Every week is skipped. Keep at least one.';
+      errEl.hidden = false;
+      return;
+    }
+    goSheet(e.id, { instant:true, choice:r });
+  };
 }
 
 /* ---------- parts ---------- */
@@ -532,7 +577,7 @@ function statusLine(e){
   if (e.invite) return line(guestId ? 'ph-envelope-simple' : 'ph-users-three', classStatus(e));
   if (e.rsvp && p) return line('ph-check-circle', 'You’re going');
   if (p && t && !joinedPlan(t)) return line('ph-check-circle', `You’re going · ${FAM[t.host].n} shared a plan`);
-  if (p?.mode === 'solo' && repeating(e, e.iso || S.sel)) return line('ph-check-circle', 'Going every ' + wd(e.iso || S.sel));
+  if (p?.mode === 'solo' && repeating(e, e.iso || S.sel)) return line('ph-check-circle', 'Going ' + everyTxt(e, e.iso || S.sel));
   if (p && p.mode === 'solo') return line('ph-check-circle', 'You’re going · just your family');
   if (p && p.mode === 'invite') return line('ph-check-circle', p.yes.length ? `Going with ${names(p.yes.map(k => FAM[k].n))}` : `You invited ${names(p.invited.map(k => FAM[k].n))}`);
   if (p && p.mode === 'group') return line('ph-users-three', `Your get-together · ${t.in.length ? t.in.length + ' in' : 'posted'}`);
@@ -930,7 +975,7 @@ function detail(id, { instant = false, fromChat = false } = {}){
    line on who knows. Can't go anymore tells only the people going with you. */
 function remindAt(e){ const m = Math.max(0, startMin(e) - 60), h = Math.floor(m / 60); return `${(h + 11) % 12 + 1}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; }
 function nextSteps(e){
-  const p = planOf(e), t = togOf(e), when = repeating(e, S.sel) ? 'every ' + wd(S.sel) : S.sel === TODAY ? 'today' : 'for ' + wd(S.sel);
+  const p = planOf(e), t = togOf(e), when = repeating(e, S.sel) ? everyTxt(e, S.sel) : S.sel === TODAY ? 'today' : 'for ' + wd(S.sel);
   const row = (icon, b, small) => `<div class="ev-nrow"><i class="ph-fill ${icon}"></i><span><b>${b}</b><small>${small}</small></span></div>`;
   const others = t ? t.in.filter(k => k !== 'me').length + (t.host === 'me' ? 0 : 1) : 0;
   const who = e.rsvp || !p ? row('ph-envelope-simple', `${e.notify || 'Lincoln Elementary'} knows you’re coming`, 'Your answer goes only to the host')
@@ -977,7 +1022,7 @@ function goSheet(id, { step = 'how', instant = false, choice } = {}){
   const e = byId(id), iso = choice?.dates[0] || S.sel, mineK = people(e, iso).filter(known);
   if (step === 'how' && repeatable(e) && !choice && !going(e)) return frequency(e);
   const multiple = choice?.weekly || choice?.dates.length > 1;
-  const summary = choice?.weekly ? 'Every ' + wd(iso) + ' at ' + startTxt(e) : choice?.dates.map(monthDay).join(', ');
+  const summary = choice?.weekly ? freqSay(choice, true) : choice?.dates.map(monthDay).join(', ');
   if (step === 'invite') return inviteStep(e, instant, choice);
   if (step === 'group') return groupStep(e, instant, choice);
   const opt = (k, art, t, sub) => `<button type="button" class="pick ev-way" data-way="${k}"><img class="ev-wayart" src="${A}${art}" alt=""><span class="ptx">${t}<small>${sub}</small></span><i class="ph ph-caret-right"></i></button>`;
