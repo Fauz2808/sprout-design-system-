@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f4f1ea">
+<title>Sitter profile · Sprout</title>
+<link rel="icon" href="/assets/app-icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<style>
+  /* D5 (17 Nov): the page a sitter opens from the parent's text. Web only, no app, no login. */
+  :root{--bg:#f4f1ea;--white:#fff;--strong:#1d2a22;--text:#333d36;--subtle:#6b746d;--border:#ddd8cc;--soft:#ebe7de;--field:#f1eee7;--brand:#186338;--tint:#e3efe6;--serif:'Playfair Display',Georgia,serif;--sans:Inter,system-ui,sans-serif}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--sans)}
+  button,input,textarea{font:inherit;color:inherit}
+  button{border:0;background:none;cursor:pointer;padding:0}
+  button:focus{outline:none} button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .url{position:sticky;top:0;z-index:2;background:rgba(244,241,234,.95);padding:10px 16px 8px;text-align:center;font-size:12.5px;color:var(--subtle);border-bottom:1px solid var(--soft)}
+  .url b{color:var(--strong);font-weight:500}
+  main{max-width:440px;margin:0 auto;padding:18px 16px 40px}
+  .brand{display:flex;align-items:center;gap:8px;font:600 16px var(--serif);color:var(--brand);margin-bottom:16px}
+  .brand img{width:26px;height:26px;border-radius:7px}
+  .card{background:var(--white);border:1px solid var(--soft);border-radius:20px;padding:16px;margin-bottom:12px}
+  .who{display:flex;align-items:center;gap:12px}
+  .who i.av{width:52px;height:52px;border-radius:26px;background:center/cover;flex:none}
+  .who b{display:block;font:500 21px/1.2 var(--serif);color:var(--strong)}
+  .who small{font-size:13px;color:var(--subtle)}
+  .ask{font:500 24px/1.25 var(--serif);color:var(--strong);margin:14px 0 4px}
+  .fact{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--strong);padding:8px 0;border-top:1px solid var(--soft)}
+  .fact:first-of-type{border-top:0}
+  .fact i{font-size:20px;color:var(--brand)}
+  .kids{display:flex}
+  .kids i{width:28px;height:28px;border-radius:14px;background:center/cover;box-shadow:0 0 0 2px #fff;margin-right:-6px}
+  .q{font:500 18px var(--serif);color:var(--strong);margin:4px 0 10px}
+  .choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .choice button{padding:16px 10px;border-radius:16px;background:var(--field);border:2px solid transparent;font:500 17px var(--serif);color:var(--strong);display:flex;flex-direction:column;align-items:center;gap:6px;transition:all .15s}
+  .choice button i{font-size:26px;color:var(--subtle)}
+  .choice button.on{border-color:var(--brand);background:var(--tint)}
+  .choice button.on i{color:var(--brand)}
+  .more{display:none;margin-top:14px}
+  .more.show{display:block;animation:rise .3s both}
+  label{display:block;font-size:12.5px;color:var(--subtle);margin:10px 0 4px}
+  .rate{display:flex;align-items:center;gap:6px;background:var(--field);border-radius:14px;padding:10px 12px}
+  .rate input{border:0;background:none;width:70px;font:500 20px var(--serif);color:var(--strong);outline:none}
+  .rate span{color:var(--subtle)}
+  textarea{width:100%;min-height:70px;border:0;background:var(--field);border-radius:14px;padding:10px 12px;resize:none;outline:none}
+  .send{width:100%;margin-top:14px;padding:15px;border-radius:999px;background:var(--brand);color:#fff;font:500 17px var(--serif)}
+  .send[disabled]{opacity:.4}
+  .priv{display:flex;gap:8px;font-size:12.5px;color:var(--subtle);margin-top:12px}
+  .priv i{font-size:16px;color:var(--brand)}
+  .done{display:none;text-align:center;padding:28px 12px}
+  .done.show{display:block;animation:rise .35s both}
+  .done .tick{width:64px;height:64px;border-radius:32px;background:var(--tint);color:var(--brand);display:grid;place-items:center;font-size:32px;margin:0 auto 12px}
+  .done b{display:block;font:500 24px var(--serif);color:var(--strong)}
+  .done p{color:var(--subtle);margin:6px 0 0}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* Message bubbles and status controls use the compose sheet and SSC styles. */
+  :root{--border-soft:var(--soft);--brand-subtle:var(--tint)}
+  .cmp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .cmp-app{display:inline-flex;align-items:center;gap:6px;font:600 15px var(--sans);color:var(--strong)}
+  .cmp-app i{font-size:20px;color:#3a8ef6}
+  .cmp-to{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft);font-size:14px}
+  .cmp-to span{color:var(--subtle)}
+  .cmp-thread{display:flex;justify-content:flex-end;padding:16px 0 4px}
+  .cmp-bub{max-width:82%;background:#3a8ef6;color:#fff;border-radius:18px 18px 4px 18px;padding:10px 13px;font-size:14.5px;line-height:1.35}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .chip{background:var(--white);border:1px solid var(--border);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:500;color:var(--text);transition:transform .1s, background .15s}
+  .chip:active{transform:scale(.95)}
+  .chip.sel,.chip:has(input:checked){background:var(--brand);border-color:var(--brand);color:#fff}
+  .status{display:flex;align-items:center;gap:12px;background:var(--white);border:1px solid var(--border-soft);border-radius:16px;padding:12px 14px;font-size:14px;color:var(--strong)}
+  .spinner{width:18px;height:18px;border-radius:9px;border:2px solid var(--brand-subtle);border-top-color:var(--brand);animation:spin .8s linear infinite}
+  [hidden]{display:none!important}
+  .cmp-thread.received{justify-content:flex-start}
+  .cmp-thread.received small{display:block;margin:0 0 4px 8px;color:var(--subtle)}
+  .received .cmp-bub{background:var(--field);color:var(--strong)}
+  .cmp-bub a{color:inherit;overflow-wrap:anywhere}
+  .morning{margin:14px 0 0;text-align:center;font-size:12.5px;color:var(--subtle)}
+  .profile-photo{margin:14px 0}
+  .profile-photo .choice{display:block}
+  .profile-photo .choice button{padding:8px 14px;font:500 14px var(--sans)}
+  .rate input{width:100%;font:inherit}
+  .choices{display:flex;flex-wrap:wrap;gap:6px}
+  .choices label.chip{position:relative;margin:0}
+  .choices label.chip:has(input:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
+  .choices label.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .textbtn{display:block;margin:12px auto 0;padding:8px 0;color:var(--strong);font:500 15px var(--serif)}
+  .status i{color:var(--brand);font-size:20px}
+  .profile-title{margin:0 0 14px}
+  .rate:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+  [data-name], [data-area]{overflow-wrap:anywhere}
+  [data-saved]{margin-bottom:12px}
+  /* L8 (19 Nov): prefilled number, required photo */
+  .lede{margin:0 0 4px;color:var(--subtle);font-size:14px}
+  .profile-photo .need{display:block;margin-top:4px;font-size:12.5px;color:var(--subtle)}
+  /* Ahmad, 22 Nov: payments on the profile + log in by number */
+  .payments .pay-head{display:flex;align-items:center;justify-content:space-between}
+  .payments .pay-head b{font:500 18px var(--serif);color:var(--strong)}
+  .payments .pay-head .textbtn{margin:0;padding:4px 0;font:600 14px var(--sans);color:var(--brand)}
+  .pay-list{margin:8px 0 0;padding:0;list-style:none}
+  .pay-list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--soft);font-size:15px;color:var(--strong)}
+  .pay-list li:first-child{border-top:0}
+  .pay-list li i{font-size:20px;color:var(--brand)}
+  .pay-list li small{margin-left:auto;color:var(--subtle);font-size:13px;overflow-wrap:anywhere;text-align:right}
+  .pay-list li.none{color:var(--subtle)}
+  .autofill{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--tint);color:var(--brand);font-size:14px}
+  .autofill b{font-weight:600;letter-spacing:.04em}
+  /* new sitter (direction A) */
+  .choices .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+  .intro{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--field);font-size:14.5px;color:var(--strong)}
+  .who i.av.empty{background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%236b7470'%3E%3Cpath d='M208 56h-27.72l-13.63-20.44A8 8 0 0 0 160 32H96a8 8 0 0 0-6.65 3.56L75.71 56H48a24 24 0 0 0-24 24v112a24 24 0 0 0 24 24h160a24 24 0 0 0 24-24V80a24 24 0 0 0-24-24Zm8 136a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8V80a8 8 0 0 1 8-8h32a8 8 0 0 0 6.66-3.56L100.28 48h55.43l13.63 20.44A8 8 0 0 0 176 72h32a8 8 0 0 1 8 8ZM128 88a44 44 0 1 0 44 44 44.05 44.05 0 0 0-44-44Zm0 72a28 28 0 1 1 28-28 28 28 0 0 1-28 28Z'/%3E%3C/svg%3E") center/24px no-repeat}
+  .known{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--field)}
+  .known small{display:block;font-size:12.5px;color:var(--subtle)}
+  .known b{font:500 16px var(--sans);color:var(--strong)}
+  .known .textbtn{margin:0;padding:4px 0;font:600 14px var(--sans);color:var(--brand)}
+</style>
+</head>
+<body>
+<div class="url"><i class="ph ph-lock-simple"></i> <b>joinsprout.co</b>/s/jordan</div>
+<main>
+  <div class="brand"><img src="/assets/app-icon-180.png" alt="">Sprout</div>
+  <!-- Ahmad, 22 Nov (direction A): a new sitter signs up on their own at sprout.app/sitter. No app. Same steps as an
+       invited sitter plus "What you offer". Families only see them when someone they sat for, or a class parent,
+       shares them (Tony, 20 Nov: sitters are per family, no global list). -->
+  <section class="card" data-step="start" hidden>
+    <h1 class="ask" tabindex="-1">Babysit for Sprout families</h1>
+    <p class="lede">A free profile, made in a few minutes. No app to download.</p>
+    <div class="fact" style="border-top:0;margin-top:8px"><i class="ph ph-chat-circle-dots" aria-hidden="true"></i>Families book you by text</div>
+    <div class="fact"><i class="ph ph-currency-dollar" aria-hidden="true"></i>Get paid in Sprout, Venmo, PayPal or cash</div>
+    <div class="fact"><i class="ph ph-share-network" aria-hidden="true"></i>Parents you sit for can share you with their class</div>
+    <button type="button" class="send" data-signup>Sign up with your number</button>
+    <button type="button" class="textbtn" data-have>Already on Sprout? Log in</button>
+  </section>
+
+  <section class="card" data-step="thread" hidden>
+    <div class="cmp-head"><span class="cmp-app"><i class="ph-fill ph-chat-circle-dots"></i>Messages</span></div>
+    <div class="cmp-to"><span>Tony, Sprout and Jordan</span></div>
+    <div class="cmp-thread received"><div><small>Sprout</small><div class="cmp-bub">Great, you’re booked! Sat, Aug 1, 6:30–10 PM for Maya (7) and Jake (5). We’re at 10212 Banks Court, Austin. See you then! Sprout, for Tony</div></div></div>
+    <div class="cmp-thread"><div class="cmp-bub">Thanks, see you Saturday!</div></div>
+    <p class="morning">Sunday, Aug 2 · Morning</p>
+    <div class="cmp-thread received"><div><small>Sprout</small><div class="cmp-bub">Hi Jordan, it's Sprout. Want more bookings from Lincoln families? Make a free sitter profile in 2 minutes: <a href="/sitter-profile/?s=name">joinsprout.co/s/jordan</a>.</div></div></div>
+  </section>
+
+  <form class="card" data-step="name" hidden>
+    <h1 class="ask" tabindex="-1">Make a sitter profile</h1>
+    <!-- L8 (Tony, 19 Nov): we already have the name and number from the text, so only ask for what's new:
+         a photo, the last name, then the home ZIP and how far they drive. -->
+    <p class="lede" data-new-only>Your name and number came from this text. Add a photo and your last name.</p>
+    <div class="who profile-photo">
+      <i class="av" data-avatar role="img" aria-label="Profile photo"></i>
+      <div class="choice"><button type="button" data-upload>Add a photo</button><small class="need">Parents want to see who’s coming</small></div>
+      <input id="photo" type="file" accept="image/*" hidden>
+    </div>
+    <p class="priv" data-photo-error role="alert" hidden></p>
+    <label for="first">First name</label><div class="rate"><input id="first" autocomplete="given-name" required value="Jordan"></div>
+    <label for="last">Last name</label><div class="rate"><input id="last" autocomplete="family-name" required></div>
+    <div class="known" data-known><span><small>Number</small><b data-phone-shown></b></span><button type="button" class="textbtn" data-change-phone>Change</button></div>
+    <div data-phone-edit hidden><label for="phone">Phone number</label><div class="rate"><input id="phone" type="tel" autocomplete="tel" pattern="(?=(?:\D*\d){7,15}\D*$)\+?[\d\s.\(\)\-]+" title="Enter a phone number with 7 to 15 digits" required></div></div>
+    <p class="q" id="channel-label" style="margin-top:14px">Text me on</p>
+    <div class="choices" role="group" aria-labelledby="channel-label">
+      <label class="chip"><input type="radio" name="text-platform" value="iMessage" required>iMessage</label>
+      <label class="chip"><input type="radio" name="text-platform" value="WhatsApp">WhatsApp</label>
+    </div>
+    <button type="submit" class="send">Next</button>
+    <p class="priv" data-storage-error role="alert" hidden></p>
+    <button type="button" class="textbtn" data-cancel="name" hidden>Cancel</button>
+  </form>
+
+  <form class="card" data-step="area" hidden>
+    <h1 class="ask" tabindex="-1">Where do you sit?</h1>
+    <label for="area">Home ZIP code</label><div class="rate"><input id="area" autocomplete="postal-code" inputmode="numeric" maxlength="5" pattern="\d{5}" title="Enter a 5-digit ZIP code" placeholder="78739" required></div>
+    <p class="priv" style="margin-top:6px">Parents see the area, never your address.</p>
+    <p class="q" style="margin-top:14px">How far will you drive?</p>
+    <div class="choices" role="group" aria-label="Driving distance">
+      <button type="button" class="chip" data-mi="3">3 mi</button><button type="button" class="chip" data-mi="5">5 mi</button>
+      <button type="button" class="chip sel" data-mi="10">10 mi</button><button type="button" class="chip" data-mi="15">15 mi</button>
+    </div>
+    <button type="submit" class="send">Next</button>
+    <p class="priv" data-storage-error role="alert" hidden></p>
+    <button type="button" class="textbtn" data-cancel="area" hidden>Cancel</button>
+  </form>
+
+  <!-- Ahmad, 22 Nov: the same pay setup a booked sitter gets from the /pay/ link (Sprout first through Stripe, then
+       PayPal sign-in, Venmo and Zelle by number, Cash App, cash). It opens /pay/ in profile mode and comes back here. -->
+  <form class="card" data-step="offer" hidden>
+    <h1 class="ask" tabindex="-1">What you offer</h1>
+    <p class="lede">Parents see this on your profile.</p>
+    <label for="rate">Your rate</label><div class="rate"><span>$</span><input id="rate" inputmode="numeric" maxlength="3" placeholder="22" autocomplete="off"><span>/hr</span></div>
+    <p class="q" style="margin-top:14px">Ages you sit</p>
+    <div class="choices" role="group" aria-label="Ages you sit">
+      <button type="button" class="chip" data-age="Babies" aria-pressed="false">Babies · 0–1</button><button type="button" class="chip" data-age="Toddlers" aria-pressed="false">Toddlers · 1–3</button>
+      <button type="button" class="chip" data-age="Kids" aria-pressed="false">Kids · 4–8</button><button type="button" class="chip" data-age="Big kids" aria-pressed="false">Big kids · 9+</button>
+    </div>
+    <p class="q" style="margin-top:14px">Certified in <small style="font:400 13px var(--sans);color:var(--subtle)">optional</small></p>
+    <div class="choices" role="group" aria-label="Certifications">
+      <button type="button" class="chip" data-cert="CPR" aria-pressed="false">CPR</button><button type="button" class="chip" data-cert="First aid" aria-pressed="false">First aid</button>
+    </div>
+    <label for="intro" style="margin-top:14px">A few words about you <span style="color:var(--subtle)">· optional</span></label>
+    <textarea id="intro" maxlength="200" placeholder="UT nursing student. I’ve nannied for 3 years and love crafts and bedtime stories."></textarea>
+    <button type="submit" class="send">Next</button>
+    <p class="priv" data-offer-error role="alert" hidden></p>
+    <p class="priv" data-storage-error role="alert" hidden></p>
+    <button type="button" class="textbtn" data-cancel="offer" hidden>Cancel</button>
+  </form>
+
+  <section class="card" data-step="pay" hidden>
+    <h1 class="ask" tabindex="-1">How do you want to get paid?</h1>
+    <p class="lede">Families who book you through Sprout pay you there. Bank or card through Sprout, or Venmo, Zelle, PayPal and cash. You set it up once.</p>
+    <button type="button" class="send" data-setup-pay>Set up how you get paid</button>
+    <button type="button" class="textbtn" data-skip>Not now</button>
+    <p class="priv" data-storage-error role="alert" hidden></p>
+  </section>
+
+  <!-- Ahmad, 22 Nov: sitters log in with their number and a text code (no password), to see and change their profile
+       and how they get paid. Replaces "No login. Text profile in any Sprout thread". -->
+  <form class="card" data-step="login" hidden>
+    <h1 class="ask" tabindex="-1">Log in to Sprout</h1>
+    <p class="lede">Sitters log in with their phone number. No password.</p>
+    <div data-login-phone>
+      <label for="login-phone">Phone number</label><div class="rate"><input id="login-phone" type="tel" autocomplete="tel" placeholder="(512) 555-0148"></div>
+      <button type="submit" class="send" data-send-code>Text me a code</button>
+    </div>
+    <div data-login-code hidden>
+      <p class="lede" style="margin-top:10px">We texted a 6-digit code to <b data-login-to></b>.</p>
+      <button type="button" class="autofill" data-autofill><i class="ph ph-chat-circle-dots"></i>From Messages · <b>482 913</b></button>
+      <label for="login-code">Code</label><div class="rate"><input id="login-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000"></div>
+      <button type="submit" class="send" data-login-go>Log in</button>
+      <button type="button" class="textbtn" data-login-back>Use a different number</button>
+    </div>
+    <p class="priv" data-login-error role="alert" hidden></p>
+  </form>
+
+  <section data-step="done" hidden>
+    <h1 class="ask profile-title" tabindex="-1">Your profile is live</h1>
+    <div class="status" data-saved role="status" hidden><i class="ph ph-check-circle" aria-hidden="true"></i>Profile updated</div>
+    <div class="card">
+      <div class="who profile-photo"><i class="av" data-avatar role="img" aria-label="Profile photo"></i><div><b data-name></b><small data-area></small></div></div>
+      <div class="fact"><i class="ph ph-car" aria-hidden="true"></i><span data-distance></span></div>
+      <div class="fact" data-offer-rate hidden><i class="ph ph-currency-dollar" aria-hidden="true"></i><span></span></div>
+      <div class="fact" data-offer-cert hidden><i class="ph ph-first-aid-kit" aria-hidden="true"></i><span></span></div>
+      <div class="fact"><i class="ph ph-users" aria-hidden="true"></i><span data-sat>Sat for 1 Lincoln family</span></div>
+      <p class="intro" data-offer-intro hidden></p>
+      <!-- L8 open question (Tony: "how would they get to their profile again?"). Ahmad, 22 Nov: log in by number. -->
+      <div class="fact"><i class="ph ph-sign-in" aria-hidden="true"></i>Log in anytime at sprout.app/sitter with your number</div>
+      <button type="button" class="send" data-edit="name">Edit profile</button>
+      <button type="button" class="textbtn" data-edit="area">Edit service area</button>
+      <button type="button" class="textbtn" data-edit="offer" hidden>Edit what you offer</button>
+    </div>
+    <div class="card" data-share hidden>
+      <b style="font:500 18px var(--serif);color:var(--strong)">How families find you</b>
+      <p class="lede" style="margin-top:4px">Families see your profile when a parent you sat for, or a class parent, shares it. Send your link to families you already sit for.</p>
+      <button type="button" class="send" data-copy>Copy my profile link</button>
+    </div>
+    <div class="card payments">
+      <div class="pay-head"><b>Payments</b><button type="button" class="textbtn" data-change-pay>Change</button></div>
+      <ul class="pay-list" data-pay-list></ul>
+      <button type="button" class="send" data-add-pay hidden>Set up how you get paid</button>
+    </div>
+    <button type="button" class="textbtn" data-logout>Log out</button>
+    <p class="priv" data-storage-error role="alert" hidden></p>
+  </section>
+</main>
+<script>
+  const $ = s => document.querySelector(s);
+  const screens = [...document.querySelectorAll('[data-step]')];
+  const params = new URLSearchParams(location.search), requested = params.get('s');
+  /* review helpers (/sitter-signup/): ?fresh=1 forgets this browser's demo sitter, so the sign-up runs from the
+     start; ?pay=demo shows a sample setup on the profile instead of what this browser saved */
+  const demoPay = params.get('pay') === 'demo';
+  if (params.get('fresh') === '1') { try { Object.keys(localStorage).filter(k => k.startsWith('sprout:sitter')).forEach(k => localStorage.removeItem(k)); } catch {} }
+  const flow = params.get('flow') === 'new' ? 'new' : 'invited';   // new = signs up on their own, invited = from a family's text
+  const initial = screens.some(el => el.dataset.step === requested) ? requested : flow === 'new' ? 'start' : 'name';
+  const profileForm = $('[data-step="name"]');
+  const areaForm = $('[data-step="area"]');
+  const photoInput = $('#photo');
+  const storageKey = 'sprout:sitter-profile';
+  /* the text thread already gave us Jordan's first name, number and app (iMessage); the photo starts empty */
+  const defaults = flow === 'new'
+    ? { first:demoPay ? 'Maria' : '', last:demoPay ? 'Lopez' : '', phone:demoPay ? '(512) 555-0163' : '', channel:'iMessage', area:demoPay ? '78745' : '', miles:10, photo:demoPay ? '/assets/sitters/woman.webp' : '', isNew:true,
+        offer:demoPay ? { rate:22, ages:['Toddlers', 'Kids'], cert:['CPR', 'First aid'], intro:'UT nursing student. I’ve nannied for 3 years and love crafts and bedtime stories.' } : null }
+    : { first:'Jordan', last:demoPay ? 'Reyes' : '', phone:'(512) 555-0148', channel:'iMessage', area:'78739', miles:10, photo:initial === 'done' ? '/assets/sitters/man.webp' : '', paid:initial === 'done' };
+  const readProfile = () => {
+    try { return JSON.parse(localStorage.getItem(storageKey)); } catch { return null; }
+  };
+  const saved = demoPay ? null : !requested || initial === 'done' ? readProfile() : null;
+  let state = { ...defaults, ...saved };
+  let editing = false;
+  let draftPhoto = state.photo;
+  let draftMiles = state.miles;
+  const paintPhoto = (avatar, photo) => { avatar.style.backgroundImage = photo ? `url("${photo}")` : ''; avatar.classList.toggle('empty', !photo); };
+  const ZIP_AREA = { '78739':'Circle C, Austin', '78745':'South Austin', '78704':'Zilker, Austin', '78748':'Shady Hollow, Austin', '78749':'Oak Hill, Austin' };
+  const areaLabel = zip => ZIP_AREA[zip] ? `${ZIP_AREA[zip]} · ${zip}` : /^\d{5}$/.test(zip) ? `ZIP ${zip}` : zip;
+  const paintPhone = () => { $('[data-phone-shown]').textContent = state.phone; $('#phone').value = state.phone; };
+  $('[data-change-phone]').onclick = () => { $('[data-known]').hidden = true; $('[data-phone-edit]').hidden = false; $('#phone').focus(); };
+  profileForm.elements['text-platform'].value = state.channel;
+  const show = (step, focus = false) => {
+    if (step === 'done') {
+      paintPhoto($('[data-step="done"] [data-avatar]'), state.photo);
+      $('[data-name]').textContent = [state.first, state.last].filter(Boolean).join(' ');
+      $('[data-area]').textContent = areaLabel(state.area);
+      $('[data-distance]').textContent = `Drives up to ${state.miles} mi`;
+      const o = state.offer;
+      $('[data-offer-rate]').hidden = !o; $('[data-offer-cert]').hidden = !(o && o.cert && o.cert.length); $('[data-offer-intro]').hidden = !(o && o.intro);
+      if (o) {
+        $('[data-offer-rate] span').textContent = `$${o.rate}/hr · ${o.ages.join(', ')}`;
+        $('[data-offer-cert] span').textContent = `${(o.cert || []).join(' and ')} certified`;
+        $('[data-offer-intro]').textContent = o.intro || '';
+      }
+      $('[data-sat]').textContent = state.isNew ? 'New on Sprout' : 'Sat for 1 Lincoln family';
+      $('[data-share]').hidden = !state.isNew; $('[data-edit="offer"]').hidden = !o;
+      paintPay();
+    }
+    /* the address bar: the log-in page lives at sprout.app/sitter, the profile at joinsprout.co/s/<name> */
+    $('.url').innerHTML = step === 'login' || step === 'start' || (state.isNew && !state.first) ? '<i class="ph ph-lock-simple"></i> <b>sprout.app</b>/sitter'
+      : `<i class="ph ph-lock-simple"></i> <b>joinsprout.co</b>/s/${(state.first || 'jordan').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+    screens.forEach(el => el.hidden = el.dataset.step !== step);
+    if (focus) $('main [data-step]:not([hidden]) h1')?.focus({ preventScroll:true });
+    window.scrollTo(0, 0);
+  };
+  const save = (next, step) => {
+    const message = $(`[data-step="${step}"] [data-storage-error]`);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      message.hidden = true;
+      return true;
+    } catch {
+      message.textContent = 'Your browser couldn’t save this profile. Allow site storage and try again.';
+      message.hidden = false;
+      return false;
+    }
+  };
+  const finishSetup = () => {
+    if (initial === 'name' || state.isNew) {
+      const keep = save(state, 'done');
+      if (keep && requested) {
+        const url = new URL(location.href);
+        url.searchParams.delete('s');
+        history.replaceState(null, '', url);
+      }
+    }
+    show('done', true);
+  };
+  const finishEdit = (updates, step) => {
+    const updated = { ...state, ...readProfile(), ...updates };
+    if (!save(updated, step)) return;
+    state = updated;
+    editing = false;
+    $('[data-step="done"] [data-storage-error]').hidden = true;
+    $('[data-saved]').hidden = false;
+    show('done');
+    $(`[data-edit="${step}"]`).focus();
+  };
+  $('[data-upload]').onclick = () => photoInput.click();
+  photoInput.onchange = async () => {
+    const file = photoInput.files[0];
+    if (!file) return;
+    const submit = profileForm.querySelector('.send');
+    const error = $('[data-photo-error]');
+    error.hidden = true;
+    submit.disabled = true;
+    try {
+      const image = await createImageBitmap(file);
+      const scale = Math.min(1, 512 / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      image.close();
+      if (photoInput.files[0] !== file) return;
+      draftPhoto = canvas.toDataURL('image/webp', .9);
+      paintPhoto(profileForm.querySelector('[data-avatar]'), draftPhoto);
+    } catch {
+      if (photoInput.files[0] !== file) return;
+      error.textContent = 'Choose a photo your browser can open.';
+      error.hidden = false;
+    } finally {
+      if (photoInput.files[0] === file) submit.disabled = false;
+    }
+  };
+  profileForm.onsubmit = e => {
+    e.preventDefault();
+    if (profileForm.querySelector('.send').disabled) return;
+    const first = $('#first').value.trim();
+    const last = $('#last').value.trim();
+    if (!draftPhoto) {
+      const error = $('[data-photo-error]');
+      error.textContent = 'Add a photo. Parents want to see who’s coming.';
+      error.hidden = false; $('[data-upload]').focus();
+      return;
+    }
+    if (!first || !last) {
+      const input = $(first ? '#last' : '#first');
+      input.value = '';
+      input.reportValidity();
+      return;
+    }
+    if (!$('#phone').checkValidity()) { $('[data-known]').hidden = true; $('[data-phone-edit]').hidden = false; $('#phone').reportValidity(); return; }
+    const updates = { first, last, phone:$('#phone').value.trim(), channel:profileForm.elements['text-platform'].value, photo:draftPhoto };
+    if (editing) finishEdit(updates, 'name');
+    else {
+      state = { ...state, ...updates };
+      show('area', true);
+    }
+  };
+  const miles = [...document.querySelectorAll('[data-mi]')];
+  const paintMiles = () => miles.forEach(el => {
+    const selected = Number(el.dataset.mi) === draftMiles;
+    el.classList.toggle('sel', selected);
+    el.setAttribute('aria-pressed', selected);
+  });
+  miles.forEach(el => el.onclick = () => { draftMiles = Number(el.dataset.mi); paintMiles(); });
+  areaForm.onsubmit = e => {
+    e.preventDefault();
+    const input = $('#area');
+    const area = input.value.trim();
+    if (!/^\d{5}$/.test(area)) {
+      input.reportValidity();
+      return;
+    }
+    const updates = { area, miles:draftMiles };
+    if (editing) finishEdit(updates, 'area');
+    else {
+      state = { ...state, ...updates };
+      show(state.isNew ? 'offer' : 'pay', true);
+    }
+  };
+  const startEdit = step => {
+    editing = true;
+    $('[data-saved]').hidden = true;
+    const form = $(`[data-step="${step}"]`);
+    form.querySelector('[data-storage-error]').hidden = true;
+    form.querySelector('h1').textContent = step === 'name' ? 'Edit profile' : step === 'offer' ? 'Edit what you offer' : 'Edit service area';
+    form.querySelector('.send').textContent = 'Save changes';
+    form.querySelector('[data-cancel]').hidden = false;
+    if (step === 'name') {
+      $('[data-new-only]').hidden = true;
+      $('#first').value = state.first;
+      $('#last').value = state.last;
+      paintPhone(); $('[data-known]').hidden = true; $('[data-phone-edit]').hidden = false;
+      profileForm.elements['text-platform'].value = state.channel;
+      photoInput.value = '';
+      form.querySelector('.send').disabled = false;
+      $('[data-photo-error]').hidden = true;
+      draftPhoto = state.photo;
+      paintPhoto(form.querySelector('[data-avatar]'), draftPhoto);
+    } else if (step === 'offer') {
+      fillOffer(state.offer);
+    } else {
+      $('#area').value = state.area;
+      draftMiles = state.miles;
+      paintMiles();
+    }
+    show(step, true);
+  };
+  document.querySelectorAll('[data-edit]').forEach(button => {
+    button.onclick = () => startEdit(button.dataset.edit);
+  });
+  document.querySelectorAll('[data-cancel]').forEach(button => {
+    button.onclick = () => {
+      editing = false;
+      photoInput.value = '';
+      show('done');
+      $(`[data-edit="${button.dataset.cancel}"]`).focus();
+    };
+  });
+  /* Ahmad, 22 Nov: payments = the /pay/ setup (saved per sitter by /pay/), shown on the profile with Change */
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  const payKey = () => 'sprout:sitter-pay:' + (state.first || 'jordan').toLowerCase();
+  /* the sample setup uses the sitter on screen (Maria or Jordan), never another sitter's number or email */
+  const readPay = () => demoPay ? { way:'bank', bank:'Chase', apps:[{ k:'venmo', n:'Venmo', h:state.phone }, { k:'paypal', n:'PayPal', h:`${(state.first || 'jordan').toLowerCase()}.sits@email.com` }, { k:'cash', n:'Cash', h:'' }] }
+    : (() => { try { return JSON.parse(localStorage.getItem(payKey())); } catch { return null; } })();
+  function paintPay(){
+    const pay = readPay(), rows = [];
+    if (pay && pay.way && pay.way !== 'none') rows.push(`<li><i class="ph ph-bank"></i>Sprout<small>${pay.way === 'bank' ? `${esc(pay.bank || 'Bank')} ••••6789` : 'Debit card ••••4821'}</small></li>`);
+    ((pay && pay.apps) || []).forEach(a => rows.push(`<li><i class="ph ${a.k === 'cash' ? 'ph-money' : 'ph-device-mobile'}"></i>${esc(a.n)}${a.h ? `<small>${esc(a.h)}</small>` : ''}</li>`));
+    $('[data-pay-list]').innerHTML = rows.join('') || '<li class="none"><i class="ph ph-hourglass-medium"></i>Not set up yet. Families can’t pay you in Sprout.</li>';
+    $('[data-add-pay]').hidden = rows.length > 0;
+    $('[data-change-pay]').hidden = !rows.length;
+  }
+  const goPay = () => {
+    save({ ...state }, 'pay');   // keep the profile while the sitter is on the pay page
+    location.href = '/pay/?' + new URLSearchParams({ from:'profile', n:state.first || 'Jordan', p:state.phone || '' });
+  };
+  $('[data-setup-pay]').onclick = goPay;
+  $('[data-change-pay]').onclick = goPay;
+  $('[data-add-pay]').onclick = goPay;
+  $('[data-skip]').onclick = finishSetup;
+
+  /* log in: number, then the text code (prototype: the code "arrives" as an autofill suggestion) */
+  const loginForm = $('[data-step="login"]'), loginErr = $('[data-login-error]');
+  let signingUp = false;
+  const loginMode = up => {
+    signingUp = up;
+    loginForm.querySelector('h1').textContent = up ? 'Sign up with your number' : 'Log in to Sprout';
+    loginForm.querySelector('.lede').textContent = up ? 'We’ll text you a code. No password, no app.' : 'Sitters log in with their phone number. No password.';
+    $('[data-login-go]').textContent = up ? 'Continue' : 'Log in';
+  };
+  $('[data-signup]').onclick = () => { loginMode(true); show('login', true); };
+  $('[data-have]').onclick = () => { loginMode(false); show('login', true); };
+  const digits = v => v.replace(/\D/g, '');
+  loginForm.onsubmit = e => {
+    e.preventDefault(); loginErr.hidden = true;
+    if ($('[data-login-code]').hidden) {
+      const ph = $('#login-phone').value.trim();
+      if (digits(ph).length < 10) { loginErr.textContent = 'Enter the number your sitter texts come to.'; loginErr.hidden = false; return; }
+      $('[data-login-to]').textContent = ph;
+      $('[data-login-phone]').hidden = true; $('[data-login-code]').hidden = false;
+      setTimeout(() => $('#login-code').focus(), 50);
+      return;
+    }
+    if (digits($('#login-code').value) !== '482913') { loginErr.textContent = 'That code doesn’t match. Check the text from Sprout.'; loginErr.hidden = false; return; }
+    if (signingUp) {   // a new sitter: the number is verified, now the profile
+      state = { ...defaults, phone:$('[data-login-to]').textContent };
+      paintPhone(); $('#first').value = ''; draftPhoto = ''; paintPhoto(profileForm.querySelector('[data-avatar]'), '');
+      $('#area').value = '';
+      show('name', true);
+      return;
+    }
+    state = { ...defaults, ...readProfile(), phone:$('[data-login-to]').textContent };
+    show('done', true);
+  };
+  $('[data-autofill]').onclick = () => { $('#login-code').value = '482 913'; };
+  $('[data-login-back]').onclick = () => { $('[data-login-code]').hidden = true; $('[data-login-phone]').hidden = false; $('#login-code').value = ''; loginErr.hidden = true; };
+  /* What you offer (new sitters) */
+  const offerForm = $('[data-step="offer"]');
+  const toggle = b => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+  offerForm.querySelectorAll('[data-age],[data-cert]').forEach(b => b.onclick = () => toggle(b));
+  function fillOffer(o){
+    $('#rate').value = o ? o.rate : '';
+    offerForm.querySelectorAll('[data-age]').forEach(b => b.setAttribute('aria-pressed', !!(o && o.ages.includes(b.dataset.age))));
+    offerForm.querySelectorAll('[data-cert]').forEach(b => b.setAttribute('aria-pressed', !!(o && (o.cert || []).includes(b.dataset.cert))));
+    $('#intro').value = o ? o.intro || '' : '';
+  }
+  offerForm.onsubmit = e => {
+    e.preventDefault();
+    const err = $('[data-offer-error]'), rate = +$('#rate').value.replace(/\D/g, '');
+    const pick = sel => [...offerForm.querySelectorAll(sel)].filter(b => b.getAttribute('aria-pressed') === 'true');
+    const ages = pick('[data-age]').map(b => b.dataset.age), cert = pick('[data-cert]').map(b => b.dataset.cert);
+    if (!rate || rate < 5 || rate > 200) { err.textContent = 'Add your hourly rate.'; err.hidden = false; $('#rate').focus(); return; }
+    if (!ages.length) { err.textContent = 'Pick at least one age group.'; err.hidden = false; return; }
+    err.hidden = true;
+    const offer = { rate, ages, cert, intro:$('#intro').value.trim() };
+    if (editing) finishEdit({ offer }, 'offer');
+    else { state = { ...state, offer }; show('pay', true); }
+  };
+  $('[data-copy]').onclick = async () => {
+    const url = `${location.origin}/sitter-profile/`;
+    try { await navigator.clipboard.writeText(url); } catch {}
+    $('[data-copy]').textContent = 'Link copied';
+    setTimeout(() => { $('[data-copy]').textContent = 'Copy my profile link'; }, 1800);
+  };
+  $('[data-logout]').onclick = () => { $('[data-login-back]').click(); $('#login-phone').value = ''; show('login', true); };
+
+  paintPhoto(profileForm.querySelector('[data-avatar]'), draftPhoto);
+  if (flow === 'new' || state.isNew) {
+    $('[data-new-only]').textContent = 'Add a photo and your name. Parents want to see who’s coming.';
+    if (initial !== 'done') $('#first').value = state.first;
+    if (initial === 'offer') fillOffer(state.offer);
+  }
+  paintPhone();
+  $('#area').value = initial === 'done' || saved ? state.area : flow === 'new' && demoPay ? state.area : '';   // new to Sprout: the ZIP is asked, not guessed
+  paintMiles();
+  if (flow === 'new' && initial === 'login') loginMode(true);   // review: open straight on "Sign up with your number"
+  show(saved && !requested ? 'done' : initial);
+</script>
+</body>
+</html>

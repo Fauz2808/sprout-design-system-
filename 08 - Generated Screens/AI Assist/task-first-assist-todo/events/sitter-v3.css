@@ -1,0 +1,898 @@
+/* Book a sitter + Plan a date night v3 (Tony, 17 Nov chat). SSC parts; only the pickers below are new. */
+.dlabel{font-size:12.5px;color:var(--subtle);margin-top:14px}
+.days{display:flex;gap:8px;overflow-x:auto;margin:6px -4px 0;padding:2px 4px 4px;scrollbar-width:none}
+.days::-webkit-scrollbar,.tscroll::-webkit-scrollbar{display:none}
+.dtile{flex:none;width:54px;padding:8px 0 7px;border-radius:14px;background:var(--field);border:1.5px solid transparent;display:flex;flex-direction:column;align-items:center;gap:1px;transition:background .15s,border-color .15s,transform .1s}
+.dtile:active{transform:scale(.95)}
+.dtile small{font-size:10.5px;color:var(--subtle);text-transform:uppercase;letter-spacing:.05em}
+.dtile b{font:500 21px/1.15 var(--serif);color:var(--strong)}
+.dtile em{font-style:normal;font-size:10px;color:var(--brand);height:12px}
+.dtile.on{background:var(--brand-subtle);border-color:var(--brand)}
+.tscroll{display:flex;gap:6px;overflow-x:auto;margin:6px -4px 0;padding:2px 4px 4px;scrollbar-width:none}
+.tscroll .chip{flex:none;padding:7px 12px;font-size:13.5px}
+.tscroll .chip.sel,.tscroll .chip.sel:active,.fchips .chip.sel{background:var(--brand);border-color:var(--brand);color:#fff}
+.tscroll .chip[disabled]{opacity:.35}
+.dsum{display:flex;align-items:center;gap:8px;margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--field);font-size:14px;color:var(--strong)}
+.dsum i{color:var(--brand);font-size:18px}
+.dsum.empty{color:var(--subtle)}
+.kidav{width:40px;height:40px;border-radius:50%;background-size:cover;background-position:center;flex:none;box-shadow:0 0 0 2px #fff}
+.fchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.why{display:flex;gap:7px;font-size:13px;line-height:1.4;color:var(--strong);background:var(--brand-subtle);border-radius:10px;padding:8px 10px;margin-top:8px}
+.why i{color:var(--brand);margin-top:2px;flex:none}
+.cbtns{display:flex;gap:6px;margin-top:10px}
+.cbtns .btn{flex:1;padding:9px 0;font-size:14px;min-height:0}
+.menu h5{font:500 15px var(--serif);color:var(--strong);margin:14px 0 4px}
+.menu .mi{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:14px;color:var(--strong)}
+.menu .mi small{display:block;font-size:12.5px;color:var(--subtle)}
+.lead{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--field);margin-top:8px}
+.lead .v{font-size:15px;font-weight:500;color:var(--strong)}
+.lead .fs{margin-top:2px}
+.lead q{display:block;font-size:13px;color:var(--strong);margin-top:4px;quotes:"“" "”"}
+.pick .kidav{width:36px;height:36px}
+.pick .ptx small b{font-weight:500;color:var(--strong)}
+/* A + C applied to the live flow (17 Nov) */
+.uaph.uamono{display:grid;place-items:center;background:var(--brand-subtle);font:500 18px var(--serif);color:var(--brand)}
+.ua-row .uaph{width:46px;height:46px;border-radius:50%;background:center/cover;flex:none}
+.for .uaph{border-radius:50%;background:center/cover;flex:none}
+.lead .uaph{border-radius:50%;background:center/cover;flex:none}
+.ucmono{position:absolute;inset:0;display:grid;place-items:center;font:500 64px var(--serif);color:var(--brand);background:var(--brand-subtle)}
+.ucp{display:inline-block;width:18px;height:18px;border-radius:50%;background:center/cover;vertical-align:-4px;margin-right:5px;box-shadow:0 0 0 1.5px #fff}
+.uc-card.addc{font:inherit;font-weight:500;color:var(--brand)}
+.ua-row .uaph.uamono,.for .uaph.uamono,.lead .uaph.uamono{background:var(--brand-subtle);display:grid;place-items:center;font:500 18px var(--serif);color:var(--brand)}
+/* D1 food tiles */
+.ftiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.ftile{position:relative;aspect-ratio:1.5/1;border-radius:16px;overflow:hidden;background:#d9cfbd center/cover;text-align:left;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04);transition:box-shadow .15s,transform .1s}
+.ftile:active{transform:scale(.97)}
+.ftile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.55));pointer-events:none}
+.ftile>span{position:absolute;left:11px;bottom:8px;z-index:1;color:#fff;font:500 16px var(--serif);text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.ftile .fck{position:absolute;top:8px;right:8px;z-index:1;width:24px;height:24px;border-radius:12px;background:rgba(255,255,255,.85);display:grid;place-items:center;color:transparent;font-size:13px;transition:all .15s}
+.ftile.on{box-shadow:0 0 0 3px var(--brand)}
+.ftile.on .fck{background:var(--brand);color:#fff}
+.ftile.any{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;background:#fff}
+.ftile.any>i{background-size:cover;background-position:center}
+/* no browser focus ring after a tap; keep a brand ring for keyboard focus */
+#phone button:focus{outline:none}
+#phone button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+/* D1b time bar */
+.tb{margin-top:16px}
+.tb-read{display:flex;align-items:baseline;justify-content:space-between}
+.tb-read b{font:500 24px/1.1 var(--serif);color:var(--strong)}
+.tb-read small{font-size:13px;color:var(--subtle)}
+.tb-track{position:relative;height:50px;margin:6px 16px 0;touch-action:none;cursor:pointer}
+.tb-sky{position:absolute;left:-16px;right:-16px;top:19px;height:12px;border-radius:6px;background:linear-gradient(90deg,#f6e3b8,#e8cf98 30%,#5f8a6c 62%,#1f4d33 85%,#123a24)}
+.tb-sel{position:absolute;top:15px;height:20px;border-radius:10px;border:3px solid var(--brand);box-shadow:0 0 0 3px rgba(24,99,56,.15);background:rgba(255,255,255,.2);pointer-events:none}
+.tb-h{position:absolute;top:7px;width:36px;height:36px;margin-left:-18px;border-radius:18px;background:#fff;border:2px solid var(--brand);display:grid;place-items:center;color:var(--brand);font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.18);touch-action:none;transition:transform .12s}
+.tb-h.act{transform:scale(1.15)}
+.tb-ticks{position:relative;height:16px;margin:0 16px}
+.tb-ticks span{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--subtle);white-space:nowrap}
+/* D1c restaurant card: full-bleed photo */
+.dncar .card.dn3{padding:0;overflow:hidden}
+.dn3img{position:relative;aspect-ratio:16/9.5;background:#d9cfbd center/cover}
+.dn3pick{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.94);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:500;color:var(--brand)}
+.dn3bd{padding:12px 14px 12px}
+.dn3top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dn3top b{font:500 20px/1.15 var(--serif);color:var(--strong)}
+.dn3top span{font-size:13px;color:var(--subtle)}
+.dn3sub{font-size:12.5px;color:var(--subtle);margin-top:2px}
+.dn3why{margin:6px 0 0;font-size:13.5px;line-height:1.4;color:var(--strong);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dn3cta{display:flex;align-items:center;gap:14px;margin-top:10px}
+.dn3link{display:flex;align-items:center;gap:4px;font-size:13.5px;font-weight:500;color:var(--brand);background:none;padding:6px 0}
+.dn3link i{font-size:16px}
+.dn3go{margin-left:auto;width:auto!important;flex:none;padding:9px 22px;min-height:0;font-size:15px}
+/* D4: placeholder avatars sit at the bottom of a shorter photo area */
+.uc-card .ucphoto{aspect-ratio:4/2.9;background-color:#e3ede5;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat}
+/* D5 compose sheet (mock of the phone's own Messages / WhatsApp) */
+.cmp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cmp-app{display:inline-flex;align-items:center;gap:6px;font:600 15px var(--sans);color:var(--strong)}
+.cmp-app i{font-size:20px;color:#3a8ef6}
+.cmp-app.wa i{color:#25a35a}
+.cmp-head small{font-size:12px;color:var(--subtle)}
+.cmp-to{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft);font-size:14px}
+.cmp-to span{color:var(--subtle)}
+.cmp-to .uaph{border-radius:50%;background:center/cover}
+.cmp-to small{margin-left:auto;color:var(--subtle);font-size:12.5px}
+.cmp-thread{display:flex;justify-content:flex-end;padding:16px 0 4px}
+.cmp-bub{max-width:82%;background:#3a8ef6;color:#fff;border-radius:18px 18px 4px 18px;padding:10px 13px;font-size:14.5px;line-height:1.35}
+.cmp-bub.wa{background:#d9fdd3;color:#111}
+.cmp-bub u{text-decoration:underline}
+.mk{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-soft)}
+.mk .uaph{border-radius:50%;background:center/cover}
+.mk b{font:500 16px var(--serif);color:var(--strong)}
+.mk .chip.sel{background:var(--brand);border-color:var(--brand);color:#fff}
+/* Daily Brief To-Do rows added by Assist (drawn to match the image rows: 2x image, card x16–377, rows 68pt) */
+.tdx{background:#f4f1e9}
+.tdx-sl{width:100%}
+.tdx-row{position:relative;margin:0 calc(32px * var(--k,.5));height:calc(136px * var(--k,.5));background:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid #eeeeee;transition:background 1s,opacity .35s,height .35s,margin .35s}
+.tdx-row.new{background:#eef6f0}
+.tdx-row.out{opacity:0;height:0;overflow:hidden;border-bottom-width:0}
+.tdx-box{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid #d6d1c6;background:#fff;display:grid;place-items:center;color:#fff;font-size:12px;margin-left:2px}
+.tdx-box.on{background:var(--brand);border-color:var(--brand)}
+.tdx-av{position:relative;flex:none;width:40px;height:40px;margin-left:8px}
+.tdx-av i{position:absolute;inset:0;border-radius:50%;background:center/cover}
+.tdx-badge{position:absolute;right:-4px;bottom:-4px;width:21px;height:21px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tdx-badge img{width:15px;height:15px;object-fit:contain}
+.tdx-tx{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;gap:3px;padding:0}
+.tdx-t{font:500 15.5px/1.2 var(--serif);color:#1e3e2b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdx-row.ticked .tdx-t{text-decoration:line-through;color:#8a9087}
+.tdx-m{display:flex;align-items:center;gap:7px;font-size:12px;color:#6b746d;white-space:nowrap}
+.tdx-chip{background:#e3efe6;color:#186338;font-weight:600;font-size:11px;border-radius:6px;padding:2px 7px}
+.tdx-done{display:flex;align-items:center;gap:6px;width:calc(100% - 64px * var(--k,.5));margin:0 calc(32px * var(--k,.5));height:calc(68px * var(--k,.5));padding:0 14px;background:#fff;border-radius:0 0 20px 20px;font-size:13px;color:#1e3e2b;text-align:left}
+.tdx-drow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-soft)}
+.tdx-drow b{display:block;font:500 15px var(--serif);color:var(--strong);text-decoration:line-through}
+.tdx-drow small{font-size:12.5px;color:var(--subtle)}
+.ua-row .uaph.uamono i{font-size:19px}
+/* every size from the image's own grid (2x px × --k): box x56 w40, avatar x116 w80, title x216 */
+.tdx-row{gap:0;padding:0 0 0 calc(24px * var(--k,.5))}
+.tdx-box{width:calc(40px * var(--k,.5));height:calc(40px * var(--k,.5));margin:0;border-radius:calc(12px * var(--k,.5))}
+.tdx-av{width:calc(80px * var(--k,.5));height:calc(80px * var(--k,.5));margin:0 calc(20px * var(--k,.5))}
+.tdx-badge{width:calc(42px * var(--k,.5));height:calc(42px * var(--k,.5));right:calc(-8px * var(--k,.5));bottom:calc(-8px * var(--k,.5))}
+.tdx-badge img{width:calc(30px * var(--k,.5));height:calc(30px * var(--k,.5))}
+.tdx-t{font-size:calc(30px * var(--k,.5))}
+.tdx-m{font-size:calc(22px * var(--k,.5));gap:calc(12px * var(--k,.5))}
+.tdx-chip{font-size:calc(20px * var(--k,.5));padding:calc(4px * var(--k,.5)) calc(14px * var(--k,.5));border-radius:calc(12px * var(--k,.5))}
+.tdx-tx{gap:calc(8px * var(--k,.5))}
+.tdx-done{font-size:calc(25px * var(--k,.5));padding-left:calc(24px * var(--k,.5))}
+/* Happening today, drawn to the image's grid (2x px × --k) */
+.hpx{padding:0 calc(32px * var(--k,.5)) calc(24px * var(--k,.5))}
+.hp-head{height:calc(101px * var(--k,.5));display:flex;align-items:center;justify-content:space-between;font:600 calc(30px * var(--k,.5)) var(--sans);color:#1e3e2b}
+.hp-head small{font:400 calc(26px * var(--k,.5)) var(--sans);color:#6b746d}
+.hp-card{background:#fff;border-radius:calc(40px * var(--k,.5));padding:calc(32px * var(--k,.5));display:flex;flex-direction:column}
+.hp-feat{display:flex;align-items:center;gap:calc(24px * var(--k,.5));text-align:left;padding:0}
+.hp-feat .clayico{width:calc(96px * var(--k,.5));height:calc(96px * var(--k,.5));background-size:70%;border-radius:calc(24px * var(--k,.5))}
+.hp-ft{display:flex;flex-direction:column;align-items:flex-start;gap:calc(8px * var(--k,.5))}
+.hp-ft .hp-chips{display:flex}
+.hp-time{font:600 calc(28px * var(--k,.5)) var(--sans);color:var(--brand)}
+.hp-time em{font-style:normal;font-weight:500;color:#b5872b}
+.hp-ttl{font:500 calc(40px * var(--k,.5))/1.2 var(--serif);color:#1e3e2b;margin-top:calc(28px * var(--k,.5));text-align:left;padding:0}
+.hp-desc{font-size:calc(29px * var(--k,.5));line-height:1.5;color:#6b746d;margin:calc(12px * var(--k,.5)) 0 0}
+.hp-chip{display:inline-flex;align-items:center;gap:calc(8px * var(--k,.5));background:#e3efe6;color:#1e3e2b;font-size:calc(22px * var(--k,.5));border-radius:calc(14px * var(--k,.5));padding:calc(5px * var(--k,.5)) calc(14px * var(--k,.5))}
+.hp-chip.as{background:#fff;box-shadow:inset 0 0 0 1px #d9e6dc;color:var(--brand);font-weight:600}
+.hp-chip.as img{width:calc(26px * var(--k,.5));height:calc(26px * var(--k,.5))}
+.hp-chip.done{background:#f1eee7;color:#6b746d}
+.hp-chips{display:flex;flex-wrap:wrap;gap:calc(10px * var(--k,.5));margin-top:calc(10px * var(--k,.5))}
+.hp-ft .hp-chips,.hp-ft>.hp-chip{margin-top:0}
+.hp-row{display:flex;align-items:flex-start;gap:calc(16px * var(--k,.5));text-align:left;padding:calc(28px * var(--k,.5)) 0 calc(6px * var(--k,.5));margin-top:calc(28px * var(--k,.5));border-top:1px solid #ece8df;transition:background 1s}
+.hp-row.new{background:#eef6f0}
+.hp-row.past{opacity:.6}
+.hp-when{flex:none;width:calc(130px * var(--k,.5));font-size:calc(26px * var(--k,.5));color:#6b746d;padding-top:calc(4px * var(--k,.5))}
+.hp-body{flex:1;min-width:0}
+.hp-body b{display:block;font:500 calc(31px * var(--k,.5))/1.25 var(--serif);color:#1e3e2b}
+.hp-row>i{color:#9aa39d;font-size:calc(30px * var(--k,.5));padding-top:calc(6px * var(--k,.5))}
+.hp-note{display:flex;align-items:center;gap:calc(10px * var(--k,.5));font-size:calc(25px * var(--k,.5));color:#6b746d;margin-top:calc(12px * var(--k,.5))}
+.hp-face{width:calc(36px * var(--k,.5));height:calc(36px * var(--k,.5));border-radius:50%;background:#e3ede5 center/cover}
+.hp-trk{position:relative;height:calc(60px * var(--k,.5));margin:calc(24px * var(--k,.5)) calc(8px * var(--k,.5)) 0}
+.hp-trk .bar{position:absolute;left:0;right:0;top:calc(12px * var(--k,.5));height:calc(10px * var(--k,.5));border-radius:5px;background:#e2ddd2}
+.hp-trk .fill{position:absolute;left:0;top:calc(12px * var(--k,.5));height:calc(10px * var(--k,.5));border-radius:5px;background:var(--brand)}
+.hp-trk .stop{position:absolute;top:calc(5px * var(--k,.5));width:calc(24px * var(--k,.5));height:calc(24px * var(--k,.5));margin-left:calc(-12px * var(--k,.5));border-radius:50%;background:#fff;border:2px solid #cfc8b8}
+.hp-trk .lbl{position:absolute;top:calc(34px * var(--k,.5));transform:translateX(-30%);font-size:calc(19px * var(--k,.5));color:#6b746d;white-space:nowrap}
+.hp-trk .now{position:absolute;top:0;width:calc(34px * var(--k,.5));height:calc(34px * var(--k,.5));margin-left:calc(-17px * var(--k,.5));border-radius:50%;background:#fff;border:3px solid var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.hp-acts{display:flex;gap:calc(14px * var(--k,.5));margin-top:calc(20px * var(--k,.5))}
+.hp-acts button{flex:1;padding:calc(16px * var(--k,.5)) 0;border-radius:999px;background:#e3efe6;color:var(--brand);font:600 calc(25px * var(--k,.5)) var(--sans);display:flex;align-items:center;justify-content:center;gap:calc(8px * var(--k,.5))}
+/* E1 time: quick picks + Starts / Ends fields + wheel sheet */
+.qk{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.qk .chip{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding:8px 12px;font-size:13.5px}
+.qk .chip small{font-size:11.5px;color:var(--subtle);margin-top:1px}
+.qk .chip.sel{background:var(--brand-subtle);border-color:var(--brand);color:var(--strong)}
+.qk .chip.sel small{color:var(--brand)}
+.tf{display:flex;gap:8px;margin-top:10px}
+.tf-f{flex:1;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;background:var(--field);border-radius:14px;padding:9px 12px}
+.tf-f small{grid-column:1;font-size:11.5px;color:var(--subtle)}
+.tf-f b{grid-column:1;font:500 18px var(--serif);color:var(--strong)}
+.tf-f b em{font:400 11px var(--sans);font-style:normal;color:var(--subtle)}
+.tf-f i{grid-row:1/3;grid-column:2;color:var(--subtle)}
+.tw{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;height:200px;margin:4px 0 8px}
+.tw-col{height:200px;overflow-y:auto;scroll-snap-type:y mandatory;padding:80px 0;scrollbar-width:none;position:relative;z-index:1}
+.tw-col::-webkit-scrollbar{display:none}
+.tw-it{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font:500 20px var(--serif);color:var(--subtlest,#a9aea8);cursor:pointer;transition:color .15s}
+.tw-it.on{color:var(--strong)}
+.tw-band{position:absolute;left:0;right:0;top:80px;height:40px;border-radius:12px;background:var(--brand-subtle)}
+/* E2 compact sitter list */
+.sl{display:flex;flex-direction:column;margin-top:12px;border:1px solid var(--border-soft);border-radius:14px;overflow:hidden}
+.sl-row{display:flex;align-items:center;gap:10px;padding:9px 12px;text-align:left;background:#fff;border-bottom:1px solid var(--border-soft);transition:background .15s}
+.sl-row:last-of-type{border-bottom:0}
+.sl-row .uaph{border-radius:50%;background-color:#e3ede5;background-size:cover;background-position:center bottom;flex:none}
+.sl-tx{flex:1;min-width:0}
+.sl-n{display:flex;align-items:center;gap:6px;font:500 16px var(--serif);color:var(--strong)}
+.sl-tag{display:inline-flex;align-items:center;gap:4px;font:500 11px var(--sans);color:var(--brand);background:var(--brand-subtle);border-radius:999px;padding:2px 7px}
+.sl-tag i{width:14px;height:14px;border-radius:50%;background:center/cover}
+.sl-tx small{display:block;font-size:12.5px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-row .ck{width:22px;height:22px;border-radius:11px;border:1.5px solid var(--border);display:grid;place-items:center;color:transparent;font-size:12px;flex:none}
+.sl-row.on{background:#f3f8f4}
+.sl-row.on .ck{background:var(--brand);border-color:var(--brand);color:#fff}
+.sl-add{display:flex;align-items:center;gap:8px;padding:11px 12px;font-size:14px;font-weight:500;color:var(--brand);text-align:left;border-top:1px dashed var(--border);background:#fff}
+.sl-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:12.5px;color:var(--subtle)}
+.sl-foot .textbtn{width:auto;padding:4px 0;font-size:13px;color:var(--brand)}
+/* E4: quick options are just the times */
+.qk .chip{padding:9px 14px;font-size:14px}
+/* Tony, 1 Dec: quick options on one line: even columns, never wrap */
+.card .qk.qk-one.qk-one{overflow:visible;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.card .qk.qk-one.qk-one .chip{width:100%;align-items:center;min-width:0;margin:0;padding:9px 4px;font-size:13px;white-space:nowrap;text-align:center;justify-content:center;letter-spacing:-.1px}
+
+/* clay avatars fill their circle */
+.sl-row .uaph,.ua-row .uaph,.cmp-to .uaph,.for .uaph,.lead .uaph,.mk .uaph{background-size:cover!important;background-position:center!important;background-color:#f2eee6!important}
+
+/* E7: parent marks who is free */
+.wf-seg{display:flex;flex:none;border:1px solid var(--border);border-radius:999px;overflow:hidden}
+.wf-seg button{padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--subtle);background:#fff}
+.wf-seg button+button{border-left:1px solid var(--border)}
+.wf-seg button.on[data-a=free]{background:var(--brand);color:#fff}
+.wf-seg button.on[data-a=no]{background:#efe9df;color:var(--strong)}
+.sl-row.wf.no .sl-tx,.sl-row.wf.no .uaph{opacity:.5}
+
+/* E8: Send on each row, Send to all, small Skip */
+.snd{flex:none;display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:999px;background:var(--brand);color:#fff;font:600 13px var(--sans)}
+.snd i{font-size:15px}
+.snd.done{background:var(--brand-subtle);color:var(--brand)}
+.msgpv{margin-top:10px;font-size:13px;color:var(--subtle)}
+.msgpv summary{cursor:pointer;color:var(--brand);font-weight:500;list-style:none}
+.msgpv summary::-webkit-details-marker{display:none}
+.msgpv p{margin:6px 0 0;padding:10px 12px;background:var(--field);border-radius:12px;color:var(--strong);font-size:13.5px;line-height:1.4}
+.textbtn.skip{display:block;width:auto;margin:10px auto 0;padding:4px 8px;font-size:12.5px;color:var(--subtle)}
+
+/* F3: Menu / Website as small aligned pills */
+.dn3cta{display:flex;align-items:center;gap:6px;margin-top:10px}
+.dn3link{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--border-soft);background:#fff;font:500 13px/1 var(--sans);color:var(--brand)}
+.dn3link i{font-size:15px;line-height:1;display:block}
+.dn3go{margin-left:auto;height:36px;padding:0 20px!important}
+/* F4: edit affordances */
+.field .ed,.event-invite .ed{margin-left:auto;align-self:center;width:32px;height:32px;border-radius:16px;display:grid;place-items:center;color:var(--brand);background:var(--brand-subtle);flex:none}
+.edt{width:100%;border:0;background:var(--field);border-radius:12px;padding:10px 12px;font:15px/1.45 var(--sans);color:var(--strong);resize:none;outline:none}
+.cmp-edit{display:block;width:auto;margin:0 0 6px auto;font-size:13px;color:var(--brand)}
+.ln-ed{display:inline-flex;align-items:center;gap:5px;font:inherit;color:var(--brand);font-weight:600}
+/* F3 fix: an inherited 10px bottom margin pushed the icons up */
+.dn3link i{margin:0!important;display:flex;align-items:center;justify-content:center;width:16px;height:16px;font-size:16px;line-height:1}
+.dn3link{display:inline-flex}
+
+/* G1 (17 Nov): card spacing, price easy to see, Menu / Website clearly secondary and compact so Choose always fits */
+.dn3bd{padding:14px 14px 14px}
+.dn3top{align-items:center}
+.dn3top b{font:500 21px/1.2 var(--serif)}
+.dn3price{flex:none;font-size:12.5px;color:var(--subtle);white-space:nowrap}
+.dn3price strong{font:600 17px/1 var(--sans);color:var(--brand);margin-right:2px}
+.dn3sub{margin-top:5px;font-size:13px}
+.dn3why{margin-top:10px}
+.dn3cta{gap:6px;margin-top:14px}
+.dn3link{height:34px;padding:0 10px;border:0;background:var(--field);color:var(--strong);font:500 13px/1 var(--sans);gap:5px}
+.dn3link i{width:15px!important;height:15px!important;font-size:15px!important;color:var(--subtle);background:none!important}
+.dn3go{height:36px;padding:0 18px!important}
+
+/* G2: chat cards reused inside an edit sheet; the row you just changed flashes */
+.insheet .card{background:none;box-shadow:none;border:0;padding:0}
+.insheet .ctop .eyebrow{display:none}
+.field.just{animation:justEd 1.4s ease}
+@keyframes justEd{0%,40%{background:var(--brand-subtle)}100%{background:transparent}}
+
+/* G3: history button badge + Plans / Chats sections */
+#historyBtn{position:relative}
+#historyBtn .hb{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#fff;color:var(--brand);border:1.5px solid var(--brand);font:600 10.5px/14px var(--sans);text-align:center;box-sizing:border-box}
+#historyBtn .hb.attn{background:var(--brand);color:#fff}
+#historyBtn .hb[hidden]{display:none}
+.hsec{display:flex;flex-direction:column;gap:1px;margin:4px 2px 10px}
+.hsec b{font:500 17px/1.2 var(--serif);color:var(--strong)}
+.hsec span{font-size:12.5px;color:var(--subtle)}
+.hsec.hdiv{margin-top:22px;padding-top:18px;border-top:1px solid var(--border-soft)}
+.hrow+.hrow{margin-top:8px}
+.hrow .hmeta{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;align-self:center}
+.hrow .hmeta .when{align-self:auto;margin:0}
+.hrow .hmeta em{font-style:normal;font-size:11px;font-weight:600;color:var(--brand);background:var(--brand-subtle);border-radius:999px;padding:2px 8px}
+.hrow.attn .hmeta em{background:var(--brand);color:#fff}
+.hrow .icotile i{font-size:20px;color:var(--brand)}
+
+/* G4: a sitter added straight into the list flashes once */
+.sl-row.just{animation:justEd 1.4s ease}
+
+/* G5: waiting on the class group: small X to cancel, add a sitter while you wait */
+.card.wcls{padding:12px 14px}
+.wcls-top{display:flex;align-items:center;gap:12px}
+.wcls-top .spinner{flex:none}
+.wcls-top .icotile{flex:none;width:36px;height:36px}
+.wcls-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wcls-tx b{font:500 15px/1.25 var(--sans);color:var(--strong)}
+.wcls-tx small{font-size:12.5px;color:var(--subtle)}
+.wx{flex:none;width:28px;height:28px;border-radius:50%;background:var(--field);color:var(--subtle);display:flex;align-items:center;justify-content:center}
+.wx i{font-size:14px}
+.wcls .sl-add{margin-top:10px;width:100%;border-top:1px solid var(--border-soft);padding-top:10px}
+/* G6: Menu, Website and Choose share one height and centre line (Choose had .btn's top margin) */
+.dn3cta{align-items:center}
+.dn3cta .dn3go{margin:0 0 0 auto!important;height:36px!important;min-height:0!important;padding:0 18px!important;line-height:1}
+.dn3cta .dn3link{height:36px!important;margin:0!important}
+/* G7: edit sheets built from chat cards have no footer, so give Save the same home-bar clearance a footer gets */
+.bsheet .bbody .insheet{padding-bottom:0}
+
+/* H1: Accounts and cards (direction A, detail sheets) */
+#overlays:has(.waiver.on) .bsheet{z-index:37}
+.bscrim:has(~ #overlays .waiver.on){z-index:36}
+.waiver.instant{transition:none}
+.wrow{align-items:center}
+.wrow .wcar,.wact .wcar{margin-left:6px;color:var(--subtle);font-size:16px;flex:none}
+.wdef{font-size:12px;color:var(--brand);background:var(--brand-subtle);border-radius:999px;padding:2px 8px;flex:none}
+.cface{position:relative;border-radius:16px;padding:16px 18px;color:#fff;aspect-ratio:1.6/1;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;margin:4px 0 14px;box-shadow:0 8px 20px rgba(0,0,0,.12);background:linear-gradient(135deg,#1f4f86,#163a63)}
+.cface.mastercard{background:linear-gradient(135deg,#3b3b3b,#1d1d1d)}
+.cface .cbrand{position:absolute;top:14px;left:18px;font:600 15px var(--sans);letter-spacing:.02em}
+.cface .clink{position:absolute;top:14px;right:16px;font:600 11px var(--sans);background:rgba(255,255,255,.18);border-radius:999px;padding:3px 9px}
+.cface b{font:500 22px/1 var(--sans);letter-spacing:.06em}
+.cface small{display:flex;justify-content:space-between;font-size:12.5px;opacity:.85}
+.cface small em{font-style:normal}
+.cface.sm{width:40px;height:28px;aspect-ratio:auto;padding:0 5px 3px;margin:0;border-radius:6px;box-shadow:none;flex:none;align-items:flex-end;justify-content:flex-end}
+.cface.sm b{font:600 9px/1 var(--sans);letter-spacing:0}
+.wfacts{background:#fff;border:1px solid var(--border-soft);border-radius:16px;padding:4px 14px}
+.wfacts>div{display:flex;justify-content:space-between;gap:14px;padding:10px 0;font-size:13.5px}
+.wfacts>div+div{border-top:1px solid var(--border-soft)}
+.wfacts span{color:var(--subtle);flex:none}
+.wfacts b{font-weight:500;color:var(--strong);text-align:right}
+.wacts{margin-top:12px;background:#fff;border:1px solid var(--border-soft);border-radius:16px;overflow:hidden}
+.wact{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;background:none}
+.wact+.wact{border-top:1px solid var(--border-soft)}
+.wact>i:first-child{font-size:20px;color:var(--brand);flex:none}
+.wact span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wact b{font:500 15px var(--sans);color:var(--strong)}
+.wact small{font-size:12.5px;color:var(--subtle)}
+.wact.danger>i:first-child,.wact.danger b{color:#b3372b}
+.btn.danger{background:#b3372b}
+.icotile.warn{background:#f6e3df}.icotile.warn i{color:#b3372b}
+.wwarn{display:flex;gap:8px;align-items:flex-start;background:#fbf3e4;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4;color:var(--strong);margin-top:10px}
+.wwarn i{font-size:18px;color:#a86a12;flex:none;margin-top:1px}
+.ahead{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+.ahead .logo{width:48px;height:48px;font-size:20px;border-radius:14px}
+.ahead b{display:block;font:500 20px var(--serif);color:var(--strong)}
+.ahead small{font-size:13px;color:var(--subtle)}
+
+.field.ro{background:var(--raised)}
+.field.ro .v{color:var(--subtle)}
+.field.ro>i{font-size:18px;color:var(--subtle);flex:none;margin-left:8px}
+
+.wlinkbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;padding:12px;border-radius:999px;border:1px solid var(--border-soft);background:#fff;font:500 14px var(--sans);color:var(--brand)}
+.wlinkbtn i{font-size:17px}
+/* H4: locked rows keep the lock on the right, centred, instead of dropping under the text */
+.field.in.ro{display:flex;align-items:center;gap:12px}
+.field.in.ro>div{flex:1;min-width:0}
+.field.in.ro .v{font:500 15.5px var(--sans);margin-top:2px}
+.field.in.ro>i{margin-left:0}
+
+/* H5: add a provider account */
+.wadd{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;width:100%;margin-top:8px;padding:12px 14px;border-radius:16px;border:1px dashed var(--border);background:transparent;text-align:left;font:500 15px var(--sans);color:var(--brand)}
+.wadd i{font-size:18px}
+.wadd small{flex-basis:100%;padding-left:26px;font-size:12.5px;font-weight:400;color:var(--subtle)}
+.wsearch{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border-soft);border-radius:999px;padding:0 14px;height:44px;margin-bottom:6px}
+.wsearch i{font-size:18px;color:var(--subtle)}
+.wsearch input{flex:1;border:0;background:none;font:400 15px var(--sans);color:var(--strong);outline:none}
+.olabel.gm{display:flex;align-items:center;gap:6px}
+.olabel.gm img{width:16px;height:12px}
+.wfound{position:relative}
+.wfound+.wfound{margin-top:8px}
+.wfound .wrow{padding-right:72px}
+.wfound .wcar{position:absolute;right:14px}
+.wdis{position:absolute;right:40px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:var(--field);color:var(--subtle);display:flex;align-items:center;justify-content:center}
+.wdis i{font-size:13px}
+.wcheck{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 8px 8px}
+.wcheck .spinner{width:28px;height:28px}
+.wcheck b{font:500 17px var(--serif);color:var(--strong);margin-top:6px}
+.wcheck small{font-size:13px;color:var(--subtle)}
+.wcheck.ok .icotile{width:44px;height:44px;background:var(--brand-subtle)}
+.wcheck.ok .icotile i{font-size:22px;color:var(--brand)}
+
+/* I1: demo clock (review panel) + the plan's lock screen and Live Activity in the phone */
+.clk{margin:4px 0 18px;padding:14px;border-radius:16px;background:#fff;border:1px solid var(--border-soft);transition:box-shadow .3s}
+.clk.ping{box-shadow:0 0 0 3px var(--brand)}
+.clk-h b{display:block;font:500 17px var(--serif);color:var(--strong)}
+.clk-h small{display:block;font-size:12px;color:var(--subtle);line-height:1.4;margin-top:2px}
+.clk-now{margin-top:10px;font:600 15px var(--sans);color:var(--strong)}
+.desk .clk-next{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:10px;padding:10px 14px;border-radius:14px;border:0;background:var(--brand);color:#fff;text-align:left;font:600 14px var(--sans);cursor:pointer}
+.desk .clk-next small{font-weight:400;font-size:12px;opacity:.85}
+.desk .clk-next:disabled{background:var(--field);color:var(--subtle);cursor:default}
+.desk .clk-list{list-style:none;padding:0;margin:10px 0 0;font-size:12.5px}
+.desk .clk-list button{display:block;width:100%;text-align:left;border:0;border-radius:10px;padding:6px 8px;background:none;font:inherit;color:var(--strong);cursor:pointer}
+.desk .clk-list button:hover{background:var(--field)}
+.desk .clk-list button span{display:block;font-weight:600;font-size:12px;color:var(--brand)}
+.desk .clk-list button em{display:block;font-style:normal;color:var(--subtle);font-size:11.5px}
+.desk .clk-list li.done button{opacity:.5;cursor:default}
+.desk .clk-list li.done button span::before{content:'✓ '}
+.clk-log{margin-top:10px;font-size:12px}
+.clk-log>b{display:block;font-weight:600;color:var(--strong);margin-bottom:4px}
+.clk-log>div{padding:6px 0;border-top:1px solid var(--border-soft);color:var(--strong)}
+.clk-log span{display:block;font-size:11px;color:var(--brand);font-weight:600}
+.clk-log small{display:block;color:var(--subtle)}
+.lock.fam{padding:0 12px;cursor:pointer}
+.lock.fam .lstack{width:100%;margin-top:30px;display:flex;flex-direction:column;gap:8px}
+.lock.fam .lnote{margin-top:0;width:100%;text-align:left;font:inherit;border:0}
+.lock.fam .la{background:rgba(246,243,236,.96);color:var(--strong);border-radius:28px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.lock.fam .la-top{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--subtle)}
+.lock.fam .la-top img{width:20px;height:20px;border-radius:6px}
+.lock.fam .la-top b{color:var(--strong);font-weight:600}
+.lock.fam .la-top .r{margin-left:auto;font:600 12px var(--sans);color:var(--brand)}
+.lock.fam .la-t{font:500 19px/1.2 var(--serif);margin:6px 0 1px}
+.lock.fam .la-s{font-size:12px;color:var(--subtle);line-height:1.35}
+.lock.fam .trk{position:relative;height:30px;margin:10px 4px 0}
+.lock.fam .trk .bar{position:absolute;left:0;right:0;top:6px;height:5px;border-radius:3px;background:#e2ddd2}
+.lock.fam .trk .fill{position:absolute;left:0;top:6px;height:5px;border-radius:3px;background:var(--brand)}
+.lock.fam .trk .stop{position:absolute;top:2px;width:13px;height:13px;margin-left:-6.5px;border-radius:7px;background:#fff;border:2px solid #cfc8b8}
+.lock.fam .trk .stop.on{border-color:var(--brand);background:var(--brand)}
+.lock.fam .trk .lbl{position:absolute;top:17px;transform:translateX(-30%);font-size:9.5px;color:var(--subtle);white-space:nowrap}
+.lock.fam .la-acts{display:flex;gap:6px;margin-top:8px}
+.lock.fam .la-acts button{flex:1;padding:7px 0;border-radius:999px;background:var(--brand-subtle);color:var(--brand);font:600 12px var(--sans);display:flex;align-items:center;justify-content:center;gap:4px}
+.lock.fam .la-acts button{height:34px;min-height:0;padding:0 10px;margin:0}
+.lock.fam .la-acts button i{margin:0;font-size:15px;line-height:1}
+.lock.fam .la-acts .la-pay{flex:1.3;background:var(--brand);color:#fff}
+
+/* L3 rate the sitter: five stars, tap to set */
+.stars{display:flex;gap:6px;margin-top:14px}
+.star{width:44px;height:44px;border-radius:12px;background:var(--raised,#f6f3ec);display:flex;align-items:center;justify-content:center;font-size:24px;color:#d9d2c3;transition:transform .12s,color .12s}
+.star.on{color:#f0a91a}
+.star:active{transform:scale(.9)}
+
+/* J4 class chat */
+.jc-screen{position:absolute;inset:0;z-index:31;display:flex;flex-direction:column;background:var(--bg);color:var(--strong)}
+#phone:has(>.jc-screen)>:is(.sbar,.island,.brief,.nav,.hero,.sprout-nav-peek,.sheet,.faceid,.homebar){visibility:hidden}
+.jc-log{flex:1;min-height:0;overflow:auto;padding:17px 16px;font:14px/1.48 Inter,sans-serif}
+.jc-msg{display:flex;align-items:flex-end;gap:9px;margin-bottom:16px}
+.jc-msg.own{justify-content:flex-end}
+.jc-content{min-width:0;max-width:285px}
+.jc-content>small{display:block;font-size:12px;margin:0 0 5px 2px}
+.jc-bubble{width:fit-content;margin:0;padding:9px 12px;border-radius:13px 13px 13px 4px;background:#ebe6db;overflow-wrap:anywhere}
+.jc-msg.own .jc-bubble{border-radius:13px 13px 4px 13px;background:#e1e9e2}
+.jc-action{margin:-8px 0 0 48px}
+.jc-shared{color:var(--subtle);font-size:13px}
+.jc-sys{display:flex;gap:6px;align-items:flex-start;margin:10px 0 0}.jc-sys i{font-size:16px;color:var(--brand);flex:none;margin-top:1px}
+
+
+/* J8: the party search reuses the dinner carousel. The invitation follows Sprout's public share layout. */
+.party-results [data-map]{margin-left:auto;white-space:nowrap}
+.party-results>iframe.dnmap{display:block;width:100%;height:230px;border:0;margin:12px 0}
+.party-results .party-map{height:230px;margin:12px 0}
+.party-results [hidden]{display:none!important}
+.party-map .dnlayer{aspect-ratio:auto;background:none}
+.party-map .party-map-tiles{position:absolute;inset:0;pointer-events:none;filter:saturate(.43) sepia(.16)}
+.party-map-tiles img{display:block;position:absolute;width:256px;height:256px;max-width:none}
+.party-map-credit{position:absolute;bottom:3px;left:5px;z-index:4;padding:2px 4px;border-radius:4px;background:var(--bg);color:var(--strong);font-size:10px}
+.party-detail-photo{display:block;width:100%;height:184px;object-fit:cover;margin:0 0 14px}
+.party-detail .btitle{margin:0}
+.party-detail-section{margin-top:17px;padding-top:14px;border-top:1px solid var(--border-soft)}
+.party-detail-section .bq{margin:0 0 6px}
+.party-detail-section .bp{margin:4px 0 8px}
+.party-detail-section .link{display:inline-flex;margin:3px 0 0}
+
+.party-results .dncar{margin:0 -12px;padding:2px 12px 8px}
+.party-results .dn3{overflow:hidden}
+.party-results a.chip{text-decoration:none}
+.event-invite .cover{aspect-ratio:5/4;margin:0 0 12px}
+.event-invite .event-invite-title{font-size:20px;line-height:1.2;margin:0 0 9px}
+.event-invite-photo{position:relative}
+.event-invite-photo .ed{position:absolute;top:8px;right:8px}
+.event-invite-heading{display:flex;align-items:flex-start;gap:8px}
+.event-invite-heading .ed{align-self:flex-start}
+.event-invite-heading .event-invite-title{min-width:0;overflow-wrap:anywhere}
+.event-invite .fact{align-items:flex-start;line-height:1.4}
+.event-invite .fact>i{margin-top:1px}
+.event-invite .fact strong{color:var(--strong);font-weight:600}
+.event-invite .fact strong .link{color:inherit}
+.event-invite .event-invite-secondary,.event-invite-meta .fact{color:var(--subtle);font-size:12.5px}
+.event-invite-meta{margin-top:8px}
+.event-invite [data-send-invites]{margin-top:12px}
+.event-invite>.link{display:inline-flex;margin:4px 0 0 24px;font-size:12.5px}
+.birthday-invite-page .wbody{padding:calc(var(--st) + 16px) 16px 24px}
+
+/* L4 share several sitters: each picked row opens its own note field */
+.shr+.shr{margin-top:0}
+.shr.on{background:var(--brand-subtle);border-radius:14px;padding-bottom:10px;margin:4px 0}
+.shr.on .sl-row{background:transparent}
+.shr-note{margin:0 10px;background:#fff}
+.shr>.sl-row{width:100%}
+.sl>.shr:not(:last-child)>.sl-row:not(.on){border-bottom:1px solid var(--border-soft)}
+
+/* L5 playdate DM: Sprout's 1:1 chat, opened from the confirmed playdate. Plain header (back, parent, kid), real input. */
+.jc-screen.dm{transition:opacity .25s,transform .25s}
+.jc-screen.dm.gone{opacity:0;transform:translateX(30px)}
+.dm-sys{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 16px;font-size:12px;color:var(--subtle)}
+.dm-sys i{color:var(--brand);font-size:15px}
+.ua-row.pk .uamono i{font-size:20px}
+.lock.fam .la-acts button i{width:auto;height:auto;border:0;border-radius:0;background:none;box-shadow:none}
+.shr-note input::placeholder{color:#9aa19c;opacity:1}
+/* 4 Dec US (Tony): saved sitters lead the share sheet; Contacts becomes the secondary row under them */
+.shr-sec.first{margin-top:2px}
+.ct-pick.quiet{background:#fff;border:1px solid var(--border-soft)}
+
+/* 19 Nov (Ahmad): compact place-search header. Area over a one-line title, Google Maps as an icon button. */
+.party-results .pr-head{align-items:center}
+.party-results .pr-tx{flex:1;min-width:0}
+.party-results .pr-tx .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.party-results .pr-gmap{flex:none;width:40px;height:40px;margin-left:8px;border-radius:20px;border:1px solid var(--border-soft,#e2ddd2);background:#fff;color:var(--strong);display:flex;align-items:center;justify-content:center;font-size:19px;transition:transform .12s}
+.party-results .pr-gmap:active{transform:scale(.94)}
+.party-results .pr-gmap.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.party-results .dn3 .dn3top{flex-direction:column;align-items:flex-start;gap:1px}
+.party-results .dn3 .dn3top b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dn3cta .dn3ico{width:36px;padding:0;justify-content:center;flex:none}
+.dn3cta .dn3ico i{margin:0;font-size:17px}
+.party-results .dn3cta .dn3go{flex:1}
+
+/* N4 (20 Nov): the class as parent tiles, two per row, search when it is long (Playdate, Birthday, Carpool) */
+.pg-search{display:flex;align-items:center;gap:8px;margin-top:12px;padding:0 12px;height:40px;border:1px solid var(--border);border-radius:12px;background:#fff;color:var(--subtle)}
+.pg-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:15px var(--sans);color:var(--strong)}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pg-t{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid var(--border-soft);border-radius:14px;background:#fff;text-align:left;transition:background .15s,border-color .15s}
+.pg-t .uaph{border-radius:50%;flex:none;background-size:cover!important;background-position:center!important;background-color:#f2eee6!important}
+.pg-t .uaph.uamono{background:var(--brand-subtle)!important;font-size:15px}
+.pg-tx{display:flex;flex-direction:column;min-width:0}
+.pg-tx b{font:500 13.5px/1.25 var(--serif);color:var(--strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-tx small{font-size:11.5px;line-height:1.35;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-t .ck{position:absolute;left:30px;top:50%;margin-top:4px;width:17px;height:17px;border-radius:9px;border:2px solid #fff;display:grid;place-items:center;color:transparent;font-size:9px;opacity:0;transition:opacity .15s}
+.pg-t.on{background:#f3f8f4;border-color:var(--brand)}
+.pg-t.on .ck{background:var(--brand);color:#fff;opacity:1}
+.pg-more[hidden]{display:none}
+.pg-more{display:block;margin:10px auto 0;padding:6px 10px;font:600 13px var(--sans);color:var(--brand);background:none;border:0}
+.pg-none{margin:10px 0 0;font-size:13px;color:var(--subtle);text-align:center}
+/* N1 carpool: weekday chips sit on one line */
+/* 24 Nov: seven day chips on one row. flex-basis 0 + min-width 0 so they share the row evenly on any phone width,
+   label sized to fit so "Wed" never spills out of its chip and stays centered. */
+.cp-wd{flex-wrap:nowrap;gap:4px}
+.cp-wd .chip{flex:1 1 0;min-width:0;height:36px;padding:0;font-size:12.5px;white-space:nowrap;text-align:center;justify-content:center;align-items:center}
+/* N9 (20 Nov): who is on the group text: you, the sitter (or parent) and Sprout */
+.gtx-who{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+.gtx-who .uaph{display:inline-block;border-radius:50%;background-size:cover;background-position:center;margin-left:4px}
+.gtx-who .orb.sm{width:16px;height:16px;margin-left:4px}
+
+/* S1 (20 Nov US): today's earliest start, and times before it greyed out */
+.ua-lead{display:flex;gap:6px;align-items:flex-start;margin:2px 0 8px;font-size:12px;line-height:1.35;color:var(--subtle)}
+.ua-lead i{font-size:15px;color:var(--brand);margin-top:1px}
+.card .qk .chip:disabled{opacity:.35;pointer-events:none}
+/* S2: one address suggestion under the field, like iOS autofill */
+.rq-sug{margin:-4px 0 8px}
+.rq-sug button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:12px;background:var(--brand-subtle);text-align:left}
+.rq-sug i{font-size:18px;color:var(--brand)}
+.rq-sug b{display:block;font:600 13.5px var(--sans);color:var(--strong)}
+.rq-sug small{display:block;font-size:11.5px;color:var(--subtle)}
+/* S3 (20 Nov US): Add a sitter from Contacts (iOS contact picker look) */
+.ct-pick{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin:4px 0 0;border-radius:14px;background:var(--brand-subtle);text-align:left}
+.ct-pick>i:first-child{font-size:24px;color:var(--brand)}
+.ct-pick span{flex:1}
+.ct-pick b{display:block;font:600 14.5px var(--sans);color:var(--brand)}
+.ct-pick small{display:block;font-size:12px;color:var(--subtle);margin-top:1px}
+.ct-pick>i:last-child{color:var(--brand);font-size:16px}
+.ct-or{display:flex;align-items:center;gap:10px;margin:14px 0 8px;font-size:11.5px;color:var(--subtle)}
+.ct-or:before,.ct-or:after{content:"";flex:1;height:1px;background:rgba(0,0,0,.1)}
+.ct-head b{display:block;font:600 17px var(--sans);color:var(--strong);text-align:center}
+.ct-head small{display:block;font-size:12px;color:var(--subtle);text-align:center;margin:3px 0 10px}
+.ct-search{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:rgba(118,118,128,.12);margin-bottom:6px}
+.ct-search i{color:var(--subtle);font-size:16px}
+.ct-search input{flex:1;border:0;background:transparent;font:15px var(--sans);outline:none;min-width:0}
+.ct-list{max-height:360px;overflow-y:auto}
+.ct-l{font:600 12px var(--sans);color:var(--subtle);padding:10px 2px 4px;border-bottom:1px solid rgba(0,0,0,.06)}
+.ct-row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 2px;border-bottom:1px solid rgba(0,0,0,.06);text-align:left;background:transparent}
+.ct-av{width:34px;height:34px;border-radius:50%;background:#c9cdd3;color:#fff;font:600 13px var(--sans);display:flex;align-items:center;justify-content:center;flex:none}
+.ct-row b{display:block;font:500 15px var(--sans);color:var(--strong)}
+.ct-row small{display:block;font-size:12px;color:var(--subtle)}
+/* A2 (25 Nov): multi-pick contacts for Share a sitter, the same check as .sl-row */
+.ct-row>span:nth-child(2){flex:1;min-width:0}
+.ct-row .ck{width:22px;height:22px;border-radius:11px;border:1.5px solid var(--border);display:grid;place-items:center;color:transparent;font-size:12px;flex:none}
+.ct-row.on .ck{background:var(--brand);border-color:var(--brand);color:#fff}
+.ct-row:disabled{opacity:.45}
+.shr-sec{margin-top:16px}
+/* S4 (20 Nov US): the sitter's reply in the group text (left, grey like an incoming text), yours on the right,
+   and "Sprout read this" under it. S7: the payout link inside Sprout's text. */
+.preview.gtx.sms-in{background:#fff;border:1px solid rgba(0,0,0,.08);margin-right:36px}
+.preview.gtx.sms-in>small:first-child{display:flex;align-items:center;gap:5px}
+.preview.gtx.sms-in .uaph{display:inline-block;border-radius:50%;background-size:cover;background-position:center}
+/* Ahmad, 22 Nov: the monogram in a reply label sat low and spilled out; keep it centred in its circle */
+.preview.gtx small .uaph.uamono,.pd-w .pd-sent small .uaph.uamono{display:inline-grid;place-items:center;flex:none;line-height:1;border-radius:50%}
+.preview.gtx .gtx-read{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;color:var(--subtle)}
+.preview.gtx .gtx-read .orb.sm{width:14px;height:14px}
+.preview.gtx.sms-out{margin-left:36px;background:var(--brand-subtle)}
+.preview.gtx .gtx-link{display:inline-block;margin-top:4px;font:600 13px var(--sans);color:var(--brand);text-decoration:underline}
+/* S5 (20 Nov US): Live Activity track inset the same on both sides, labels centred on their dots */
+.lock.fam .trk{margin:10px 34px 0}
+.lock.fam .trk .lbl{transform:translateX(-50%)}
+.lock.fam .trk .lbl.up{top:-15px}
+.lock.fam .trk.has-up{margin-top:24px}
+/* S6 (20 Nov US): pay card. Hours stepper (stayed late), tip by percent, then Pay or Already paid */
+.card.pc .pc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 12px;border-radius:14px;background:var(--surface-sunken,#f3efe6)}
+.card.pc .pc-row b{display:block;font:600 14px var(--sans);color:var(--strong)}
+.card.pc .pc-row small{display:block;font-size:11.5px;color:var(--subtle);margin-top:1px}
+.card.pc .pc-step{display:flex;align-items:center;gap:10px}
+.card.pc .pc-step b{min-width:76px;text-align:center;font:600 14px var(--sans);white-space:nowrap}
+.card.pc .pc-step button{width:32px;height:32px;min-height:0;padding:0;margin:0;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.1);color:var(--brand);display:flex;align-items:center;justify-content:center}
+.card.pc .pc-step button:disabled{opacity:.35}
+.card.pc [data-tl][hidden]{display:none}
+
+/* P1 (20 Nov US): playdate kids as one row of photo chips, quick times and places on one line each */
+/* Tony, 1 Dec: "so I can see all the kids without needing to slide it": two even columns that wrap, never a sideways scroll */
+.pd-kids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.pd-kid{display:flex;align-items:center;gap:8px;min-width:0;height:44px;padding:0 12px 0 5px;border-radius:999px;background:#fff;border:1.5px solid rgba(0,0,0,.1);font:600 14.5px var(--sans);color:var(--strong)}
+.pd-kid .uaph{width:34px;height:34px;border-radius:50%;background-size:cover;background-position:center}
+.pd-kid i{display:none;font-size:13px;color:var(--brand)}
+.pd-kid.on{border-color:var(--brand);background:var(--brand-subtle)}
+.pd-kid.on i{display:inline}
+.card .qk.pd-strip{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.card .qk.pd-strip::-webkit-scrollbar{display:none}
+.card .qk.pd-strip .chip{flex:none}
+/* P2: the invite card on the organizer's side, same as the other parent's, with a status line instead of buttons */
+.pd-w .pd-sent{margin:-2px 0 12px;padding:10px 12px;border-radius:14px;background:var(--brand-subtle)}
+.pd-w .pd-sent small{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--subtle)}
+.pd-w .pd-sent .uaph{display:inline-block;border-radius:50%;background-size:cover;background-position:center}
+.pd-w .pd-sent p{margin:4px 0 0;font-size:13.5px;line-height:1.4;color:var(--strong)}
+.fact s{color:var(--subtle)}
+/* A3 (25 Nov): the payout link rides on the booked card's payout line */
+.fact .link{flex:none;white-space:nowrap;text-decoration:none}
+.pd-state{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;font:600 13px var(--sans)}
+.pd-state.wait{background:#f3efe6;color:var(--subtle)}
+.pd-state.wait .spinner{width:14px;height:14px}
+.pd-state.ask{background:#fff3dc;color:#8a5a00}
+.pd-state.ask i{font-size:16px}
+
+/* C2 (20 Nov US): regular carpool. Families in the order Sprout asks them, one at a time */
+.rk{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.rk-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:14px;background:#fff;border:1.5px solid rgba(0,0,0,.08);text-align:left}
+.rk-row.on{border-color:var(--brand);background:var(--brand-subtle)}
+.rk-tx{flex:1;min-width:0}
+.rk-tx b{display:block;font:600 14px var(--sans);color:var(--strong)}
+.rk-tx small{display:block;font-size:11.5px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk-n{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;font:700 13px var(--sans);background:#efebe2;color:var(--subtle)}
+.rk-row.on .rk-n{background:var(--brand);color:#fff}
+/* 24 Nov: Add a parent, the last row under any carpool family list (class list or a phone number) */
+.rk-add{margin-top:6px;background:transparent;border-style:dashed;border-color:rgba(0,0,0,.16)}
+.rk-add .uaph{width:36px;height:36px;flex:none}
+.rk-add .uaph i{font-size:18px}
+.rk-add .rk-go{font-size:16px;color:var(--subtle)}
+[data-pg] .rk-add{margin-top:8px}
+/* the schedule Tony shares: one line per turn, the name only */
+.pd-sched .sch{margin:8px 0 2px;border-radius:12px;background:#fff;overflow:hidden}
+.pd-sched .sch-r{display:flex;justify-content:space-between;padding:7px 10px;font-size:13px;border-top:1px solid #eee8dc}
+.pd-sched .sch-r:first-child{border-top:0}
+.pd-sched .sch-r b{font-weight:600;color:var(--strong)}
+/* S8 (21 Nov): custom tip, a dollar field */
+.tip-in{display:flex;align-items:center;gap:6px;margin-top:6px;padding:0 16px;height:60px;border-radius:16px;background:#fff;border:1.5px solid var(--brand)}
+.tip-in span{font:600 26px var(--sans);color:var(--subtle)}
+.tip-in input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:600 28px var(--sans);color:var(--strong)}
+.card.pc .fchips[data-tips]{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+/* Ahmad, 21 Nov: taller so they're easy to tap (44px, the iOS minimum) */
+.card.pc .fchips[data-tips] .chip{display:flex;align-items:center;margin:0;padding:0 4px;min-width:0;height:44px;min-height:44px;border-radius:12px;justify-content:center;text-align:center;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.pc .fchips[data-tips]{margin-top:8px!important}
+
+/* Ahmad, 22 Nov: lock-screen push = Figma "Push Notification" (13562:200846). Glass card 8px padding, 16px radius,
+   white hairline, soft shadow; 40px clover tile (#f2edea→#e7d8d2, 10px radius); Inter 10/1.55 white:
+   title semibold + "now", subtitle semibold, body regular. */
+.lock .lnote.pn{display:flex;align-items:center;gap:8px;margin-top:40px;padding:8px;border-radius:16px;background:rgba(244,241,234,.1);border:1px solid rgba(255,255,255,.1);
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);box-shadow:1px 4px 25px 2px rgba(13,13,18,.2);color:#fff;text-align:left;font:400 10px/1.55 Inter,var(--sans),system-ui,sans-serif;cursor:pointer}
+.lock.fam .lnote.pn{margin-top:0;width:100%}
+.lock .lnote.pn .pn-av{position:relative;flex:none;width:40px;height:40px;border-radius:10px;background:linear-gradient(#f2edea,#e7d8d2);display:grid;place-items:center;
+  filter:drop-shadow(-1.25px -1.25px 0 rgba(14,14,16,.02)) drop-shadow(1.25px 1.25px 0 rgba(14,14,16,.02))}
+.lock .lnote.pn .pn-av img{width:24.875px;height:27.639px;border-radius:0}
+.lock .lnote.pn .pn-av.person{border-radius:50%;background:center/cover #ddd}
+.lock .lnote.pn .pn-av.person i{position:absolute;right:-2px;bottom:-2px;width:16px;height:16px;border-radius:5px;background:linear-gradient(#f2edea,#e7d8d2);display:grid;place-items:center;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}
+.lock .lnote.pn .pn-av.person.group{border-radius:10px;background-color:#fff;background-size:contain;background-repeat:no-repeat}
+.lock .lnote.pn .pn-av.person i{overflow:hidden}
+.lock .lnote.pn .pn-av.person i img{width:17.28px;height:auto;max-width:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.lock .lnote.pn .pn-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.lock .lnote.pn .pn-row{display:flex;gap:8px;white-space:nowrap}
+.lock .lnote.pn .pn-row b{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:10px;color:#fff}
+.lock .lnote.pn .pn-row small{font-size:10px;font-weight:400;color:#fff}
+.lock .lnote.pn .pn-sub{font-weight:600}
+.lock .lnote.pn .pn-body{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+/* Existing Figma lock screen, 14270:21839. The clock and booking content come from the demo. */
+.lock.fam.push-lock{display:flex;flex-direction:column;align-items:center;padding:0;color:#fff;text-align:center;background:#1e3e2b;font-family:Inter,var(--sans),sans-serif}
+.push-lock .push-status{box-sizing:border-box;width:100%;height:40px;flex:none;padding:12px 36px 12px 47px;
+  display:flex;align-items:center;justify-content:space-between;color:#b3b8c1;font-size:16px;font-weight:500;line-height:16px}
+.push-lock .push-status span:last-child{display:flex;align-items:center;gap:5px}
+.push-lock .push-status img,.push-lock .push-home img{display:block;flex:none}
+.lock.push-lock .ldate{margin:32px 0 0;opacity:1;font:500 16px/25px Inter,var(--sans),sans-serif}
+.lock.push-lock .ltime{margin:4px 0 40px;font:700 68px/84px Inter,var(--sans),sans-serif;letter-spacing:-.68px}
+.lock.fam.push-lock .lstack{box-sizing:border-box;display:flex;flex-direction:column;gap:8px;width:100%;margin:0;padding:0 12px;overflow-y:auto;min-height:0;flex:1}
+.push-lock .push-home{height:34px;flex:none;width:100%;overflow:hidden;display:flex;justify-content:center}
+.lock.push-lock .lnote.pn{flex:none;line-height:15px;border-color:rgba(255,255,255,.2);box-shadow:1px 4px 25px rgba(13,13,18,.2);
+  -webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px)}
+/* The navigation texture includes transparent padding around the knitted mark. */
+.lock.push-lock .pn-av:not(.person){overflow:hidden}
+.lock.push-lock .lnote.pn .pn-av:not(.person) img{position:absolute;left:50%;top:50%;width:43.2px;height:auto;max-width:none;transform:translate(-50%,-50%)}
+/* Ahmad, 22 Nov: the Live Activity track runs edge to edge; the first label starts at the left edge, the last ends at the right */
+.lock.fam .trk{margin:10px 0 0}
+.lock.fam .trk .stop.s0{margin-left:0}
+.lock.fam .trk .stop.sn{margin-left:-13px}
+.lock.fam .trk .lbl.s0{transform:none}
+.lock.fam .trk .lbl.sn{transform:translateX(-100%)}
+.ride-track{position:relative;margin-top:10px;padding-top:24px;line-height:14px;font-size:9.5px;color:var(--subtle)}
+.ride-road{position:absolute;inset:0 12px auto;height:24px}
+.ride-complete,.ride-remaining,.ride-car{position:absolute;top:50%;transform:translateY(-50%)}
+.ride-complete,.ride-remaining{height:3px}
+.ride-complete{left:0;width:var(--progress);background:#1e3e2b}
+.ride-remaining{left:var(--progress);right:0;background:repeating-linear-gradient(90deg,#77b691 0 6.5px,transparent 6.5px 12.5px)}
+.ride-car{left:var(--progress);z-index:2;width:30px;transform:translate(-50%,-50%)}
+.ride-stops{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center}
+.ride-stop{position:relative;z-index:1;width:24px;height:24px;border-radius:50%;background:#e2e9e3}
+.ride-stop img{display:block;width:100%;height:100%;object-fit:contain}
+.ride-pickup{position:absolute;left:50%;transform:translateX(-50%)}
+.ride-dropoff{display:block;text-align:right}
+
+/* ---------- A2 (Tony, 30 Nov; Ahmad, 1 Dec): how a plan ends ---------- */
+/* swipe a plan on the Assist home: Done (quiet) or Cancel (says who is told) */
+.swipe{position:relative;border-radius:16px;overflow:hidden}
+.swipe .grow{position:relative;z-index:1;touch-action:pan-y;will-change:transform}
+.swacts{position:absolute;inset:0 0 0 auto;display:flex;width:152px;visibility:hidden}
+.swipe.sw-on .swacts{visibility:visible}
+.swacts button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;font:600 12px var(--sans);color:#fff;cursor:pointer}
+.swacts button i{font-size:18px}
+.swacts .sw-done{background:var(--brand)}
+.swacts .sw-cancel{background:#b4432f}
+/* History outcome tags */
+.hrow .hmeta em.oc{font-style:normal;font:600 11px var(--sans);padding:2px 8px;border-radius:999px}
+.hrow .hmeta em.oc.ok{background:var(--brand-subtle);color:var(--brand)}
+.hrow .hmeta em.oc.off{background:#efe9e1;color:var(--subtle)}
+/* Cancel sheet */
+.btn.danger{background:#b4432f;color:#fff}
+
+/* A3 (30 Nov): Home with no saved address reads as an action */
+.ua-row small.cp-add{color:var(--brand);font-weight:600}
+
+/* ---------- A3b (1 Dec): address field = Google suggestions + map preview + pin on the map + details ---------- */
+.addr-sug{margin-top:6px;background:var(--white);border:1px solid var(--border-soft);border-radius:14px;overflow:hidden}
+.addr-sug button{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;text-align:left;border:0;background:none;cursor:pointer;border-bottom:1px solid var(--border-soft)}
+.addr-sug button i{font-size:18px;color:var(--subtle)}
+.addr-sug button span{display:flex;flex-direction:column}
+.addr-sug button b{font:500 14px var(--sans);color:var(--strong)}
+.addr-sug button small{font-size:12px;color:var(--subtle)}
+.addr-src{font-size:11px;color:var(--subtle);padding:6px 12px;text-align:right}
+.addr-picked{margin-top:8px}
+.addr-picked [data-prev]{height:120px;border-radius:14px}
+.addr-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12.5px;color:var(--subtle)}
+.addr-row .link{border:0;background:none;color:var(--brand);font:600 13px var(--sans);cursor:pointer;padding:4px 0}
+.addr-manual{display:block;margin-top:8px;font-size:13px;color:var(--brand);background:none;border:0;padding:4px 0;cursor:pointer}
+[data-detail]{margin-top:8px}
+.amap{position:relative;overflow:hidden;background:#e8e4da;border:1px solid var(--border-soft)}
+.amap-tiles{position:absolute;inset:0}
+.amap-tiles img{position:absolute;width:256px;height:256px;user-select:none;pointer-events:none}
+.amap-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:34px;color:var(--brand);filter:drop-shadow(0 3px 4px rgba(0,0,0,.3));pointer-events:none;transition:transform .15s}
+.amap.moving .amap-pin{transform:translate(-50%,-112%)}
+.amap-full{height:340px;border-radius:16px;margin:4px 0 10px;cursor:grab}
+.amap-full.moving{cursor:grabbing}
+/* hidden must win over display rules inside the address field */
+.fields [hidden],.addr-manual[hidden]{display:none!important}
+
+/* A3c (1 Dec): every carpool place shows its address; the map button sees or changes it */
+.cp-r{position:relative}
+.ua-row .tx small.cp-addr{display:block;margin-top:2px;font-size:12px;color:var(--strong);opacity:.75}
+.ua-row.has-ed .tx{padding-right:42px}
+.ua-row .tx small{display:block}
+.cp-edit{position:absolute;right:48px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;background:var(--white);border:1px solid var(--border-soft);color:var(--brand);display:grid;place-items:center;font-size:18px;cursor:pointer}
+.fields[hidden]{display:none!important}
+
+/* ---------- A3e (Ahmad, 1 Dec): map in the sheet from the start + full-screen picker like Grab / Gojek / Uber ---------- */
+.addr-map{display:block;position:relative;width:100%;height:132px;border-radius:14px;padding:0;cursor:pointer;margin-top:8px}
+.addr-map .amap-tiles{border-radius:14px;overflow:hidden}
+.addr-tap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:6px;white-space:nowrap;background:rgba(255,255,255,.94);padding:5px 11px;border-radius:999px;font:600 12px var(--sans);color:var(--strong);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.addr-map.set .addr-tap{display:none}
+.mp-full{position:absolute;inset:0;z-index:60;background:var(--bg);opacity:0;transform:translateY(18px);transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.3,1)}
+.mp-full.on{opacity:1;transform:none}
+.mp-map{position:absolute;inset:0;border:0;border-radius:0;cursor:grab}
+.mp-map.moving{cursor:grabbing}
+.mp-map .amap-pin{transform:translate(-50%,-100%) translateY(-70px)}
+.mp-map.moving .amap-pin{transform:translate(-50%,-112%) translateY(-70px)}
+.mp-top{position:absolute;top:calc(var(--st, 47px) + 8px);left:12px;right:12px;z-index:3;display:flex;gap:8px}
+.mp-back{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.14);display:grid;place-items:center;font-size:20px;color:var(--strong);cursor:pointer}
+.mp-search{flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:22px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.14);color:var(--subtle)}
+.mp-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:15px var(--sans);color:var(--strong)}
+.mp-sug{position:absolute;top:calc(var(--st, 47px) + 60px);left:12px;right:12px;z-index:4;margin:0;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.mp-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-150px);z-index:2;white-space:nowrap;background:var(--strong);color:#fff;font:500 12px var(--sans);padding:6px 11px;border-radius:999px}
+.mp-hint[hidden]{display:none}
+.mp-card{position:absolute;left:0;right:0;bottom:0;z-index:3;background:var(--bg);border-radius:24px 24px 0 0;padding:16px 16px 30px;box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+.mp-eyebrow{font-size:12px;color:var(--subtle)}
+.mp-addr{display:flex;align-items:flex-start;gap:10px;margin:6px 0 2px;min-height:44px}
+.mp-addr i{font-size:22px;color:var(--brand);margin-top:2px}
+.mp-addr b{display:block;font:500 17px var(--serif);color:var(--strong)}
+.mp-addr small{display:block;font-size:12.5px;color:var(--subtle)}
+
+/* ---------- A4 (Tony, 30 Nov): contacts permission states ---------- */
+.ct-limit{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;padding:12px;border-radius:14px;background:var(--brand-subtle);color:var(--strong)}
+.ct-limit>i{font-size:20px;color:var(--brand);margin-top:1px}
+.ct-limit b{display:block;font:600 14px var(--sans)}
+.ct-limit small{display:block;font-size:12.5px;color:var(--subtle);margin-top:2px}
+.ct-limit-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ct-limit-acts button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--border-soft);background:var(--white);font:600 13px var(--sans);color:var(--brand);cursor:pointer}
+.ct-none{padding:18px 6px;text-align:center}
+.ct-none b{display:block;font:600 14px var(--sans);color:var(--strong)}
+.ct-none small{display:block;font-size:12.5px;color:var(--subtle);margin-top:3px}
+.ct-none .ct-limit-acts{justify-content:center}
+.ios-alert-wrap{position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.35);display:grid;place-items:center}
+.ios-alert{width:270px;border-radius:14px;background:rgba(242,242,247,.97);text-align:center;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,var(--sans)}
+.ios-alert b{display:block;padding:18px 16px 4px;font-size:17px;font-weight:600;color:#000}
+.ios-alert p{margin:0;padding:0 16px 16px;font-size:13px;color:#000}
+.ios-alert button{display:block;width:100%;height:44px;border:0;border-top:.5px solid rgba(60,60,67,.3);background:none;font-size:17px;color:#007aff;cursor:pointer}
+.ios-alert button[data-r=full]{font-weight:600}
+.ios-crumb{font:600 15px var(--sans);color:var(--strong);margin:4px 0 2px}
+.ios-note{font-size:12px;color:var(--subtle);margin-bottom:12px}
+.ios-group{border-radius:12px;background:var(--white);overflow:hidden;border:1px solid var(--border-soft)}
+.ios-opt{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--border-soft);background:none;text-align:left;cursor:pointer}
+.ios-opt:last-child{border-bottom:0}
+.ios-opt b{display:block;font:500 15px var(--sans);color:var(--strong)}
+.ios-opt small{display:block;font-size:12px;color:var(--subtle)}
+.ios-opt i{color:transparent;font-size:16px}
+.ios-opt.on i{color:#007aff}
+
+.pd-kid .uaph{flex:none}
+.pd-kid .uaph.mono{display:grid;place-items:center;background:var(--brand-subtle);color:var(--brand);font:600 13px var(--sans)}
+.pd-kid>span:not(.uaph){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-kid i{margin-left:auto}
+
+/* ---------- F2 + F3 (Tony, 1 Dec): your sitters in the order to ask them; swipe or details to remove ---------- */
+.rk-sw{border-radius:14px}
+.rk-sw .grow{background:#fff;border-radius:14px}
+.rk-sw .rk-row{cursor:pointer}
+.swacts.rk-acts{width:88px}
+.rk-more{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:transparent;border:0;color:var(--subtle);font-size:20px;padding:0;margin:0}
+.rk-tx b .sl-tag{margin-left:4px;vertical-align:1px}
+.sd-top{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+.sd-top b{display:block;font:500 22px var(--serif, 'Playfair Display', serif);color:var(--strong)}
+.sd-top small{display:block;font-size:13px;color:var(--subtle);margin-top:2px}
+.rk-sw ~ .sl-foot, .card .sl-foot [data-est]{white-space:nowrap}
+
+/* Ahmad, 1 Dec: Pick up where you left off. A swipe only shows an icon; the parent taps it to act.
+   Left = red ✕ (delete the chat), right = green ✓ (done). The icon grows in with the swipe. */
+.going .gsw{overflow:hidden;transition:height .3s ease,opacity .3s ease,margin .3s ease}
+.going .gsw .grow{position:relative;z-index:1}
+.gsw-act{position:absolute;top:0;bottom:0;width:76px;display:flex;align-items:center;justify-content:center;visibility:hidden}
+.gsw-r{right:0}
+.gsw-l{left:0}
+.gsw.sw-on-r .gsw-r,.gsw.sw-on-l .gsw-l{visibility:visible}
+.gsw-ico{width:46px;height:46px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;padding:0;color:#fff;font-size:20px;cursor:pointer;
+  transform:scale(calc(.55 + .45 * var(--p, 0)));opacity:calc(.3 + .7 * var(--p, 0));box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.gsw-del{background:#c0392b}
+.gsw-done{background:var(--brand)}
+.going .gsw.gsw-out{opacity:0;margin-top:-8px}
+
+/* Syed + Mohit, 2 Dec: ⋯ in the chat header while a plan runs: Mark as done / Discard this plan */
+.pm-list { display: grid; gap: 8px; margin-top: 14px; }
+.pm-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--border, #ece7dc); text-align: left; cursor: pointer; }
+.pm-row b { display: block; font: 600 15px var(--sans); color: var(--strong); }
+.pm-row small { display: block; font-size: 12.5px; color: var(--subtle); margin-top: 2px; }
+.pm-ico { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 17px; }
+.pm-ico.ok { background: var(--brand); }
+.pm-ico.off { background: #c0392b; }
+#planMenu[hidden] { display: none !important; }
+
+/* Keep each event's schedule together above its title. */
+.brief-upcoming { width: 100%; }
+.brief-events-heading { display: flex; align-items: center; gap: 5px; margin: 2px 2px 10px; color: #1e3e2b; font: 600 15px/1.35 Inter, system-ui, sans-serif; }
+.brief-section-icon, #brief img.brief-section-icon { width: 28px; height: 28px; flex: none; display: block; object-fit: contain; }
+.brief-events-list { margin: 0; padding: 0; overflow: hidden; list-style: none; background: #fff; border: 1px solid #ebe6dc; border-radius: 18px; }
+.brief-event-row { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: 10px; padding: 12px 14px; }
+.brief-event-row + .brief-event-row { border-top: 1px solid #efebe3; }
+.brief-event-icon, #brief img.brief-event-icon { display: block; width: 36px; height: 36px; object-fit: contain; }
+.brief-event-schedule { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 3px; color: #1e3e2b; font: 600 13px/1.35 Inter, system-ui, sans-serif; }
+.brief-event-schedule time { white-space: nowrap; }
+.brief-event-hours { color: #6d6a62; font-weight: 400; }
+.brief-event-info { min-width: 0; overflow-wrap: anywhere; }
+.brief-event-title { display: block; color: #1e3e2b; font: 500 15.5px/1.35 "Playfair Display", Georgia, serif; }
+
+.brief-date-bound .brief-event-row,
+.brief-date-tab .brief-event-row { grid-template-columns: 64px minmax(0, 1fr); align-items: center; }
+.brief-date-tile { position: relative; display: block; width: 64px; color: var(--strong, #1e3e2b); }
+.brief-date-tile .brief-date-art { display: block; object-fit: contain; }
+.brief-date-month { font: 600 10px/1 var(--sans, Inter, system-ui, sans-serif); text-transform: uppercase; }
+.brief-date-number { font: 600 21px/1 var(--sans, Inter, system-ui, sans-serif); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Cover the little check boxes on the calendar face, following the page and the pencil. */
+.brief-date-bound .brief-date-tile { height: 64px; }
+.brief-date-bound .brief-date-art { width: 100%; height: 100%; }
+.brief-date-bound .brief-date-tile::after {
+  content: ""; position: absolute; inset: 0; background: var(--warn-bg, #f5ead0);
+  clip-path: polygon(25% 33%, 77.5% 27%, 82% 46%, 73.5% 72%, 73.5% 76%, 29% 81%);
+}
+.brief-date-bound .brief-date-print {
+  position: absolute; z-index: 1; inset: 29% 24% 22% 25%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-6deg);
+}
+.brief-date-bound .brief-date-month { color: var(--brand, #186338); }
+
+.brief-date-tab .brief-date-tile {
+  height: 42px; overflow: hidden; border: 1px solid var(--brand, #186338); border-radius: 8px;
+  background: var(--bg, #f4f1ea);
+}
+.brief-date-tab .brief-date-print { height: 100%; display: grid; grid-template-columns: 28px 1fr; align-items: center; }
+.brief-date-tab .brief-date-month {
+  align-self: stretch; display: grid; align-items: end; text-align: center; padding-bottom: 4px;
+  color: var(--white, #fff); background: var(--brand, #186338);
+}
+.brief-date-tab .brief-date-art { position: absolute; top: 1px; left: 2px; width: 24px; height: 24px; }
+.brief-date-tab .brief-date-number { text-align: center; font-size: 24px; }
+
+/* Tony, 11 Dec: Upcoming events shows 3, then Show more (N) opens the rest in place, Show less folds them back */
+.brief-events-more { border-top: 1px solid #efebe3; }
+.brief-events-more button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 13px 14px; background: none; border: 0; font: 600 14px/1.2 var(--sans, Inter, system-ui, sans-serif); color: var(--brand, #186338); cursor: pointer; }
+.brief-events-more i { font-size: 14px; }
+.brief-events-list .brief-event-row[hidden] { display: none; }

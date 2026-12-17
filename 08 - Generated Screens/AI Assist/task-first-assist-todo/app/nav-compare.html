@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Clover Nav Compare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--page:#e9e5dc;--card:#f7f5ef;--border:#ddd6c8;--brand:#186338;--text:#4d525b;--text-strong:#1e3e2b;--text-subtle:#7d715e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1900px;margin:0 auto;padding:32px 16px 64px}
+h1{font:500 30px/1.15 "Playfair Display",serif;color:var(--text-strong);margin:0 0 6px}
+.lede{max-width:780px;margin:0 0 16px;font-size:14px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px}
+.controls button{font:500 14px "Playfair Display",serif;border:1px solid var(--border);background:var(--card);color:var(--text-strong);padding:9px 16px;border-radius:999px;cursor:pointer}
+.controls button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.phones{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+.col h2{font:500 20px "Playfair Display",serif;color:var(--text-strong);margin:0 0 2px}
+.col p{margin:0 0 10px;font-size:13px;max-width:393px;min-height:40px}
+.frame{width:393px;height:852px;border-radius:48px;overflow:hidden;box-shadow:0 0 0 10px #151515,0 30px 60px rgba(0,0,0,.2);background:#f4f1ea;margin:10px}
+.frame iframe{width:393px;height:852px;border:0;display:block}
+body.zoom .frame{height:360px;border-radius:28px}
+body.zoom .frame iframe{transform:scale(2.5);transform-origin:196.5px 830px;margin-top:-492px}
+@media (max-width:460px){.frame{transform:scale(.86);transform-origin:top left}}
+</style>
+</head>
+<body>
+<main>
+<h1>Clover in the real tab bar: current vs Lottie</h1>
+<p class="lede">Both phones are the live Assist prototype, same screen, same code. Left plays today's clover (the PNG cut into 4 rectangles, as handed to Syed on 14 Nov). Middle plays the Lottie with your knitted clover cut into whole leaves. Third is option 1, the clover redrawn as pure vector. Fourth is the Blender 3D build. All three Lottie phones play the same motion file; only the clover art differs. Tap either clover to open Assist, or use the buttons to fire the same moment on both.</p>
+<div class="controls">
+  <button id="suggest">New suggestion</button>
+  <button id="tap">Tap both</button>
+  <button id="zoomBtn">Zoom 2.5× on the clover</button>
+  <button id="reload">Restart both</button>
+</div>
+<div class="phones">
+  <div class="col"><h2>Current</h2><p>PNG cut into 4 rectangles, motion rebuilt in code.</p><div class="frame"><iframe id="a" src="/?clover=png" title="Current clover"></iframe></div></div>
+  <div class="col"><h2>Lottie · knit</h2><p>Your knitted clover, cut into whole leaves. 124 KB.</p><div class="frame"><iframe id="b" src="/?clover=lottie" title="Lottie clover, knit"></iframe></div></div>
+  <div class="col"><h2>Lottie · vector</h2><p>Option 1: clover redrawn as vector ropes. Same motion. 457 KB.</p><div class="frame"><iframe id="c" src="/?clover=vector" title="Lottie clover, vector"></iframe></div></div>
+  <div class="col"><h2>Lottie · Blender</h2><p>Clover rebuilt in 3D: plied yarn with fibres, wool fuzz, real shadows (Cycles), rendered per piece. Same motion. 116 KB.</p><div class="frame"><iframe id="d" src="/?clover=blender" title="Lottie clover, Blender"></iframe></div></div>
+</div>
+</main>
+<script>
+const F = ['a','b','c','d'].map(id => document.getElementById(id));
+const each = fn => F.forEach(f => { try { fn(f.contentWindow, f.contentDocument); } catch (e) { console.warn(e); } });
+document.getElementById('suggest').onclick = () => each(w => w.sproutNotify && w.sproutNotify('Soccer sign-ups are open for Jake', 'Tap to see where his class is going'));
+document.getElementById('tap').onclick = () => each((w, d) => {
+  const b = d.getElementById('assistBtn'); if (!b) return;
+  b.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}));
+  setTimeout(() => b.click(), 140);
+});
+document.getElementById('zoomBtn').onclick = e => { document.body.classList.toggle('zoom'); e.target.classList.toggle('on'); };
+document.getElementById('reload').onclick = () => F.forEach(f => f.src = f.src);
+</script>
+</body>
+</html>

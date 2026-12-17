@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="/assets/app-icon-180.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>The other side · Sprout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+<!-- 20 Nov (Ahmad): the other parent's side of a request, for the presentation (/other-side/). One phone, three moments,
+     tap to move on: 1 the notification on their lock screen, 2 the request, 3 their answer and what comes back.
+     ?v=carpool-chat   Priya, in Jake's team chat in Sprout (Tony picked "Post in Jake's team chat")
+     ?v=carpool-regular Aisha, asked in Sprout for a regular carpool (second on Tony's list, C2)
+     ?v=carpool-text   Priya, a group text with Tony and Sprout (Tony picked "Parents I pick"; works without Sprout, N10)
+     ?v=sitter-text    Alex the sitter, a group text with Tony and Sprout (N9: Sprout texts, the parent is on the text)
+     Playdate is the existing /playdate-invite/ (Ana, in Sprout). Names and times match the sender flows. -->
+<style>
+:root{--bg:#f4f1ea;--white:#fff;--strong:#1d2a22;--ink:#1e3e2b;--text:#333d36;--subtle:#6b746d;--soft:#ebe7de;--field:#f1eee7;--brand:#186338;--tint:#e3efe6;
+  --serif:'Playfair Display',Georgia,serif;--sans:Inter,-apple-system,system-ui,sans-serif;--ios:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#d9d4c9;font:15px/1.4 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;border:0;background:none;cursor:pointer;padding:0;color:inherit}
+#phone{position:relative;width:393px;height:852px;margin:0 auto;overflow:hidden;background:var(--bg)}
+@media (min-width:500px){body{display:grid;place-items:center;padding:20px 0}#phone{border-radius:48px;box-shadow:0 0 0 10px #1d241f,0 30px 60px rgb(0 0 0 / .3)}}
+.sb{position:absolute;z-index:30;top:0;left:0;right:0;height:50px;padding:16px 30px 0 44px;display:flex;justify-content:space-between;font:600 16px var(--ios);color:#111}
+.sb.light{color:#fff}
+.sb i{font-size:15px;margin-left:4px}
+.home{position:absolute;z-index:40;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#111}
+.home.light{background:#fff}
+.view{position:absolute;inset:0;transition:opacity .45s,transform .45s}
+.view[hidden]{display:block!important;opacity:0;pointer-events:none;transform:scale(1.03)}
+
+/* The standalone demo uses the same push markup and styles as the Assist phone. */
+.lock.push-lock{display:flex;flex-direction:column;align-items:center;color:#fff;text-align:center}
+.lock .lstack{width:100%;display:flex;flex-direction:column;gap:8px}
+.home.light{display:none}
+@keyframes pulse{50%{opacity:.35}}
+
+/* Sprout team chat */
+.chat{display:flex;flex-direction:column;background:var(--bg)}
+.chat .top{flex:none;padding:56px 14px 10px;display:flex;align-items:center;gap:10px;background:#fbfaf6;border-bottom:1px solid var(--soft)}
+.chat .top .bk{width:36px;height:36px;border-radius:50%;background:var(--tint);display:grid;place-items:center;color:var(--brand);font-size:18px}
+.chat .top .lg{width:40px;height:40px;border-radius:50%;background:center/cover #fff}
+.chat .top b{display:block;font:500 17px var(--serif);color:var(--ink)}
+.chat .top small{font-size:12px;color:var(--subtle)}
+.log{flex:1;overflow:hidden;padding:14px 14px 0;display:flex;flex-direction:column;gap:10px;justify-content:flex-end}
+.m{display:flex;gap:8px;align-items:flex-end}
+.m .av{width:30px;height:30px;border-radius:50%;background:center/cover #ddd;flex:none}
+.m .b{max-width:78%;padding:9px 12px;border-radius:16px 16px 16px 4px;background:#fff;font-size:14.5px;line-height:1.38;color:#283329}
+.m .b small{display:block;margin-bottom:2px;font-size:11px;font-weight:600;color:var(--brand)}
+.m.me{justify-content:flex-end}.m.me .b{background:var(--brand);color:#fff;border-radius:16px 16px 4px 16px}
+.sys{align-self:center;display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#e8e3d8;font-size:12px;color:#4d525b}
+.ride{margin-left:38px;padding:13px;border-radius:18px;background:#fff;border:1px solid #dfe9e1;box-shadow:0 6px 18px -10px rgb(30 50 30 / .3)}
+.ride .h{display:flex;align-items:center;gap:10px}
+.ride .h img{width:40px;height:40px}
+.ride .h b{display:block;font:500 17px var(--serif);color:var(--ink)}
+.ride .h small{font-size:12.5px;color:var(--subtle)}
+.ride .f{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;color:var(--strong)}
+.ride .f i{color:var(--brand);font-size:17px}
+.ride .two{display:flex;gap:8px;margin-top:12px}
+.ride .two button{flex:1;height:42px;border-radius:999px;font:500 15px var(--serif);background:var(--field);color:var(--ink)}
+.ride .two button.go{background:var(--brand);color:#fff}
+/* C1 (20 Nov US): the third answer, and the confirmation the card becomes */
+.ride .reply{display:block;width:100%;margin-top:8px;height:36px;border-radius:999px;background:transparent;color:var(--brand);font:500 14px var(--serif)}
+.ride .conf{margin-top:12px;padding:12px;border-radius:14px;background:#eaf3ec}
+.ride .conf .ch{display:flex;align-items:center;gap:8px;font:600 14.5px Inter,system-ui,sans-serif;color:var(--brand)}
+.ride .conf .ch i{font-size:19px}
+.ride .conf .f{margin-top:6px;font-size:13px}
+.ride .f.wait{margin-top:12px;padding:10px 12px;border-radius:12px;background:#f3efe6;color:var(--subtle);font-weight:600;font-size:13px}
+.ride .f.wait .spin{width:14px;height:14px;border-radius:50%;border:2px solid #cfc8b8;border-top-color:var(--brand);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* C2: the shared turns, one line each */
+.ride .sch{margin-top:12px;border-radius:12px;background:#f6f3ec;overflow:hidden}
+.ride .sch-r{display:flex;justify-content:space-between;padding:7px 12px;font-size:13px;border-top:1px solid #ebe5d9}
+.ride .sch-r:first-child{border-top:0}
+.ride .sch-r b{font-weight:600;color:var(--ink)}
+.ride .sch-r.you b{color:var(--brand)}
+/* the "when could you drive?" sheet (Ahmad, 21 Nov) */
+.tsheet{position:absolute;inset:0;z-index:30}
+.ts-scrim{position:absolute;inset:0;background:rgb(0 0 0 / .32)}
+.ts-box{position:absolute;left:0;right:0;bottom:0;padding:10px 20px 30px;border-radius:24px 24px 0 0;background:var(--bg);box-shadow:0 -10px 30px rgb(0 0 0 / .18)}
+.ts-grab{display:block;width:38px;height:5px;margin:0 auto 14px;border-radius:3px;background:#d4cec2}
+.ts-box b{display:block;font:500 21px var(--serif);color:var(--ink)}
+.ts-box p{margin:6px 0 14px;font-size:13.5px;line-height:1.4;color:var(--subtle)}
+/* Ahmad, 21 Nov: say up front that more than one time can be picked */
+.ts-multi{display:flex;align-items:center;gap:6px;margin:0 0 8px;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.02em;color:var(--brand)}
+.ts-multi i{font-size:16px}
+.ts-times{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ts-times button{position:relative}
+.ts-times button.on::after{content:"✓";position:absolute;top:50%;right:12px;translate:0 -50%;width:18px;height:18px;border-radius:50%;background:var(--brand);color:#fff;font:700 11px/18px Inter,system-ui,sans-serif;text-align:center}
+.ts-times button{height:46px;border-radius:14px;background:#fff;border:1.5px solid #e2ddd2;font:600 15px Inter,system-ui,sans-serif;color:var(--ink)}
+.ts-times button.on{border-color:var(--brand);background:#eaf3ec;color:var(--brand)}
+.ts-send{display:block;width:100%;height:50px;margin-top:16px;border-radius:999px;background:var(--brand);color:#fff;font:500 16px var(--serif)}
+.ts-send:disabled{opacity:.45}
+.ts-none{display:block;width:100%;height:42px;margin-top:6px;background:transparent;color:var(--subtle);font:500 14px var(--serif)}
+.compact-ride{--line:#dfe9e1}
+.ride.done{border-color:var(--brand);background:#f3f8f4}
+.comp{flex:none;margin:10px 12px 30px;height:44px;border-radius:999px;background:#fff;border:1px solid #e6e1d6;display:flex;align-items:center;padding:0 16px;font-size:14px;color:#a49a88}
+
+.view.chat .sprout-log{padding:17px 16px;justify-content:flex-start;overflow:auto;gap:16px}
+.view.chat .sprout-log>*{flex:none}
+.chat .m{gap:9px}.chat .m .av{width:37px;height:37px}
+.chat .m .b{max-width:285px;line-height:1.48;border-radius:13px 13px 13px 4px;background:#ebe6db}
+.chat .m.me .b,.chat .sprout-log .own .bubble{background:#e1e9e2;color:var(--strong);border-radius:13px 13px 4px 13px}
+.chat .sprout-log .own{align-self:flex-end}.chat .sprout-log .own .bubble{padding:9px 12px}.sprout-log .own time{font-size:10px;margin-left:8px}
+#phone:has(.view.chat:not([hidden]))>.home{display:none}
+.compact-ride [hidden],dialog.ride-sheet [hidden]{display:none!important}
+dialog.ride-sheet .av{border-radius:50%;background-position:center;background-size:cover}
+/* iOS Messages, group text */
+.sms{display:flex;flex-direction:column;background:#fff;font-family:var(--ios)}
+.sms .top{flex:none;padding:52px 12px 8px;text-align:center;border-bottom:1px solid #e5e5ea;background:rgb(249 249 249 / .94);position:relative}
+.sms .top .bk{position:absolute;left:12px;top:64px;color:#0a84ff;font-size:24px}
+.sms .avs{display:flex;justify-content:center}
+.sms .avs i{width:44px;height:44px;border-radius:50%;border:2px solid #fff;margin-left:-10px;background:center/cover #ccc}
+.sms .avs i:first-child{margin-left:0}
+.sms .top b{display:block;margin-top:3px;font-size:12px;font-weight:500;color:#111}
+.sms .top small{font-size:11px;color:#8e8e93}
+.sms .log{gap:3px;padding:12px 12px 0}
+.sms .stamp{align-self:center;margin:8px 0 6px;font-size:11px;color:#8e8e93}
+.sms .who{margin:6px 0 1px 44px;font-size:11px;color:#8e8e93}
+.sms .row{display:flex;gap:8px;align-items:flex-end}
+.sms .row .av{width:30px;height:30px;border-radius:50%;background:center/cover #ccc;flex:none}
+.sms .row .av.blank{visibility:hidden}
+.sms .bb{max-width:74%;padding:8px 12px;border-radius:18px;background:#e9e9eb;color:#000;font-size:15.5px;line-height:1.3}
+.sms .row.me{justify-content:flex-end}.sms .row.me .bb{background:#34c759;color:#fff}
+.sms .bb a{color:inherit;text-decoration:underline}
+.sms .kind{align-self:center;margin:2px 0 8px;font-size:11px;color:#8e8e93}
+.quick{flex:none;display:flex;gap:8px;padding:10px 12px 0;overflow-x:auto}
+.quick button{flex:none;padding:9px 14px;border-radius:18px;border:1px solid #c7c7cc;font-size:14.5px;color:#0a84ff;background:#fff}
+.sms .comp{border-radius:20px;border:1px solid #c7c7cc;margin:10px 12px 30px;height:38px;color:#8e8e93;font-family:var(--ios)}
+
+.in{animation:inn .45s cubic-bezier(.2,1,.3,1) both}
+@keyframes inn{from{opacity:0;transform:translateY(12px)}}
+.nudge{animation:ring 1.6s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgb(24 99 56 / .45)}70%,100%{box-shadow:0 0 0 10px rgb(24 99 56 / 0)}}
+.quick .nudge{animation-name:ringb}
+@keyframes ringb{0%{box-shadow:0 0 0 0 rgb(10 132 255 / .45)}70%,100%{box-shadow:0 0 0 10px rgb(10 132 255 / 0)}}
+/* linked (?link=): the composer is a real field */
+.comp.lk input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:#111;outline:none}
+.sms .comp.lk input{font-family:var(--ios)}
+</style>
+<!--SHARED_PUSH-->
+<!--THREAD_RUNTIME-->
+</head>
+<body>
+<div id="phone" aria-live="polite"></div>
+<!--RIDE_PARTS-->
+<script>
+(() => {
+  const A = '/assets/';
+  const v = new URLSearchParams(location.search).get('v') || 'carpool-chat';
+  const phone = document.getElementById('phone');
+  const sb = light => `<div class="sb${light ? ' light' : ''}"><span>${light ? '' : '9:41'}</span><span><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-wifi-high"></i><i class="ph-fill ph-battery-full"></i></span></div>`;
+  const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
+  const pushNote = ({ av, photo, ...message }) => window.SproutPush.card({
+    ...message, photo, contact:av === 'contact', group:av === 'group'
+  });
+  const lockView = (time, content = '') => el(`<section class="view lock fam push-lock">${window.SproutPush.shell({
+    date:'Monday, July 27', time, content
+  })}</section>`);
+  /* the sample rows' pushes: "<b>Title</b><br>body" → Figma's parts */
+  const fromText = (push, av, photo) => { const m = /^<b>(.*?)<\/b><br>([\s\S]*)$/.exec(push.text) || [0, push.app, push.text]; return pushNote({ av, photo, title:m[1], body:m[2] }); };
+  /* the answer to tap pulses (a floating hint covered the buttons) */
+  const hint = on => phone.querySelectorAll('[data-yes]').forEach(b => b.classList.toggle('nudge', !!on));
+  const TONY = A + 'tony.webp', PRIYA = A + 'priya.webp', SPROUT = A + 'app-icon-180.png', ALEX = A + 'sitters/woman.webp', CLOVER = A + 'assist-clover.webp';
+
+  const tl = m => { const h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
+  const teamRequest = {
+    riders:'Jake', kids:[{n:'Jake', age:5, cls:'Miss Poole’s class', img:A + 'jake.webp'}],
+    day:'Sat, Aug 1', at:{m:570,l:'9:30 AM'}, duration:35, dist:'0.8 mi from you',   // 27.6 mi to Cedar Park on the highway, so 35 min, not 12 (7 Dec)
+    pickup:{label:'Banks Court', address:'10212 Banks Court, Austin', c:[30.19312,-97.82743]},
+    dropoff:{label:'Lakeline Park', address:'1200 Lakeline Boulevard, Cedar Park', c:[30.50352,-97.80112]},
+  };
+  // OSRM road geometry for the two saved demo routes. Edited pins still show their actual locations.
+  const demoRoutes = {
+    '30.19312,-97.82743/30.22781,-97.81874':{miles:4.0,points:[[30.19302,-97.827491],[30.194652,-97.830861],[30.195042,-97.830599],[30.196228,-97.829099],[30.198528,-97.827447],[30.199045,-97.825324],[30.199327,-97.821829],[30.200721,-97.81932],[30.20724,-97.815316],[30.208196,-97.817955],[30.21394,-97.830147],[30.22941,-97.82036],[30.228085,-97.818602]]},
+    '30.19312,-97.82743/30.50352,-97.80112':{miles:27.6,points:[[30.19302,-97.827491],[30.195042,-97.830599],[30.198528,-97.827447],[30.200721,-97.81932],[30.20724,-97.815316],[30.214411,-97.831463],[30.219732,-97.836209],[30.236548,-97.823601],[30.244248,-97.80813],[30.256962,-97.799635],[30.269825,-97.775209],[30.279635,-97.767287],[30.298154,-97.758187],[30.337066,-97.755261],[30.378653,-97.739308],[30.392631,-97.746348],[30.409524,-97.745114],[30.422935,-97.748008],[30.437431,-97.775968],[30.447416,-97.789929],[30.483999,-97.804429],[30.496571,-97.802796],[30.502591,-97.807894],[30.503475,-97.811831],[30.503465,-97.801065]]},
+  };
+  /* Tony, 7 Dec: the approved card is Direction B, the route map on the card (ride-card-concepts.html, MAP_CARD).
+     No Ride details sheet: map, distance + drive, pickup, drop-off, open state, the two answers and Reply. */
+  function addCompactRide(view, request, reply){
+    view.classList.add('ride-thread');
+    const card = document.querySelector('#ride-parts').content.cloneNode(true).querySelector('.ride');
+    card.classList.add('compact-ride');
+    const pickup = request.pickup || {label:request.from,address:request.pickAddr};
+    const dropoff = request.dropoff || {label:request.to};
+    const road = demoRoutes[[pickup.c,dropoff.c].join('/')];
+    const kids = request.kids || [];
+    const names = kids.map(k => k.age ? k.n + ', ' + k.age : k.n).join(' and ') || request.riders;
+    const distance = (request.dist || '').split(' · ')[0];
+    /* "10212 Banks Court" when the label is part of the address, else "Lakeline Park, 1200 Lakeline Boulevard" */
+    const place = stop => !stop.address ? stop.label : stop.address.includes(stop.label) ? stop.address.split(',')[0] : stop.label + ', ' + stop.address.split(',')[0];
+    card.querySelector('.h b').textContent = 'Ride for ' + names;
+    card.querySelector('.h small').textContent = request.day + ' · From Tony';
+    const [far, pick, drop] = card.querySelectorAll('.f');
+    const drive = [request.duration && request.duration + ' min drive', road && road.miles + ' mi'].filter(Boolean).join(', ');
+    far.lastChild.textContent = [distance, drive].filter(Boolean).join(' · ');
+    far.hidden = !far.lastChild.textContent;
+    const map = card.querySelector('[data-ride-map]');
+    const hasMap = [pickup,dropoff].every(s => Array.isArray(s.c) && s.c.length===2 && s.c.every(Number.isFinite));
+    map.hidden = !hasMap;
+    map.setAttribute('aria-label','Pickup and drop-off locations');
+    const route = {
+      pickup:{c:pickup.c,photo:A+'tony.webp',lbl:'Pickup'},
+      drop:{c:dropoff.c,photo:A+(request.act === 'school' ? 'la-school.webp' : 'illus/carpool.webp'),lbl:'Drop-off'},
+      ride:road?.points || [],leg:[],
+    };
+    const [no,yes] = card.querySelectorAll('.two button');
+    no.dataset.no=''; yes.dataset.yes='';
+    const replyBtn = card.querySelector('.reply');
+    replyBtn.textContent = 'Reply to Tony'; replyBtn.dataset.reply = '';
+    replyBtn.onclick = reply;
+    function setPickup(at){
+      const arrival = request.duration ? '~' + tl(at.m + request.duration) : '';
+      pick.lastChild.textContent = 'Pick up ' + at.l + ' at ' + place(pickup);
+      drop.lastChild.textContent = 'Drop off ' + (arrival ? arrival + ' ' : '') + 'at ' + place(dropoff);
+      no.textContent = 'Can’t at ' + at.l.replace(/ [AP]M$/,'');
+    }
+    setPickup(request.at);
+    view.querySelector('.log').append(card);
+    if (hasMap) {
+      let size = '';
+      const fit = () => { const now = map.clientWidth + 'x' + map.clientHeight; if (!map.clientWidth || now === size) return; size = now; rideMap(map, route); };
+      new ResizeObserver(fit).observe(map);
+      map.querySelector('.dnrecenter').onclick = () => rideMap(map, route);
+    }
+    return setPickup;
+  }
+  const S = {
+    'carpool-chat': {
+      who: 'Priya Shah, Leo’s mom, on Jake’s SSC team',
+      push: { app: 'Sprout', icon: SPROUT, when: 'now', text: '<b>Jake’s team</b><br>Tony needs a ride for Jake on Saturday at 9:30 AM. Can you help?' },
+      thread() {
+        return el(`<section class="view chat">
+          <div class="log">
+            <div class="m"><span class="av" style="background-image:url(${A}aisha.webp)"></span><div class="b"><small>Aisha · Ava’s mom</small>Great game last week, kids!</div></div>
+            <div class="m in"><span class="av" style="background-image:url(${TONY})"></span><div class="b"><small>Tony · Jake’s dad</small>Hi everyone! Could anyone near us take Jake from home to soccer at Lakeline Park on Sat, Aug 1 at 9:30 AM? We’re on Banks Court. Happy to return the favor!</div></div>
+
+          </div></section>`);
+      },
+      /* C1 (Tony, 20 Nov US): "There should be those pre-automated selections... confirm, I can't, or reply. If they hit
+         confirm, there needs to be that confirmation widget... saved to your calendars." The ride card becomes the
+         confirmation: who you're driving, when, where, and that it's on your calendar. */
+      yes(view, at = '9:30 AM', moved) {
+        const card = view.querySelector('.ride');
+        card.classList.add('done');
+        card.querySelector('[data-reply]')?.remove();
+        if (moved) { const [hour, minute] = at.split(' ')[0].split(':').map(Number); updateTeamTime({l:at,m:hour*60+minute}); }
+        (card.querySelector('.two') || card.querySelector('.wait')).replaceWith(el(`<div class="conf in"><div class="ch"><i class="ph-fill ph-check-circle"></i>You’re driving Jake</div>
+          <div class="f"><i class="ph ph-clock"></i>Pick up at ${at} · 10212 Banks Court</div>
+          <div class="f"><i class="ph ph-flag-checkered"></i>Drop off at Lakeline Park</div>
+          <div class="f"><i class="ph ph-calendar-check"></i>Added to your calendar · reminder at ${{ '9:30 AM':'9:00 AM', '9:45 AM':'9:15 AM', '10:00 AM':'9:30 AM', '9:00 AM':'8:30 AM', '10:15 AM':'9:45 AM' }[at]}</div></div>`));
+        const log = view.querySelector('.log');
+        /* no reply typed for Priya: Sprout never writes a template message as her (Tony on the playdate, same rule) */
+        setTimeout(() => { log.append(el(`<div class="sys in"><i class="ph-fill ph-car-profile"></i>${moved ? `Tony moved pickup to ${at} · you’re driving Jake` : 'Priya is driving Jake · Tony was told'}</div>`));
+          log.append(el(`<div class="m in"><span class="av" style="background-image:url(${TONY})"></span><div class="b"><small>Tony · Jake’s dad</small>Thank you Priya! He’ll be ready at ${at.replace(' AM', '')}.</div></div>`)); }, 900);
+      },
+      /* Ahmad, 21 Nov: "Can't" at the asked time usually means "I could at another time". Can't at 9:30 opens a time
+         sheet: tick the times you could drive and Tony can move the pickup to fit; or say you can't drive at all. */
+      no(view) {
+        const T = ['9:00 AM', '9:45 AM', '10:00 AM', '10:15 AM'], on = new Set();
+        const sheet = el(`<div class="tsheet"><div class="ts-scrim"></div><div class="ts-box in">
+            <span class="ts-grab"></span>
+            <b>When could you drive Jake?</b>
+            <p>Sat, Aug 1 · Banks Court to Lakeline Park. Tony can move the pickup to fit you.</p>
+            <div class="ts-multi"><i class="ph ph-checks"></i>Pick all that work</div>
+            <div class="ts-times">${T.map(t => `<button type="button" data-t="${t}">${t}</button>`).join('')}</div>
+            <button type="button" class="ts-send" disabled>Pick a time</button>
+            <button type="button" class="ts-none">I can’t drive this time</button></div></div>`);
+        view.append(sheet);
+        const send = sheet.querySelector('.ts-send'), close = () => sheet.remove();
+        sheet.querySelector('.ts-scrim').onclick = close;
+        sheet.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+          on.has(b.dataset.t) ? on.delete(b.dataset.t) : on.add(b.dataset.t); b.classList.toggle('on', on.has(b.dataset.t));
+          const picked = T.filter(t => on.has(t));
+          /* Ahmad, 21 Nov: the button doesn't list the times (four made it wrap); the ticks already say which */
+          send.disabled = !picked.length; send.textContent = !picked.length ? 'Pick a time' : picked.length > 1 ? 'I can drive at these times' : 'I can drive at this time';
+        });
+        sheet.querySelector('.ts-none').onclick = () => { close(); view.querySelector('.ride [data-reply]')?.remove();
+          view.querySelector('.ride .two').replaceWith(el(`<div class="f in" style="margin-top:12px;color:var(--subtle)"><i class="ph ph-x-circle"></i>You said you can’t. Only Tony sees it.</div>`)); };
+        send.onclick = () => {
+          const picked = T.filter(t => on.has(t)); if (!picked.length) return;
+          close(); view.querySelector('.ride [data-reply]')?.remove();
+          view.querySelector('.ride .two').replaceWith(el(`<div class="f wait in"><span class="spin"></span>You offered ${picked.join(' or ')} · waiting on Tony</div>`));
+          const log = view.querySelector('.log');
+          log.append(el(`<div class="sys in"><i class="ph ph-clock"></i>You told Tony you could drive at ${picked.join(' or ')}</div>`));
+          /* the demo plays Tony's side: he moves the pickup to her first time */
+          setTimeout(() => this.yes(view, picked[0], true), 2200);
+        };
+      },
+      reply(view) {
+        const log = view.querySelector('.log');
+        log.append(el(`<div class="m me in"><div class="b">I might be able to! Is 9:45 okay? Leo’s game is at 10.</div></div>`));
+      },
+    },
+    /* C2 (Tony, 20 Nov US): a regular carpool is asked one family at a time, in Sprout. Aisha was second on Tony's list
+       (Priya couldn't). She answers on the card; when Tony shares the turns she gets the schedule, on her calendar. */
+    'carpool-regular': {
+      who: 'Aisha Khan, Ava’s mom. Asked in Sprout, second on Tony’s list',
+      push: { app: 'Sprout', icon: SPROUT, when: 'now', text: '<b>Tony Martin</b><br>Want to share Jake’s rides to soccer? Saturdays through Oct 31, we’d take turns driving.' },
+      thread() {
+        return el(`<section class="view chat">
+          <div class="log">
+            <div class="m in"><span class="av" style="background-image:url(${TONY})"></span><div class="b">Hi Aisha! Want to share Jake’s rides from home to soccer at Lakeline Park? Saturdays through Oct 31, pickup at 9:30 AM, one way. We’d take turns driving. Tony</div></div>
+            <div class="ride in" style="animation-delay:.25s"><div class="h"><img src="${A}illus/carpool.webp" alt=""><div><b>Regular carpool</b><small>Saturdays · 9:30 AM · through Oct 31</small></div></div>
+              <div class="f"><i class="ph ph-map-pin"></i>Banks Court to Lakeline Park, one way</div>
+              <div class="f"><i class="ph ph-arrows-left-right"></i>Two families, you take turns</div>
+              <div class="f"><i class="ph ph-navigation-arrow"></i>1.4 mi from you · Ava plays too</div>
+              <div class="two"><button data-no>Can’t this season</button><button class="go" data-yes>We’re in</button></div>
+              <button class="reply" data-reply>Reply to Tony</button></div>
+          </div></section>`);
+      },
+      yes(view) {
+        const card = view.querySelector('.ride');
+        card.querySelector('[data-reply]')?.remove();
+        card.querySelector('.two').replaceWith(el(`<div class="f wait in"><span class="spin"></span>You’re in · Tony is setting the turns</div>`));
+        const log = view.querySelector('.log');
+        setTimeout(() => {
+          card.querySelector('.wait').replaceWith(el(`<div class="f in" style="margin-top:12px;color:var(--brand);font-weight:600"><i class="ph-fill ph-check-circle"></i>You’re in</div>`));
+          log.append(el(`<div class="sys in"><i class="ph-fill ph-car-profile"></i>Tony shared the schedule</div>`));
+          const T = ['Sat, Aug 1', 'Sat, Aug 8', 'Sat, Aug 15', 'Sat, Aug 22', 'Sat, Aug 29', 'Sat, Sep 5'];
+          log.append(el(`<div class="ride done in"><div class="h"><img src="${A}illus/carpool.webp" alt=""><div><b>Jake and Ava’s carpool</b><small>Saturdays · 9:30 AM · Home to Lakeline Park</small></div></div>
+            <div class="sch">${T.map((d, i) => `<div class="sch-r${i % 2 ? ' you' : ''}"><span>${d}</span><b>${i % 2 ? 'You' : 'Tony'}</b></div>`).join('')}</div>
+            <div class="f" style="font-size:12.5px;color:var(--subtle)">Then the same order through Sat, Oct 31 · 14 rides</div>
+            <div class="conf"><div class="ch"><i class="ph-fill ph-calendar-check"></i>Your turns are on your calendar</div>
+              <div class="f"><i class="ph ph-bell-ringing"></i>Reminder the night before each of your turns</div>
+              <div class="f"><i class="ph ph-arrows-left-right"></i>Can’t drive one? Ask to swap from the turn</div></div></div>`));
+        }, 1800);
+      },
+      no(view) {
+        view.querySelector('.ride [data-reply]')?.remove();
+        view.querySelector('.ride .two').replaceWith(el(`<div class="f in" style="margin-top:12px;color:var(--subtle)"><i class="ph ph-x-circle"></i>You said you can’t this season. Only Tony sees it.</div>`));
+      },
+      reply(view) { view.querySelector('.log').append(el(`<div class="m me in"><div class="b">Maybe! Could we start in September? Ava has camp on Saturdays in August.</div></div>`)); },
+    },
+    'carpool-text': {
+      who: 'Priya Shah. A group text, so it works even without Sprout',
+      push: { app: 'Messages', icon: 'messages', when: 'now', text: '<b>Tony Martin & Sprout</b><br>Hi Priya! It’s Sprout, texting with Tony Martin. Could you take Jake to soccer on Saturday…' },
+      thread() {
+        return el(`<section class="view sms">${sb()}
+          <div class="top"><i class="ph ph-caret-left bk"></i><div class="avs"><i style="background-image:url(${TONY})"></i><i style="background-image:url(${SPROUT})"></i></div><b>Tony Martin, Sprout ›</b><small>Group text · 3 people</small></div>
+          <div class="log"><span class="kind">Text Message · Today 7:52 AM</span>
+            <span class="who">Sprout</span>
+            <div class="row in"><span class="av" style="background-image:url(${SPROUT})"></span><div class="bb">Hi Priya! It’s Sprout, texting with Tony Martin (he’s on this text too). Could you take Jake from home to soccer at Lakeline Park on Sat, Aug 1 at 9:30 AM? It’s one way. Just reply here.</div></div>
+          </div>
+          <div class="quick"><button data-yes>Yes, I can take him</button><button data-no>Sorry, not this time</button></div>
+          <div class="comp">Text Message</div></section>`);
+      },
+      yes(view) {
+        view.querySelector('.quick').remove();
+        const log = view.querySelector('.log');
+        log.append(el(`<div class="row me in"><div class="bb">Yes, I can take him! Leo’s going anyway.</div></div>`));
+        setTimeout(() => {
+          log.append(el(`<span class="who in">Sprout</span>`));
+          log.append(el(`<div class="row in"><span class="av" style="background-image:url(${SPROUT})"></span><div class="bb">Thanks Priya! You’re driving Jake on Sat, Aug 1 at 9:30 AM. Pickup at 10212 Banks Court, Austin. Add it to your calendar: <a>sprout.link/r/8KQ2</a></div></div>`));
+        }, 900);
+        setTimeout(() => {
+          log.append(el(`<span class="who in">Tony Martin</span>`));
+          log.append(el(`<div class="row in"><span class="av" style="background-image:url(${TONY})"></span><div class="bb">Thank you so much! He’ll be ready at 9:30.</div></div>`));
+        }, 1900);
+      },
+      no(view) {
+        view.querySelector('.quick').remove();
+        const log = view.querySelector('.log');
+        log.append(el(`<div class="row me in"><div class="bb">Sorry, not this time!</div></div>`));
+        setTimeout(() => { log.append(el(`<span class="who in">Sprout</span>`)); log.append(el(`<div class="row in"><span class="av" style="background-image:url(${SPROUT})"></span><div class="bb">No problem, thanks for letting us know! I’ll ask another family.</div></div>`)); }, 900);
+      },
+    },
+    'sitter-text': {
+      who: 'Alex, the sitter. A group text, no app needed',
+      push: { app: 'Messages', icon: 'messages', when: 'now', text: '<b>Tony Martin & Sprout</b><br>Hi Alex! It’s Sprout, texting with Tony Martin. Are you free to watch Maya and Jake on Friday…' },
+      thread() {
+        return el(`<section class="view sms">${sb()}
+          <div class="top"><i class="ph ph-caret-left bk"></i><div class="avs"><i style="background-image:url(${TONY})"></i><i style="background-image:url(${SPROUT})"></i></div><b>Tony Martin, Sprout ›</b><small>Group text · 3 people</small></div>
+          <div class="log"><span class="kind">Text Message · Today 4:10 PM</span>
+            <span class="who">Sprout</span>
+            <div class="row in"><span class="av" style="background-image:url(${SPROUT})"></span><div class="bb">Hi Alex! It’s Sprout, texting with Tony Martin (he’s on this text too). Are you free to watch Maya (7) and Jake (5) on Fri, Jul 31, 6–10 PM? Just reply here.</div></div>
+          </div>
+          <div class="quick"><button data-yes>Yes, I’m free! $25/hr</button><button data-no>Sorry, I can’t that night</button></div>
+          <div class="comp">Text Message</div></section>`);
+      },
+      yes(view) {
+        view.querySelector('.quick').remove();
+        const log = view.querySelector('.log');
+        log.append(el(`<div class="row me in"><div class="bb">Yes, I’m free! $25/hr</div></div>`));
+        setTimeout(() => { log.append(el(`<span class="stamp in">Tony booked you · 4:18 PM</span>`)); log.append(el(`<span class="who in">Sprout</span>`));
+          log.append(el(`<div class="row in"><span class="av" style="background-image:url(${SPROUT})"></span><div class="bb">Great, you’re booked! Fri, Jul 31, 6–10 PM for Maya (7) and Jake (5). We’re at 10212 Banks Court, Austin. Bedtime 8:30. Maya reads first; Jake sleeps with the hall light on.</div></div>`)); }, 1000);
+        setTimeout(() => { log.append(el(`<div class="row in"><span class="av blank"></span><div class="bb">When you’re done, Tony pays you right here in Sprout. See you Friday!</div></div>`)); }, 1900);
+        setTimeout(() => { log.append(el(`<span class="who in">Tony Martin</span>`)); log.append(el(`<div class="row in"><span class="av" style="background-image:url(${TONY})"></span><div class="bb">Thanks Alex, the kids are excited!</div></div>`)); }, 2700);
+      },
+      no(view) {
+        view.querySelector('.quick').remove();
+        const log = view.querySelector('.log');
+        log.append(el(`<div class="row me in"><div class="bb">Sorry, I can’t that night!</div></div>`));
+        setTimeout(() => { log.append(el(`<span class="who in">Sprout</span>`)); log.append(el(`<div class="row in"><span class="av" style="background-image:url(${SPROUT})"></span><div class="bb">No worries, thanks Alex! I’ll let Tony know.</div></div>`)); }, 900);
+      },
+    },
+  };
+  const LINK = new URLSearchParams(location.search).get('link');
+  if (LINK && 'BroadcastChannel' in window) return linked();
+  const s = S[v] || S['carpool-chat'];
+  /* 1 · the lock screen with the notification */
+  const lock = lockView('7:52', {
+    'carpool-chat':fromText(s.push, 'group', A + 'ssc-logo.webp'),
+    'carpool-regular':fromText(s.push, 'person', TONY)
+  }[v] || fromText(s.push, 'contact', TONY));
+  let updateTeamTime;
+  const thread = s.thread(); thread.hidden = true;
+  if (thread.matches('.chat')) {
+    const group = v !== 'carpool-regular';
+    const ui = window.mountSproutThread(thread, thread.querySelector('.log'), {
+      title:group ? 'Jake’s team' : 'Tony Martin', subtitle:group ? 'SSC Kids · U6 Blue · 12 families' : 'Jake’s dad · Jake’s team',
+      photo:group ? A + 'ssc-logo.webp' : TONY, direct:!group,
+    });
+    if (group) updateTeamTime = addCompactRide(thread,teamRequest,() => ui.input.focus());
+    else thread.querySelector('[data-reply]').onclick = () => ui.input.focus();
+  }
+  phone.append(lock, thread, el('<span class="home"></span>'));
+  phone.querySelector('.home').classList.add('light');
+  const open = () => { lock.hidden = true; thread.hidden = false; phone.querySelector('.home').classList.remove('light'); hint(true); };
+  lock.querySelector('.pn').onclick = open;
+  thread.querySelectorAll('[data-yes]').forEach(b => b.onclick = () => { hint(false); s.yes(thread); });
+  thread.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { hint(false); s.no(thread); });
+  if (!thread.matches('.chat')) thread.querySelectorAll('[data-reply]').forEach(b => b.onclick = () => { hint(false); s.reply && s.reply(thread); });
+  /* in the presentation page the phones play on their own if nobody taps: open after 3 s */
+  if (new URLSearchParams(location.search).get('auto') !== '0') setTimeout(() => { if (!lock.hidden) open(); }, 3200);
+
+  /* Ahmad, 22 Nov: ?link=<id>, from /other-side/. This phone waits on the lock screen for what Tony actually sends
+     (a team chat post, a group text, an ask in Sprout, a sitter text), becomes that person's phone, and sends their
+     answers back to Tony's phone. Only words someone typed show as their message; Sprout's texts are Sprout's. */
+  function linked(){
+    const ch = new BroadcastChannel('sprout-link-' + LINK), send = m => ch.postMessage(m);
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+
+    let ask = null, view = null, lock = null, updateRideTime;
+    const reset = () => {
+      phone.innerHTML = '';
+      /* row 06 (class group): same clock as the class parents' lock screens (Ahmad, 25 Nov) */
+      lock = lockView(LINK === 'sc6' ? '9:41' : '7:52');
+      phone.append(lock, el('<span class="home light"></span>'));
+      view = null;
+    };
+    reset();
+    const sms = () => ask.kind === 'text' || ask.kind === 'sitter';
+    const add = node => { const log = view.querySelector('.log'); log.append(node); log.scrollTop = log.scrollHeight; };
+    const smsFrom = (from, text, href) => {
+      add(el(`<span class="who in">${from}</span>`)); const r = el(`<div class="row in"><span class="av" style="background-image:url(${from === 'Sprout' ? SPROUT : TONY})"></span><div class="bb"></div></div>`);
+      const bb = r.querySelector('.bb'), m = href && /sprout\.app\/\S+/.exec(text);
+      /* Ahmad, 22 Nov: the payout link is tappable and opens the sitter's payout page */
+      if (m) { bb.append(text.slice(0, m.index)); const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m[0]; bb.append(a, text.slice(m.index + m[0].length)); }
+      else bb.textContent = text;
+      add(r);
+    };
+    const smsMine = text => { const r = el('<div class="row me in"><div class="bb"></div></div>'); r.querySelector('.bb').textContent = text; add(r); };
+    const fromTony = text => {
+      if (sms()) return smsFrom('Tony Martin', text);
+      const m = el(`<div class="m in"><span class="av" style="background-image:url(${TONY})"></span><div class="b"><small>${ask.kind === 'chat' ? 'Tony · Jake’s dad' : 'Tony'}</small></div></div>`);
+      m.querySelector('.b').append(document.createTextNode(text)); add(m);
+    };
+    const mine = text => { const m = el('<div class="m me in"><div class="b"></div></div>'); m.querySelector('.b').textContent = text; add(m); };
+    const sys = (icon, html) => add(el(`<div class="sys in"><i class="${icon}"></i>${html}</div>`));
+    const composer = ph => `<form class="comp lk"><input placeholder="${ph}" aria-label="${ph}" autocomplete="off"></form>`;
+    const card = () => view.querySelector('.ride');
+    const setState = node => { const c = card(); c.querySelector('[data-reply]')?.remove(); c.querySelector('.state')?.remove(); (c.querySelector('.two') || c.querySelector('[data-st]')).replaceWith(node); };
+    const state = (html, cls = 'f in') => { const n = el(`<div class="${cls}" data-st style="margin-top:12px">${html}</div>`); setState(n); };
+
+    /* the four threads */
+    const regularCard = a => el(`<div class="ride in" style="animation-delay:.25s"><div class="h"><img src="${A}illus/carpool.webp" alt=""><div><b>${esc(a.title)}</b><small>${esc(a.when)}</small></div></div>
+      <div class="f"><i class="ph ph-map-pin"></i>${esc(a.route)}</div>
+      <div class="f"><i class="ph ph-arrows-left-right"></i>Two families, you take turns</div>
+      <div class="f"><i class="ph ph-navigation-arrow"></i>${esc(a.dist)}</div>
+      <div class="two"><button data-no>Can’t this season</button><button class="go" data-yes>We’re in</button></div>
+      <button class="reply" data-reply>Reply to Tony</button></div>`);
+    const build = a => {
+      if (sms()) {
+        const quick = a.kind === 'sitter' ? [`Yes, I’m free!${a.rate ? '' : ' I charge $25/hr.'}`, 'Sorry, I can’t that night!'] : [`Yes, I can take ${a.riders}!`, 'Sorry, not this time!'];
+        view = el(`<section class="view sms">${sb()}
+          <div class="top"><i class="ph ph-caret-left bk"></i><div class="avs"><i style="background-image:url(${TONY})"></i><i style="background-image:url(${SPROUT})"></i></div><b>Tony Martin, Sprout ›</b><small>Group text · 3 people</small></div>
+          <div class="log"><span class="kind">Text Message · Today ${a.kind === 'sitter' ? '4:10 PM' : '7:52 AM'}</span></div>
+          <div class="quick"><button data-yes></button><button data-no></button></div>${composer('Text Message')}</section>`);
+        view.querySelector('[data-yes]').textContent = quick[0]; view.querySelector('[data-no]').textContent = quick[1];
+        phone.insertBefore(view, phone.querySelector('.home'));
+        smsFrom('Sprout', a.text);
+        const answer = (t, text) => {
+          view.querySelector('.quick')?.remove(); smsMine(text); send({ t, text });
+          if (t === 'no') setTimeout(() => smsFrom('Sprout', a.kind === 'sitter' ? `No worries, thanks ${a.who.n}! I’ll let Tony know.` : 'No problem, thanks for letting us know! I’ll ask another family.'), 900);
+        };
+        view.querySelector('[data-yes]').onclick = () => { hint(false); answer('yes', quick[0]); };
+        view.querySelector('[data-no]').onclick = () => { hint(false); answer('no', quick[1]); };
+      } else {
+        const chat = a.kind === 'chat', ride = chat || a.kind === 'dm';
+        view = el(`<section class="view chat">
+          <div class="log"></div></section>`);
+        phone.insertBefore(view, phone.querySelector('.home'));
+        fromTony(a.text);
+        if (!ride) add(regularCard(a));
+        const ui = window.mountSproutThread(view, view.querySelector('.log'), {
+          title:chat ? a.chat : 'Tony Martin', subtitle:chat ? a.size : 'Jake’s dad', direct:!chat,
+          photo:chat ? (a.act === 'soccer' ? A + 'ssc-logo.webp' : SPROUT) : TONY,
+          send:text => { mine(text); send({ t:'text', text }); },
+        });
+        if (ride) updateRideTime = addCompactRide(view,a,() => ui.input.focus());
+        else view.querySelector('[data-reply]').onclick = () => ui.input.focus();
+        view.querySelector('[data-yes]').onclick = () => {
+          hint(false);
+          if (ride) confirmRide(a.at, false); else state('<span class="spin"></span>You’re in · Tony is setting the turns', 'f wait in');
+          send({ t:'yes' });
+        };
+        view.querySelector('[data-no]').onclick = () => { hint(false); if (ride) whenCould(a); else { state('<i class="ph ph-x-circle"></i>You said you can’t this season. Only Tony sees it.'); card().querySelector('[data-st]').style.color = 'var(--subtle)'; send({ t:'no' }); } };
+      }
+      view.hidden = true;
+      if (sms()) view.querySelector('form').onsubmit = e => {
+        e.preventDefault();
+        const i = view.querySelector('form input'), text = i.value.trim();
+        if (!text) return;
+        if (sms()) smsMine(text); else mine(text);
+        i.value = ''; i.blur(); send({ t:'text', text });
+      };
+    };
+    const confirmRide = (at, moved) => {
+      const c = card(); c.classList.add('done');
+      updateRideTime(at);
+      setState(el(`<div class="conf in" data-st><div class="ch"><i class="ph-fill ph-check-circle"></i>You’re driving ${esc(ask.riders)}</div>
+        <div class="f"><i class="ph ph-clock"></i>Pick up at ${at.l} · ${esc(ask.pickAddr)}</div>
+        <div class="f"><i class="ph ph-flag-checkered"></i>Drop off at ${esc(ask.to)}</div>
+        ${ask.back ? `<div class="f"><i class="ph ph-arrow-left"></i>Back at ${ask.back}</div>` : ''}
+        <div class="f"><i class="ph ph-calendar-check"></i>Added to your calendar · reminder at ${tl(at.m - 30)}</div></div>`));
+      if (moved) sys('ph ph-clock', `Tony moved pickup to ${at.l} · you’re driving ${esc(ask.riders)}`);
+    };
+    /* "Can't at 9:30": tick the times you could drive (Ahmad, 21 Nov), or say you can't at all */
+    const whenCould = a => {
+      const on = new Set();
+      const sheet = el(`<div class="tsheet"><div class="ts-scrim"></div><div class="ts-box in"><span class="ts-grab"></span>
+        <b>When could you drive ${esc(a.riders)}?</b><p>${esc(a.day)} · ${esc(a.from)} to ${esc(a.to)}. Tony can move the pickup to fit you.</p>
+        <div class="ts-multi"><i class="ph ph-checks"></i>Pick all that work</div>
+        <div class="ts-times">${a.slots.map(s => `<button type="button" data-t="${s.m}">${s.l}</button>`).join('')}</div>
+        <button type="button" class="ts-send" disabled>Pick a time</button><button type="button" class="ts-none">I can’t drive this time</button></div></div>`);
+      view.append(sheet);
+      const go = sheet.querySelector('.ts-send'), close = () => sheet.remove();
+      sheet.querySelector('.ts-scrim').onclick = close;
+      sheet.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+        const m = +b.dataset.t; on.has(m) ? on.delete(m) : on.add(m); b.classList.toggle('on', on.has(m));
+        go.disabled = !on.size; go.textContent = !on.size ? 'Pick a time' : on.size > 1 ? 'I can drive at these times' : 'I can drive at this time';
+      });
+      sheet.querySelector('.ts-none').onclick = () => { close(); state('<i class="ph ph-x-circle"></i>You said you can’t. Only Tony sees it.'); card().querySelector('[data-st]').style.color = 'var(--subtle)'; send({ t:'no' }); };
+      go.onclick = () => {
+        if (!on.size) return;
+        const times = a.slots.filter(s => on.has(s.m)), words = times.map(s => s.l).join(' or ');
+        close(); state(`<span class="spin"></span>You offered ${words} · waiting on Tony`, 'f wait in');
+        sys('ph ph-clock', `You told Tony you could drive at ${words}`);
+        send({ t:'offer', times:times.map(s => s.m) });
+      };
+    };
+    const schedule = m => {
+      card().querySelector('[data-st]')?.replaceWith(el('<div class="f in" data-st style="margin-top:12px;color:var(--brand);font-weight:600"><i class="ph-fill ph-check-circle"></i>You’re in</div>'));
+      sys('ph-fill ph-car-profile', 'Tony shared the schedule');
+      add(el(`<div class="ride done in"><div class="h"><img src="${A}illus/carpool.webp" alt=""><div><b>${esc(m.title)}</b><small>${esc(m.pick)}</small></div></div>
+        <div class="sch">${m.rows.map(r => `<div class="sch-r${r.you ? ' you' : ''}"><span>${esc(r.d)}</span><b>${r.you ? 'You' : 'Tony'}</b></div>`).join('')}</div>
+        ${m.more ? `<div class="f" style="font-size:12.5px;color:var(--subtle)">${esc(m.more)}</div>` : ''}
+        <div class="conf"><div class="ch"><i class="ph-fill ph-calendar-check"></i>Your turns are on your calendar</div>
+          <div class="f"><i class="ph ph-bell-ringing"></i>Reminder the night before each of your turns</div>
+          <div class="f"><i class="ph ph-arrows-left-right"></i>Can’t drive one? Ask to swap from the turn</div></div></div>`));
+    };
+
+    const arrive = a => {
+      ask = a; reset(); build(a);
+      const sm = sms();
+      const note = el(a.kind === 'chat'
+        ? pushNote({ av:a.act === 'soccer' ? 'group' : 'sprout', photo:A + 'ssc-logo.webp', title:esc(a.chat), sub:'Tony · Jake’s dad', body:`Needs a ride for ${esc(a.riders)} on ${esc(a.day)} at ${a.at.l}. Can you help?` })
+        : sm ? pushNote({ av:'contact', photo:TONY, title:'Tony Martin &amp; Sprout', body:esc(a.text) })
+        : a.kind === 'dm' ? pushNote({ av:'person', photo:TONY, title:'Tony Martin', sub:`Ride for ${esc(a.riders)} · ${esc(a.day)}`, body:esc(a.text) })
+        : pushNote({ av:'person', photo:TONY, title:'Tony Martin', sub:esc(a.title), body:esc(a.text) }));
+      lock.querySelector('.lstack').append(note);
+      const v0 = view;
+      const open = () => { if (view !== v0 || !lock.isConnected || lock.hidden) return; lock.hidden = true; view.hidden = false; phone.querySelector('.home').classList.remove('light'); hint(true); };
+      note.onclick = open;
+      setTimeout(open, 3000);
+    };
+    ch.onmessage = e => {
+      const m = e.data;
+      if (m.t === 'ask') { if (m.kind === 'class') return;   /* 25 Nov: row 6's class post is for the class phones, not this one */
+        if (!(ask && ask.kind === m.kind && ask.who.n === m.who.n)) arrive(m); return; }
+      if (!view) return;
+      if (m.t === 'tony-text') fromTony(m.text);
+      if (m.t === 'sms') smsFrom(m.from === 'Sprout' ? 'Sprout' : 'Tony Martin', m.text, m.href);
+      if (m.t === 'moved') { ask.moved = true; confirmRide(m.at, true); }
+      if (m.t === 'kept') { state(`<i class="ph ph-arrow-right"></i>Tony kept ${ask.at.l} and is asking others`); card().querySelector('[data-st]').style.color = 'var(--subtle)'; }
+      if (m.t === 'set') {
+        if (ask.kind === 'text') smsFrom('Sprout', `Thanks ${ask.who.ask}! You’re driving ${ask.riders} on ${ask.day} at ${m.at.l}. Pickup at ${ask.pickAddr}. Add it to your calendar: sprout.link/r/8KQ2`);
+        else if (!ask.moved) sys('ph-fill ph-car-profile', `You’re driving ${esc(ask.riders)} · Tony was told`);
+      }
+      if (m.t === 'covered') { if (m.text && sms()) smsFrom('Sprout', m.text); else sys('ph-fill ph-car-profile', `${esc(m.by)} is driving ${esc(m.riders)} · thanks for checking`); }
+      if (m.t === 'schedule') schedule(m);
+      if (m.t === 'held') { const st = card().querySelector('[data-st]'); if (st) st.innerHTML = '<span class="spin"></span>You’re in · Tony hasn’t shared the turns yet'; }
+    };
+    send({ t:'hello' });
+  }
+})();
+</script>
+</body>
+</html>

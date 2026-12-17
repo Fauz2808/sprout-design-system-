@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Events tab: go alone or together</title>
+<link rel="icon" href="/events/assets/app-icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<style>/* VOICE work: a design research report for Ahmad and Tony, calm and dense
+   IDEA a family's fridge calendar: every source of plans landing in one place
+   PICTURE where a family's events come from today vs. where they could land, drawn as source rows flowing into tabs
+   COLOUR Sprout cream ground, white cards, Sprout green leading, warm sand and soft blue as working colours
+   TYPE Playfair Display for headings, Inter for text (Sprout's own pair)
+   LAYOUT laptop: title + finding across the top, flow picture full width beneath; phone: stacked, picture scrolls sideways */
+:root{color-scheme:light;
+  --bg:#f4f1ea;--surface:#ffffff;--panel:#fbfaf6;--line:#ece7dc;--sand:#efe6d2;
+  --ink:#1e3e2b;--text:#424750;--muted:#776c5b;--green:#186338;--deep:#163a26;
+  --mint:#e2e9e3;--amber:#f3e6cc;--amber-ink:#7a5418;--blue:#e4e9f1;--blue-ink:#2f4f7a;--rose:#f6e3df;--rose-ink:#9b2c22;
+  --shadow:0 1px 2px rgba(30,62,43,.04),0 10px 30px rgba(30,62,43,.07)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:var(--green);text-underline-offset:3px}
+h1,h2,h3,h4{font-family:"Playfair Display",Georgia,serif;color:var(--ink);text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.06;letter-spacing:-.02em;font-weight:600}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.12;font-weight:600;margin-bottom:10px}
+h3{font-size:21px;line-height:1.25;font-weight:600;margin-bottom:6px}
+h4{font-size:17px;font-weight:600;margin-bottom:4px}
+p{margin:0 0 12px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band.alt{background:var(--panel);border-block:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.mark{display:flex;align-items:center;gap:10px;font:600 22px "Playfair Display",Georgia,serif;color:var(--ink)}
+.mark i{width:30px;height:30px;border-radius:9px;background:var(--green);display:grid;place-items:center}
+.meta{font-size:14px;color:var(--muted)}
+.lede{font-size:18px;color:var(--text);max-width:68ch;margin-top:14px}
+.verdict{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:var(--shadow);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 26px}
+@media(max-width:1000px){.verdict{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.verdict{grid-template-columns:minmax(0,1fr)}}
+.verdict b{display:block;color:var(--ink);font:600 15px Inter,sans-serif;margin-bottom:2px}
+.verdict span{font-size:15px}
+.links{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;position:sticky;top:0;z-index:5;background:var(--bg)}
+.links a{flex:none;font:500 14px Inter,sans-serif;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.links a:hover{border-color:var(--green)}
+@media(max-width:900px){.links{position:static}}
+.sec-lede{max-width:72ch;font-size:17px;margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:500 12px/1 Inter,sans-serif;padding:6px 10px;border-radius:999px;background:var(--sand);color:var(--ink)}
+.chip.g{background:var(--mint);color:var(--green)}
+.chip.a{background:var(--amber);color:var(--amber-ink)}
+.chip.b{background:var(--blue);color:var(--blue-ink)}
+.chip.r{background:var(--rose);color:var(--rose-ink)}
+.small{font-size:14px;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:10px 10px}
+th{font:600 13px Inter,sans-serif;color:var(--muted)}
+td b{color:var(--ink)}
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.tbl table{min-width:760px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 6px}}
+/* flow picture */
+.flow{margin-top:26px}
+.flow .scroll{padding-bottom:6px}
+.flowsvg{min-width:820px;width:100%;height:auto;display:block}
+.flowsvg text{font-family:Inter,sans-serif;font-size:14px;fill:var(--ink)}
+.flowsvg .h{font:600 13px Inter,sans-serif;fill:var(--muted)}
+.flowsvg .t{font:600 18px "Playfair Display",Georgia,serif;fill:var(--ink)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:26px;height:4px;border-radius:3px;display:inline-block}
+/* screens strip */
+.strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px}
+.shot{flex:0 0 auto;width:210px;scroll-snap-align:start}
+.shot img{width:210px;border-radius:22px;border:3px solid #e3e0da;background:#fff}
+.shot p{font-size:13px;line-height:1.45;margin:8px 2px 0;color:var(--text)}
+.shot p b{color:var(--ink)}
+/* findings */
+.find{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.find{grid-template-columns:minmax(0,1fr)}}
+.find .card h4{display:flex;gap:10px;align-items:baseline}
+.find .n{font:600 15px Inter,sans-serif;color:var(--green);flex:none}
+.find .ev{font-size:14px;color:var(--muted);margin:6px 0 0;border-top:1px dashed var(--line);padding-top:8px}
+/* jobs bars */
+.jobs{display:grid;gap:10px}
+.job{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.job b{color:var(--ink);font-weight:600}
+.job .bar{height:10px;border-radius:6px;background:var(--sand);overflow:hidden}
+.job .bar i{display:block;height:100%;background:var(--green);border-radius:6px}
+.job .tag{white-space:nowrap;justify-self:start}
+@media(max-width:640px){.job{grid-template-columns:auto auto;justify-content:start}.job>div{grid-column:1/-1}}
+/* directions */
+.dirs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:1180px){.dirs{grid-template-columns:minmax(0,1fr)}}
+.dir{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:480px){.dir{grid-template-columns:minmax(0,1fr)}.dir .ph{margin:0 auto}}
+.dir.pick{outline:2px solid var(--green);outline-offset:-2px}
+.dir ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.dir li{margin-bottom:4px}
+.dir .pc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px;font-size:14px}
+.dir .pc div{background:var(--panel);border-radius:12px;padding:10px 12px}
+.dir .pc b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+@media(max-width:560px){.dir .pc{grid-template-columns:minmax(0,1fr)}}
+/* sketch phone */
+.ph{width:150px;min-height:300px;border-radius:24px;border:2px solid #d9d3c6;background:#f8f6f1;padding:12px 9px 32px;display:flex;flex-direction:column;gap:6px;overflow:hidden;position:relative}
+.ph .tt{font:600 13px "Playfair Display",Georgia,serif;color:var(--ink);padding:0 3px}
+.ph .bx{border-radius:8px;background:#fff;border:1px solid #e6e1d6;padding:5px 6px;font-size:10px;line-height:1.3;color:#5a5f66}
+.ph .bx.g{background:var(--mint);border-color:#cfe0d3;color:var(--green)}
+.ph .bx.a{background:var(--amber);border-color:#ead6ae;color:var(--amber-ink)}
+.ph .bx.b{background:var(--blue);border-color:#d2dcea;color:var(--blue-ink)}
+.ph .lb{font:600 9px Inter,sans-serif;color:var(--muted);padding:2px 3px 0}
+.ph .row{display:flex;gap:5px}
+.ph .row .bx{flex:1}
+.ph .nav{position:absolute;left:0;right:0;bottom:0;height:24px;border-top:1px solid #e6e1d6;background:#fff;display:flex;justify-content:space-around;align-items:center;font:600 8px Inter,sans-serif;color:#9a958b}
+.ph .nav em{font-style:normal;color:var(--green)}
+.sk{font-size:12px;color:var(--muted);margin-top:6px;text-align:center}
+/* phases */
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:980px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.phases{grid-template-columns:minmax(0,1fr)}}
+.phase .when{font:600 13px Inter,sans-serif;color:var(--green);margin-bottom:4px}
+.phase ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+ol.qs{padding-left:22px;max-width:80ch}
+ol.qs li{margin-bottom:10px}
+.src{columns:2 340px;column-gap:28px;font-size:14px}
+.src p{break-inside:avoid;margin:0 0 6px}
+.src h4{break-after:avoid;margin-top:10px}
+footer{font-size:14px;color:var(--muted)}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<style>
+  .board{display:flex;gap:28px;overflow-x:auto;padding:8px max(5vw,16px) 28px;scroll-snap-type:x proximity;scroll-padding-inline:max(5vw,16px);-webkit-overflow-scrolling:touch}
+  .panel{flex:none;width:415px;scroll-snap-align:start;margin:0}
+  .panel h3{font-size:21px;margin:0 0 4px}
+  .panel h3 span{font:600 14px Inter,sans-serif;color:var(--muted);margin-right:6px}
+  .panel p{font-size:14.5px;line-height:1.5;min-height:66px;margin:0 0 18px;max-width:400px}
+  .frame{width:393px;height:852px;margin:11px;border-radius:54px;overflow:hidden;background:#f4f1ea;box-shadow:0 0 0 11px #151515,0 30px 70px rgba(0,0,0,.22)}
+  .frame iframe{display:block;width:100%;height:100%;border:0}
+  .concept{padding-top:44px}
+  .concept+.concept{border-top:1px solid var(--line)}
+  .chead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:12px}
+  @media(max-width:980px){.chead{grid-template-columns:minmax(0,1fr)}}
+  .chead h2{margin:8px 0 6px}
+  .chead p{margin:0;max-width:52ch}
+  .chead .card h4{margin:0 0 6px}
+  .chead ul,.why ul,.pick ul{margin:0;padding-left:18px;font-size:15px}
+  .chead li+li,.why li+li,.pick li+li{margin-top:5px}
+  .steps .card h4{margin:2px 0 6px}
+  .steps .card p{margin:0;font-size:15px}
+  .step{font:600 13px Inter,sans-serif;color:var(--green)}
+  .kinds{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 6px}
+  .kinds figure{margin:0;width:84px;text-align:center;font:500 12.5px/1.3 Inter,sans-serif;color:var(--ink)}
+  .kinds img{display:block;width:56px;height:56px;object-fit:contain;margin:0 auto 4px}
+  .why{margin-top:20px}
+  .why h3,.pick h3{margin:0 0 8px}
+  .pick{border:2px solid var(--green)}
+  .phone-link{display:none}
+  @media(max-width:700px){.phone-link{display:inline-flex}}
+  #plan{display:none}
+  #plan .states{display:flex;gap:6px;flex-wrap:wrap;margin:0 auto 12px;padding:0 16px}
+  #plan .states .chip{padding:10px 12px;text-decoration:none}
+  #plan .states [aria-current]{background:var(--green);color:white}
+  #plan:has(.states) .top{margin-bottom:8px}
+  #plan:has(.states) h2{margin:0;font-size:24px}
+  body:has(#plan:target)>:not(#plan){display:none}
+  #plan:target{display:block;margin:auto;max-width:940px;padding:18px 0}
+  #plan .board{padding:8px 16px 24px;justify-content:safe center;gap:32px}
+  #plan .panel p{min-height:0;margin-bottom:18px}
+  #plan .panel h3 span{color:var(--green)}
+  #plan .top{margin:0 auto 16px;padding:0 16px;max-width:894px}
+  @media(min-width:810px){
+    #plan{--s:clamp(.6,min(calc((100dvh - 191px)/874px),calc((100vw - 72px)/830px)),1)}
+    #plan:has(.states){--s:clamp(.6,min(calc((100dvh - 226px)/874px),calc((100vw - 72px)/830px)),1)}
+    #plan .states{justify-content:center}
+    #plan .top{max-width:calc(830px * var(--s) + 64px)}
+    #plan .panel{width:calc(415px * var(--s));height:calc(874px * var(--s) + 82px)}
+    #plan .panel p{font-size:13px}
+    #plan .frame{position:relative;top:calc(11px * var(--s));left:calc(11px * var(--s));margin:0;transform:scale(var(--s));transform-origin:top left}
+    #plan .board{overflow:clip;padding-bottom:12px}
+  }
+  @media(max-width:480px){
+    #plan .panel{width:100vw}
+    #plan .board{padding-inline:0;scroll-padding-inline:0;scroll-snap-type:x mandatory}
+    #plan .frame{width:min(100vw,393px);margin:auto;border-radius:0;box-shadow:none}
+    #plan .panel h3,#plan .panel p{padding-inline:16px}
+  }
+</style>
+</head>
+<body>
+<section id="plan" aria-label="Event invitation review">
+  <div class="top"><h2>Joining a plan</h2><a href="./#plan" id="restart-plan">Restart</a></div>
+  <div class="board">
+    <figure class="panel"><h3><span>Sender</span>Aisha</h3><p>Watch who joins below the invitation.</p>
+      <div class="frame"><iframe id="sender" title="Aisha’s invitation" data-phone="plan-host"></iframe></div></figure>
+    <figure class="panel"><h3><span>Receiver</span>Priya</h3><p>Already going. Tap Join plan.</p>
+      <div class="frame"><iframe id="receiver" title="Priya’s invitation" data-phone="already-going"></iframe></div></figure>
+  </div>
+</section>
+<script>
+  const sender = document.querySelector('#sender'), receiver = document.querySelector('#receiver');
+  function openPair(){
+    if (location.hash !== '#plan') return;
+    const params = new URLSearchParams(location.search);
+    const id = params.get('picnic');
+    const family = params.get('family');
+    if (['new','going','change','live'].includes(family)){
+      const live = family === 'live', compose = !live && params.has('compose');
+      const prefix = 'sprout.events.direct.v1:' + family + ':';
+      const plan = document.querySelector('#plan'), restart = plan.querySelector('#restart-plan');
+      const records = () => Object.keys(localStorage).filter(k => k.startsWith(prefix))
+        .map(k => JSON.parse(localStorage.getItem(k))).filter(Boolean).sort((a,b) => b.sent - a.sent);
+      const options = [['new','New invitation'],['going','Already going'],['change','Decline or change']];
+      if (live && !records().length){ location.replace('?family=new#plan'); return; }
+      plan.setAttribute('aria-label', 'Family invitations');
+      document.title = plan.querySelector('h2').textContent = 'Family invitations';
+      const nav = document.createElement('nav');
+      nav.className = 'states';
+      nav.setAttribute('aria-label', 'Invitation scenarios');
+      for (const [value, title] of live ? [...options,['live','Your invitations']] : options){
+        const link = document.createElement('a');
+        link.href = '?family=' + value + '#plan';
+        link.className = 'chip';
+        if (value === family) link.setAttribute('aria-current','page');
+        link.textContent = title;
+        nav.append(link);
+      }
+      plan.querySelector('.top').after(nav);
+      function clearExample(){
+        if (live) return;
+        for (const k of Object.keys(localStorage)){
+          if (k.startsWith(prefix) || k.startsWith('sprout.events.attendance.v1:direct:' + family + ':')) localStorage.removeItem(k);
+        }
+      }
+      if (!live){
+        const start = document.createElement('a');
+        start.href = '?family=' + family + (compose ? '' : '&compose=1') + '#plan';
+        start.textContent = compose ? 'See sent invitation' : 'Start before sending';
+        if (!compose) start.onclick = clearExample;
+        restart.before(start);
+      }
+      restart.textContent = live ? 'Refresh' : 'Restart';
+      restart.onclick = e => { e.preventDefault(); clearExample(); location.reload(); };
+      function caption(phone, role, name, hint){
+        const panel = phone.closest('figure');
+        panel.querySelector('h3 span').textContent = role;
+        panel.querySelector('h3').lastChild.textContent = name;
+        panel.querySelector('p').textContent = hint;
+        phone.title = role + ' · ' + name;
+      }
+      const base = live ? '' : 'family=' + family;
+      const defaultTo = family === 'going' ? 'priya' : 'aisha';
+      const latest = records()[0];
+      let current;
+      function receive(to, item){
+        current = to;
+        const name = to[0].toUpperCase() + to.slice(1);
+        const url = '?' + (base ? base + '&' : '') + 'as=' + encodeURIComponent(to);
+        const detail = item && (family === 'change' || item.reply !== 'pending');
+        caption(receiver, 'Receiver', name, family === 'going' ? 'Join Tony or go separately.' :
+          family === 'change' ? 'Decline, then change your reply.' : 'Open the card or reply here.');
+        receiver.src = detail ? '/events/' + url + '#event=' + item.id + '@' + item.iso : '/' + url + '#brief-invitations';
+      }
+      function recipients(){
+        nav.querySelectorAll('[data-to]').forEach(node => node.remove());
+        const rows = records(), people = [...new Set(rows.map(row => row.to))];
+        if (people.length < 2) return;
+        for (const to of people){
+          const button = document.createElement('a');
+          button.className = 'chip'; button.href = '#plan'; button.dataset.to = to;
+          button.textContent = to[0].toUpperCase() + to.slice(1);
+          if (current === to) button.setAttribute('aria-current','true');
+          button.onclick = e => { e.preventDefault(); receive(to,rows.find(r => r.to === to)); recipients(); };
+          nav.append(button);
+        }
+      }
+      caption(sender, 'Sender', 'Tony', compose ? 'Edit the note and send the invite.' : 'See each family’s reply here.');
+      sender.addEventListener('load', () => {
+        if (current) return;
+        const item = records()[0];
+        receive(item?.to || defaultTo, item);
+        recipients();
+      }, {once:true});
+      sender.src = '/events/?' + base + (live ? '#event=' + latest.id + '@' + latest.iso : compose ? '#compose' : '#family');
+      addEventListener('storage', event => {
+        if (!event.key?.startsWith(prefix) || !current) return;
+        const rows = records();
+        if (compose && rows.length) caption(sender,'Sender','Tony','See each family’s reply here.');
+        if (rows.length && !rows.some(row => row.to === current)) receive(rows[0].to, rows[0]);
+        recipients();
+      });
+      return;
+    }
+    const states = [
+      ['loading', 'Loading', 'Play to load the pins and cards.', 'Play to load today’s events.'],
+      ['filtered', 'No matches', 'Show everything for Thursday.', 'See all week to keep Arts selected.'],
+      ['nearby', 'Distance', 'Look farther and choose 10 miles.', 'Try the same distance in the list.'],
+      ['community', 'Community only', 'Open an invitation or a shared plan.', 'Try the birthday invitation.'],
+      ['preparing', 'Preparing', 'Sprout is still finding events.', 'Invitations are ready to open.'],
+      ['error', 'Connection error', 'Try again to load Tuesday’s events.', 'Tap All week, then Try again.']
+    ];
+    const active = states.find(([key]) => key === params.get('state'));
+    if (active){
+      const [key, label] = active, plan = document.querySelector('#plan');
+      document.title = label + ' · Event Discovery';
+      plan.setAttribute('aria-label', document.title);
+      plan.querySelector('h2').textContent = 'Event Discovery';
+      const nav = document.createElement('nav');
+      nav.className = 'states';
+      nav.setAttribute('aria-label', 'Event states');
+      for (const [value, title] of states){
+        const link = document.createElement('a');
+        link.href = '?state=' + value + '#plan';
+        link.className = 'chip';
+        if (value === key) link.setAttribute('aria-current','page');
+        link.textContent = title;
+        nav.append(link);
+      }
+      plan.querySelector('.top').after(nav);
+      let playback = 0;
+      function show(query){
+        [sender,receiver].forEach((phone, i) => {
+          const panel = phone.closest('figure'), view = i ? 'List' : 'Map';
+          panel.querySelector('h3').textContent = view;
+          panel.querySelector('p').textContent = active[i + 2];
+          phone.title = view + ' · ' + label;
+          phone.src = '/events/' + query + '#' + key + (i ? '-list' : '');
+        });
+      }
+      show(key === 'loading' ? '?still=1' : '');
+      if (key === 'loading'){
+        const play = plan.querySelector('#restart-plan');
+        play.textContent = 'Play loading';
+        play.onclick = event => { event.preventDefault(); show('?play=' + ++playback); play.textContent = 'Replay loading'; };
+      }
+      return;
+    }
+    if (/^class-[a-z0-9]+$/.test(id)){
+      const saved = JSON.parse(localStorage.getItem('sprout.events.class.v1:' + id));
+      const guest = saved?.group === 'poole' ? 'Elena' : 'Priya';
+      const title = saved?.title || 'Friday Picnic';
+      document.title = title + ' · Sprout';
+      document.querySelector('#plan h2').textContent = title;
+      for (const [phone, role, name, hint, path] of [
+        [sender, 'Organizer', 'Tony', 'Watch the RSVP change as the guest replies.', '?host=' + id + '#hosting'],
+        [receiver, 'Receiver', guest, 'Open the invitation or reply in the chat.', '?guest=' + id + '#invitation']
+      ]){
+        const panel = phone.closest('figure');
+        panel.querySelector('h3 span').textContent = role;
+        panel.querySelector('h3').lastChild.textContent = name;
+        panel.querySelector('p').textContent = hint;
+        phone.title = name + ' · ' + title;
+        phone.src = '/events/' + path;
+      }
+      if (id !== 'class-demo') document.querySelector('#restart-plan').textContent = 'Refresh';
+      return;
+    }
+    for (const phone of [sender,receiver]) phone.src = '/events/#' + phone.dataset.phone;
+  }
+  receiver.addEventListener('plan-joined', () => sender.dispatchEvent(new Event('priya-joined')));
+  document.querySelector('#restart-plan').onclick = event => { event.preventDefault();
+    if (new URLSearchParams(location.search).get('picnic') === 'class-demo') localStorage.removeItem('sprout.events.class.v1:class-demo');
+    location.reload(); };
+  addEventListener('hashchange', openPair);
+  openPair();
+</script>
+</body></html>
