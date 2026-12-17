@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Me and Noah · Sprout motion preview</title>
+<style>
+@font-face{font-family:Story;src:url("../../Video 5 - Launch/assets/fonts/playfair-display-latin-wght-normal.woff2");font-weight:100 900}
+@font-face{font-family:Story;src:url("../../Video 5 - Launch/assets/fonts/playfair-display-latin-wght-italic.woff2");font-weight:100 900;font-style:italic}
+@font-face{font-family:Inter;src:url("../../Video 5 - Launch/assets/fonts/inter-latin-wght-normal.woff2");font-weight:100 900}
+:root{--paper:#f4f1ea;--ink:#1e3e2b;--green:#186338;--line:#dbd5c8;--sage:#e2e9e3}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);margin:0;font:400 15px/1.5 Inter,sans-serif}
+button,a,input{color:var(--green);cursor:pointer;font:inherit;touch-action:manipulation}
+button{background:none;border:0;padding:0}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+header,main{width:min(92%,1130px);margin:auto}
+header,.controls,.chapters,.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{border-bottom:1px solid var(--line);height:72px}
+header strong{font:600 27px Story,serif;letter-spacing:-1.3px}
+a{text-underline-offset:4px}
+.small,header a,.chapters button,.row{font:600 11px/1.5 Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--green)}
+main{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding:30px 0;min-height:calc(100svh - 72px)}
+#screen{position:relative;display:block;justify-self:center;isolation:isolate;width:min(100%,46svh,450px);aspect-ratio:9/16;background:var(--paper);outline:1px solid var(--line);overflow:hidden;container-type:inline-size;color:var(--ink)}
+canvas,.caption{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas{mix-blend-mode:darken}
+.caption{display:grid;place-items:center;height:auto;bottom:auto;top:0;font:500 11cqw/1.06 Story,serif;letter-spacing:-.035em;word-spacing:.035em;text-align:center;transform:translateY(-50%)}
+.caption i,h1 i{color:var(--green);font-weight:500}
+.caption>span{grid-area:1/1}
+#intro{top:14%}#names{top:20%;font-size:12cqw}#finish{top:34%;font-size:19cqw}
+#intro,#names,#finish{opacity:0}
+article{max-width:470px;padding-right:5%}
+h1{font:500 clamp(48px,5.9vw,80px)/1.08 Story,serif;letter-spacing:-.055em;margin:12px 0 30px}
+.chapters{gap:0;justify-content:flex-start;border-bottom:1px solid var(--line)}
+.chapters button{padding:12px 0;margin-right:28px;letter-spacing:.045em;border-bottom:2px solid transparent;color:var(--ink)}
+.chapters button[aria-current=true]{border-color:var(--green);color:var(--green)}
+.chapters button:hover{text-decoration:underline;text-underline-offset:4px}
+.controls{padding:25px 0}
+#play{background:var(--green);color:var(--paper);font:500 19px Story,serif;padding:10px 0;min-width:100px;border-radius:100px}
+#play:disabled{opacity:.5}
+input{accent-color:var(--green);flex:1;min-width:60px;margin:0;height:36px}
+output{font:500 12px Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.line{min-height:168px;border-top:1px solid var(--line);padding-top:22px}
+blockquote{font:500 clamp(23px,2.1vw,32px)/1.27 Story,serif;margin:12px 0;letter-spacing:-.022em;text-wrap:pretty}
+p{margin:12px 0 0;font-size:14px;color:var(--green)}
+@media(max-width:730px) and (orientation:portrait){
+header{height:49px}header strong{font-size:22px}header a,.small,.chapters button,.row{font-size:10px}
+main{display:flex;flex-direction:column;min-height:0;gap:10px;padding:13px 0}
+#screen{width:min(87vw,calc((100svh - 298px) * .5625));min-width:180px}
+article{width:100%;padding:0}article>.small,h1{display:none}.line{min-height:81px;padding-top:10px}
+.controls{padding:10px 0;gap:12px}#play{font-size:17px;min-width:82px;padding:8px 0}
+.chapters{justify-content:space-around}.chapters button{padding:9px 0;margin:0}
+blockquote{font-size:20px;margin:6px 0;line-height:1.22}p{font-size:12px;margin:4px 0}
+}
+@media(max-height:550px) and (orientation:landscape){
+header{height:38px}header strong{font-size:21px}main{gap:2%;min-height:0;grid-template-columns:40% 58%;padding:12px 0}
+#screen{width:min(100%,calc((100svh - 64px)*.5625))}article>.small,h1{display:none}
+.line{min-height:0;padding-top:8px}blockquote{font-size:19px;margin:4px 0}.controls{padding:8px 0}#play{padding:6px 0;min-width:74px}p{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header><strong>Sprout</strong><a href="../storyboard/index.html">View storyboard</a></header>
+<main>
+<button id="screen" aria-label="Play preview" disabled>
+<canvas width="576" height="1024" aria-hidden="true"></canvas>
+<span class="caption" id="intro"><span id="question">Every <i>drawing</i></span></span>
+<span class="caption" id="names"><span><span id="first">Me and </span><span id="last"><i>Noah.</i></span><span id="answer"><br><i>And our dads.</i></span></span></span>
+<span class="caption" id="finish"><span>Sprout.</span></span>
+</button>
+<article>
+<div class="small">Motion preview &nbsp; / &nbsp; 15.8 seconds</div>
+<h1>Me and <i>Noah</i></h1>
+<nav aria-label="Play from scene" class="chapters">
+<button id="open" disabled>S01 &nbsp; Opening</button><button id="reveal" disabled>S06 &nbsp; Final reveal</button>
+</nav>
+<div class="controls"><button id="play" disabled>Play</button><input aria-label="Preview time in seconds" type="range" min="0" step=".01" max="15.8" value="0" disabled><output>0.0 / 15.8</output></div>
+<div class="line"><div class="row"><span>Dad’s narration</span><span id="frame"></span></div><blockquote aria-live="off">Loading the drawings…</blockquote></div>
+<p>Silent timing study. The middle scenes are skipped.</p>
+</article></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{alpha:false});
+const range=document.querySelector('input'), readout=document.querySelector('output'), quote=document.querySelector('blockquote');
+const split=7.6, duration=15.8, revealAt=11.32, finishAt=13.8;
+const cues=[
+ [0,'S01A','Every drawing this month says the same thing.'],
+ [3.3,'S01B','Me and Noah.'],
+ [5.1,'S01C',"I've never met Noah's parents."],
+ [split,'S06A',"Next week's drawing?"],
+ [9.8,'S06B','Me and Noah.'],
+ [revealAt,'S06B','Me and Noah. And our dads.'],
+ [finishAt,'S06C','Sprout.']
+];
+const clamp=x=>Math.max(0,Math.min(1,x)), lerp=(a,b,u)=>a+(b-a)*u;
+const phase=(t,start,length)=>clamp((t-start)/length);
+// Sprout DESIGN.md motion curves. Scrubbing is independent of prior playback.
+const enter=(t,s,d)=>1-(1-phase(t,s,d))**4;
+const exit=(t,s,d)=>1-phase(t,s,d)**3;
+const move=(t,s,d)=>{const u=phase(t,s,d);return u<.5?8*u**4:1-8*(1-u)**4};
+const art=new Image();
+art.src='../assets/story-art.png';
+const layer=()=>{const c=document.createElement('canvas'); c.width=c.height=512;return c};
+const two=layer(), family=layer(), pair=layer(), working=layer(), ink=layer();
+const left=new Path2D('M0 70H130L151 142L146 201L120 241L123 265L134 300L130 311L116 326L131 390L129 418L13 418L0 379Z');
+const right=new Path2D('M300 71H452L451 229L429 263L436 304L417 314L405 321L446 399L437 417H327L323 375L337 327L318 304L315 279L328 249L321 207L301 193Z');
+// Remove just the two adults from the last page, leaving the original child silhouettes untouched.
+function prepare(){
+ for(const [image,x] of [[two,0],[family,512]]){
+   const p=image.getContext('2d');p.filter='brightness(111.5%)';p.drawImage(art,x,0,512,512,0,0,512,512);
+ }
+ const p=pair.getContext('2d');p.drawImage(family,0,0);p.fillStyle='white';p.fill(left);p.fill(right);
+}
+// A pencil follows the original marks. The white outside each stroke stays unpainted.
+function scribble(p,x,y,w,h,amount){
+ if(amount<=0)return;
+ const steps=Math.ceil(h/7);
+ p.beginPath();p.moveTo(x,y);
+ for(let n=0;n<steps;n++){
+   const v=clamp(amount*steps-n), sign=n%2?1:0;
+   const offset=5*Math.sin(n*4.2);
+   p.lineTo(x+w*lerp(sign,1-sign,v)+offset,y+(n+v)*h/steps+(sign?1:-1)*9+3*Math.sin(n*2.5));
+   if(v<1)break;
+ }
+ p.lineCap='round';p.lineJoin='round';p.lineWidth=19;p.stroke();
+}
+function drawDads(t){
+ if(t<revealAt)return pair;
+ if(t>=12.58)return family;
+ const p=ink.getContext('2d');p.clearRect(0,0,512,512);
+ for(const [path,x,delay] of [[left,14,0],[right,315,.12]]){
+   p.save();p.clip(path);
+   const u=t-revealAt-delay;
+   scribble(p,x,102,126,114,phase(u,0,.37));
+   scribble(p,x-4,206,134,112,phase(u,.32,.40));
+   scribble(p,x-4,306,134,118,phase(u,.68,.46));
+   p.restore();
+ }
+ p.globalCompositeOperation='source-in';p.drawImage(family,0,0);p.globalCompositeOperation='source-over';
+ const q=working.getContext('2d');q.drawImage(pair,0,0);q.drawImage(ink,0,0);return working;
+}
+let lastPaint='',lastCue=-1,chapter=-1;
+function paint(t){
+ const end=t>=split, local=end?t-split:t, pull=move(local,end?1.37:2.44,end ? .98 : 1.08);
+ const close=end?0:move(t,4.98,.92), settle=move(t,13.78,.84);
+ const easeBack=enter(local,0,end?1.32:2.12);
+ const zoom=lerp((end?3.02:2.37)+.44*(1-easeBack),1,pull)+1.36*close-.4*settle;
+ const x=lerp(end?229:245,256,pull)+54*close;
+ const y=lerp(end?313:306,256,pull)+22*close;
+ const center=lerp(.575,.56,pull)-.06*close+.05*settle;
+ const crop=lerp(.85,1,pull);
+ const ceiling=lerp(end ? .222 : .196,.295,pull)-.295*close;
+ const key=[end,zoom,x,y,center,crop,t>=revealAt&&t<12.58?t:t>=12.58].join('/');
+ if(key!==lastPaint){
+   lastPaint=key;
+   const page=end?drawDads(t):two;
+   const W=canvas.width,H=canvas.height, scale=W*zoom/512;
+   ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.save();
+   ctx.beginPath();ctx.rect(0,H*ceiling,W,H*(Math.min(1,center+crop/2)-ceiling));ctx.clip();
+   ctx.drawImage(page,W/2-x*scale,H*center-y*scale,W*zoom,W*zoom);
+   ctx.restore();
+   // Feather the camera aperture where the paper meets the title clearance.
+   if(ceiling>0 && pull<1){
+     const edge=H*ceiling, mask=ctx.createLinearGradient(0,edge,0,edge+H*.047);
+     mask.addColorStop(0,'white');mask.addColorStop(1,'rgba(255,255,255,0)');
+     ctx.fillStyle=mask;ctx.fillRect(0,Math.floor(edge),W,H*.05);
+   }
+ }
+ if(chapter!==Number(end)){
+   chapter=Number(end);
+   $('question').innerHTML=end?'Next week’s<br><i>drawing?</i>':'Every <i>drawing</i>';
+   $('open').setAttribute('aria-current',String(!end));$('reveal').setAttribute('aria-current',String(end));
+   $('answer').style.display=end?'inline':'none';
+   $('last').innerHTML=end?'Noah.':'<i>Noah.</i>';
+ }
+ const phrase=end?9.8:3.3, head=enter(t,phrase,.36), answer=enter(t,revealAt,.46);
+ $('intro').style.opacity=exit(local,end?1.51:2.66,.23);
+ $('names').style.opacity=head*exit(t,end?13.59:4.87,.21);
+ $('names').style.top=(end?23.2-3.2*answer:20)+'%';
+ $('last').style.opacity=enter(t,phrase+.37,.32);
+ $('answer').style.opacity=answer;
+ $('finish').style.opacity=enter(t,14.04,.43);
+ const cue=cues.findLastIndex(c=>t>=c[0]);
+ if(cue!==lastCue){
+   lastCue=cue;
+   $('frame').textContent=cues[cue][1];
+   quote.textContent='“'+cues[cue][2]+'”';
+ }
+ range.value=t.toFixed(2);
+ const stamp=t.toFixed(1)+' / 15.8';
+ if(readout.textContent!==stamp)readout.textContent=stamp;
+}
+let time=0, running=false, previous=0, origin=0, animation=0;
+function setTime(t){time=Math.min(duration,Math.max(0,t));paint(time)}
+function label(){
+ const text=running?'Pause':time>=duration?'Replay':'Play';
+ $('play').textContent=text;$('screen').setAttribute('aria-label',text+' preview');
+}
+function pause(){cancelAnimationFrame(animation);running=false;label()}
+function tick(now){
+ if(!running)return;
+ const elapsed=(now-origin)/1000;
+ if(elapsed>=duration){setTime(duration);pause();return}
+ if(now-previous>=32){previous=now;setTime(elapsed)}
+ animation=requestAnimationFrame(tick);
+}
+function play(from){
+ cancelAnimationFrame(animation);
+ setTime(from);running=true;label();origin=performance.now()-time*1000;previous=0;
+ animation=requestAnimationFrame(tick);
+}
+function toggle(){if(running)pause();else play(time>=duration?0:time)}
+$('play').onclick=$('screen').onclick=toggle;
+$('open').onclick=()=>play(0);$('reveal').onclick=()=>play(split);
+range.oninput=()=>{const t=Number(range.value);pause();setTime(t);label()};
+range.onpointerdown=pause;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.onkeydown=e=>{
+ if($('play').disabled||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();pause();setTime(time+(e.key==='ArrowRight' ? .1 : -.1));label()}
+};
+Promise.all([art.decode(),document.fonts.load('500 30px Story'),document.fonts.load('italic 500 30px Story'),document.fonts.load('500 14px Inter')]).then(()=>{
+ prepare();setTime(location.hash==='#reveal'?split:0);
+ for(const button of document.querySelectorAll('button,input'))button.disabled=false;
+}).catch(()=>quote.textContent='Open this preview in its original project folder so the art and fonts are available.');
+</script>
+</body></html>
