@@ -271,6 +271,9 @@
   /* review helpers (/sitter-signup/): ?fresh=1 forgets this browser's demo sitter, so the sign-up runs from the
      start; ?pay=demo shows a sample setup on the profile instead of what this browser saved */
   const demoPay = params.get('pay') === 'demo';
+  /* Tony, 16 Dec US: V1 vs V2 (/pay-review/). ?v=v1 = no money through Sprout: the sitter lists the apps they take
+     (or cash), families pay them there, Sprout only marks it paid. No Stripe, no "paid in Sprout" anywhere. */
+  const V1 = params.get('v') === 'v1';
   if (params.get('fresh') === '1') { try { Object.keys(localStorage).filter(k => k.startsWith('sprout:sitter')).forEach(k => localStorage.removeItem(k)); } catch {} }
   const flow = params.get('flow') === 'new' ? 'new' : 'invited';   // new = signs up on their own, invited = from a family's text
   const initial = screens.some(el => el.dataset.step === requested) ? requested : flow === 'new' ? 'start' : 'name';
@@ -470,20 +473,25 @@
   /* Ahmad, 22 Nov: payments = the /pay/ setup (saved per sitter by /pay/), shown on the profile with Change */
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
   const payKey = () => 'sprout:sitter-pay:' + (state.first || 'jordan').toLowerCase();
+  if (V1) {
+    $('[data-step="start"] .fact:nth-of-type(2)').lastChild.textContent = 'Get paid on Venmo, Zelle, Cash App, PayPal or cash';
+    $('[data-step="pay"] .lede').textContent = 'Families who book you pay you on the apps you already use: Venmo, Zelle, Cash App, PayPal or cash. You set it up once.';
+    document.querySelectorAll('a[href^="/sitter-profile/"]').forEach(a => a.href += (a.href.includes('?') ? '&' : '?') + 'v=v1');
+  }
   /* the sample setup uses the sitter on screen (Maria or Jordan), never another sitter's number or email */
-  const readPay = () => demoPay ? { way:'bank', bank:'Chase', apps:[{ k:'venmo', n:'Venmo', h:state.phone }, { k:'paypal', n:'PayPal', h:`${(state.first || 'jordan').toLowerCase()}.sits@email.com` }, { k:'cash', n:'Cash', h:'' }] }
+  const readPay = () => demoPay ? { way:V1 ? 'none' : 'bank', bank:'Chase', apps:[{ k:'venmo', n:'Venmo', h:state.phone }, { k:'paypal', n:'PayPal', h:`${(state.first || 'jordan').toLowerCase()}.sits@email.com` }, { k:'cash', n:'Cash', h:'' }] }
     : (() => { try { return JSON.parse(localStorage.getItem(payKey())); } catch { return null; } })();
   function paintPay(){
     const pay = readPay(), rows = [];
     if (pay && pay.way && pay.way !== 'none') rows.push(`<li><i class="ph ph-bank"></i>Sprout<small>${pay.way === 'bank' ? `${esc(pay.bank || 'Bank')} ••••6789` : 'Debit card ••••4821'}</small></li>`);
     ((pay && pay.apps) || []).forEach(a => rows.push(`<li><i class="ph ${a.k === 'cash' ? 'ph-money' : 'ph-device-mobile'}"></i>${esc(a.n)}${a.h ? `<small>${esc(a.h)}</small>` : ''}</li>`));
-    $('[data-pay-list]').innerHTML = rows.join('') || '<li class="none"><i class="ph ph-hourglass-medium"></i>Not set up yet. Families can’t pay you in Sprout.</li>';
+    $('[data-pay-list]').innerHTML = rows.join('') || `<li class="none"><i class="ph ph-hourglass-medium"></i>${V1 ? 'Not set up yet. Families don’t know how to pay you.' : 'Not set up yet. Families can’t pay you in Sprout.'}</li>`;
     $('[data-add-pay]').hidden = rows.length > 0;
     $('[data-change-pay]').hidden = !rows.length;
   }
   const goPay = () => {
     save({ ...state }, 'pay');   // keep the profile while the sitter is on the pay page
-    location.href = '/pay/?' + new URLSearchParams({ from:'profile', n:state.first || 'Jordan', p:state.phone || '' });
+    location.href = '/pay/?' + new URLSearchParams({ from:'profile', n:state.first || 'Jordan', p:state.phone || '', ...(V1 ? { v:'v1' } : {}) });
   };
   $('[data-setup-pay]').onclick = goPay;
   $('[data-change-pay]').onclick = goPay;

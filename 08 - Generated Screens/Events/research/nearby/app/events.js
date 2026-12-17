@@ -45,9 +45,9 @@ const GROUPS = {   /* chat = the title the class chat already uses (Miss Taylor'
 };
 /* other Lincoln families (examples). cls = the kid's class if it is one of ours; clubs = shared clubs */
 const FAM = {
-  priya:{ n:'Priya', kid:'Leo', rel:'mom', cls:'taylor', clubs:['soccer'], ph:'priya-face.webp?v=1797493199' },
-  aisha:{ n:'Aisha', kid:'Ava', rel:'mom', cls:'taylor', clubs:['art'], ph:'aisha-face.webp?v=1797493199' },
-  elena:{ n:'Elena', kid:'Noah', rel:'mom', cls:'poole', clubs:['soccer'], ph:'elena-face.webp?v=1797493199' },
+  priya:{ n:'Priya', kid:'Leo', rel:'mom', cls:'taylor', clubs:['soccer'], ph:'priya-face.webp?v=1797498920' },
+  aisha:{ n:'Aisha', kid:'Ava', rel:'mom', cls:'taylor', clubs:['art'], ph:'aisha-face.webp?v=1797498920' },
+  elena:{ n:'Elena', kid:'Noah', rel:'mom', cls:'poole', clubs:['soccer'], ph:'elena-face.webp?v=1797498920' },
   mara:{ n:'Mara', kid:'Zoe', rel:'mom', cls:'taylor', clubs:[] },
   nina:{ n:'Nina', kid:'Lily', rel:'mom', cls:'taylor', clubs:['art'] },
   jess:{ n:'Jess', kid:'Owen', rel:'mom', cls:'poole', clubs:['soccer'] },

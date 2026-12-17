@@ -42,6 +42,9 @@ Tony, Mohit (Ahmad tidak ikut) · [Transkrip rapat](MEETING-2026-12-17-transcrip
   - Belum ada handoff Mohit untuk profil sitter (dicek: `HANDOFF-MOHIT-2026-12-07` = share sitter, `2026-12-09` = Live Activity).
   - Isi: teks SMS yang dikirim Sprout setelah booking terkonfirmasi, halaman mana saja dan urutannya, field yang wajib, apa yang disimpan per sitter, login dengan nomor + kode. Kalau Tony memilih V1, langkah Stripe tidak masuk build ini.
   - Kerjakan setelah Tony menjawab P1, supaya Mohit tidak membangun langkah yang nanti dibuang.
+  - **Draft selesai 17 Des:** `08 - Generated Screens/AI Assist/task-first-assist/HANDOFF-MOHIT-2026-12-17-sitter-profile.md`. Isinya: 4 teks Sprout ke sitter (T1–T4, versi V1 dan V2), akun = nomor + kode, urutan halaman dan validasi tiap field, data per sitter, langkah payout dalam kolom V1 dan V2, tampilan di sisi parent, aturan profil publik, dan 6 pertanyaan terbuka (dua domain sprout.app vs joinsprout.co, masa berlaku link, ganti nomor tanpa verifikasi, aturan digit nomor beda, rate, hapus profil). Semua 19 link dicek 200 di live.
+  - Prototype ikut diubah dan sudah di-deploy (266 file sama persis dengan build): profil sitter punya mode V1 (`?v=v1`), jadi tidak ada lagi teks "paid in Sprout". Cash App sekarang wajib diisi $cashtag. Sebelumnya sitter bisa selesai dengan kolom itu kosong.
+  - Di-commit 17 Des, belum dikirim ke Mohit. Kirim setelah Tony memilih V1 atau V2, lalu hapus kolom yang tidak dipakai.
 - [x] **R1. Laporan harian ke Tony, paling lambat 15 menit sebelum standup.** **Ditulis 17 Des:** [REPORT-2026-12-17.md](REPORT-2026-12-17.md), 11 poin, link utama pay-review. Belum dikirim, Ahmad yang posting. Format: "Sprout update, 17 Dec" + satu link + daftar bernomor ([aturan 14 Des](../.claude/projects/-Users-ahmadfauzanazhim-Sprout/memory/feedback-report-format-numbered-done.md)). Simpan sebagai `REPORT-2026-12-17.md`. Link utama hari ini = link review P1.
 
 **Masih terbuka dari kemarin:**

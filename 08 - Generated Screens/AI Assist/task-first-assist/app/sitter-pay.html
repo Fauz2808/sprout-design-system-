@@ -288,6 +288,7 @@
     $('[data-sprout]').textContent = 'Choose how you get paid';
     $('[data-skip]').hidden = true;   // kept in the page: its handler is wired further down
     $('[data-step="booking"] > .priv').lastChild.textContent = 'Sprout never holds your money. Families who book you see only what you pick.';
+    document.querySelectorAll('a[href^="/sitter-profile/"]').forEach(x => x.href += (x.href.includes('?') ? '&' : '?') + 'v=v1');   // 17 Dec: stay in V1 on the profile
   }
   /* Ahmad, 22 Nov: the sitter profile (/sitter-profile/) opens this same setup with ?from=profile: no booking card,
      and it goes back to the profile when done. Either way the setup is saved per sitter, so their profile shows it. */
@@ -295,9 +296,13 @@
   if (fromProfile) {
     $$('[data-step="booking"] .who, [data-step="booking"] .fact').forEach(e => e.remove());
     $('[data-step="booking"] h1').textContent = 'How do you want to get paid?';
-    $('[data-step="booking"] .lede').textContent = `${b.n}, families who book you through Sprout pay you here. You set it up once.`;
-    $('.sprout-pay .lede').textContent = 'Families pay you in one tap. It goes to your bank or debit card, and we text you when it’s on its way.';
-    $('[data-step="booking"] > .priv').lastChild.textContent = 'Bank and card details go to Stripe, Sprout’s payment partner. Families never see them.';
+    /* 17 Dec: V1 keeps its own copy (no Sprout pay, no Stripe) when the profile opens this page */
+    $('[data-step="booking"] .lede').textContent = V1 ? `${b.n}, tell families how you like to get paid. You only do this once.` : `${b.n}, families who book you through Sprout pay you here. You set it up once.`;
+    if (V1) $('.sprout-pay .lede').textContent = 'Venmo, Zelle, Cash App, PayPal or cash. Families pay you straight there.';
+    if (!V1) {
+      $('.sprout-pay .lede').textContent = 'Families pay you in one tap. It goes to your bank or debit card, and we text you when it’s on its way.';
+      $('[data-step="booking"] > .priv').lastChild.textContent = 'Bank and card details go to Stripe, Sprout’s payment partner. Families never see them.';
+    }
   }
 
   let way = 'bank', bank = null;   // 'bank' | 'card' (through Sprout) | 'none' (skipped Sprout)
@@ -313,9 +318,11 @@
   const handleOf = k => APPS[k].how === 'connect' ? connected[k] || '' : APPS[k].how === 'phone' ? (other[k] != null ? other[k] : phone) : (handles[k] || '');
   const apps = () => ORDER.filter(k => picked.has(k)).map(k => ({ k, n:APPS[k].n, h:String(handleOf(k)).trim() }));
   const waiting = () => ORDER.filter(k => picked.has(k) && APPS[k].how === 'connect' && !connected[k]);
-  const ready = () => (way !== 'none' || picked.size > 0) && !waiting().length;
+  /* 17 Dec: Cash App counts only with a $cashtag, or families see Cash App with nothing to pay to (open since 22 Nov) */
+  const noTag = () => picked.has('cashapp') && !String(handles.cashapp || '').replace(/^\$/, '').trim();
+  const ready = () => (way !== 'none' || picked.size > 0) && !waiting().length && !noTag();
   /* screen 2: optional after Sprout ("Skip and finish" with nothing picked), at least one way if they skipped Sprout */
-  const paintGo = () => { const go = $('[data-go]'); go.disabled = !ready(); go.textContent = waiting().length ? `Connect ${APPS[waiting()[0]].n} first` : !(way !== 'none' || picked.size) ? 'Pick at least one way' : !picked.size ? 'Skip and finish' : 'Finish'; };
+  const paintGo = () => { const go = $('[data-go]'); go.disabled = !ready(); go.textContent = waiting().length ? `Connect ${APPS[waiting()[0]].n} first` : noTag() ? 'Add your $cashtag' : !(way !== 'none' || picked.size) ? 'Pick at least one way' : !picked.size ? 'Skip and finish' : 'Finish'; };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
   const paintHandles = () => {
     const box = $('[data-handles]');
@@ -329,7 +336,7 @@
         : `<input data-h-other="${k}" placeholder="Phone or email on ${a.n}" autocomplete="off" value="${esc(other[k])}">`}</div>`;
       return `<label class="handle"><span>${a.lab}</span><input data-h="${k}" placeholder="${a.ph}" autocomplete="off" value="${esc(handles[k] || '')}"></label>`;
     }).join('');
-    box.querySelectorAll('[data-h]').forEach(i => i.oninput = () => { handles[i.dataset.h] = i.value; });
+    box.querySelectorAll('[data-h]').forEach(i => i.oninput = () => { handles[i.dataset.h] = i.value; paintGo(); });
     box.querySelectorAll('[data-h-other]').forEach(i => i.oninput = () => { other[i.dataset.hOther] = i.value; });
     box.querySelectorAll('[data-other-num]').forEach(btn => btn.onclick = () => { other[btn.dataset.otherNum] = ''; paintHandles(); box.querySelector(`[data-h-other="${btn.dataset.otherNum}"]`)?.focus(); });
     box.querySelectorAll('[data-unlink]').forEach(btn => btn.onclick = () => { delete connected[btn.dataset.unlink]; paintHandles(); paintGo(); });
@@ -370,7 +377,7 @@
     if (q.get('l') && 'BroadcastChannel' in window) { const ch = new BroadcastChannel('sprout-pay-' + q.get('l')); ch.postMessage({ t:'payout', n:b.n, way, apps:apps() }); setTimeout(() => ch.close(), 500); }
     /* saved on the sitter's account (here: this browser), so their profile and log-in show it */
     try { localStorage.setItem('sprout:sitter-pay:' + b.n.toLowerCase(), JSON.stringify({ way, bank, apps:apps() })); } catch {}
-    if (fromProfile) { location.href = '/sitter-profile/?s=done'; return; }
+    if (fromProfile) { location.href = '/sitter-profile/?s=done' + (V1 ? '&v=v1' : ''); return; }
     show('done');
   };
   const show = step => { $$('[data-step]').forEach(s => s.hidden = s.dataset.step !== step); scrollTo({ top:0 }); $(`[data-step="${step}"] h1`)?.focus({ preventScroll:true }); };
