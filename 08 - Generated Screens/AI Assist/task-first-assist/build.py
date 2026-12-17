@@ -196,6 +196,9 @@ if (APP / 'sprout-map.html').exists():   # I1 (17 Nov): whole-Sprout map; data i
 # Ahmad, 22 Nov (A): the payout link Sprout texts a booked sitter, booking first
 (SITE / 'pay').mkdir(exist_ok=True)
 (SITE / 'pay' / 'index.html').write_text((APP / 'sitter-pay.html').read_text())
+# Tony, 16 Dec US: paying the sitter, V1 (sitter's own apps) vs V2 (through Sprout, Stripe), both phones
+(SITE / 'pay-review').mkdir(exist_ok=True)
+(SITE / 'pay-review' / 'index.html').write_text((APP / 'pay-review.html').read_text())
 # Ahmad, 22 Nov: the whole sitter sign-up side by side, for review
 (SITE / 'sitter-signup').mkdir(exist_ok=True)
 (SITE / 'sitter-signup' / 'index.html').write_text((APP / 'sitter-signup.html').read_text())

@@ -132,11 +132,30 @@
   .setnote small{display:block;font-weight:400;color:var(--subtle);font-size:12.5px}
   @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   @keyframes spin{to{transform:rotate(360deg)}}
+  /* 17 Dec (/pay-review/): the sitter's own Messages thread, same parts as /sitter-profile/?s=thread */
+  .cmp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .cmp-app{display:inline-flex;align-items:center;gap:6px;font:600 15px var(--sans);color:var(--strong)}
+  .cmp-app i{font-size:20px;color:#3a8ef6}
+  .cmp-to{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--soft);border-bottom:1px solid var(--soft);font-size:14px}
+  .cmp-to span{color:var(--subtle)}
+  .cmp-thread{display:flex;justify-content:flex-end;padding:16px 0 4px}
+  .cmp-bub{max-width:82%;background:#3a8ef6;color:#fff;border-radius:18px 18px 4px 18px;padding:10px 13px;font-size:14.5px;line-height:1.35}
+  .cmp-thread.received{justify-content:flex-start}
+  .cmp-thread.received small{display:block;margin:0 0 4px 8px;color:var(--subtle)}
+  .received .cmp-bub{background:var(--field);color:var(--strong);border-radius:18px 18px 18px 4px}
+  .cmp-bub a{color:var(--brand);font-weight:500;overflow-wrap:anywhere}
+  .morning{margin:14px 0 0;text-align:center;font-size:12.5px;color:var(--subtle)}
 </style>
 </head>
 <body>
 <div class="url"><i class="ph ph-lock-simple"></i> <b>sprout.app</b>/pay/<span data-slug>alex</span></div>
 <main>
+  <!-- 17 Dec: ?s=thread = the text with the link (tap it to open this page); ?s=paid = the text after Tony paid -->
+  <section class="card" data-step="thread" hidden>
+    <div class="cmp-head"><span class="cmp-app"><i class="ph-fill ph-chat-circle-dots"></i>Messages</span></div>
+    <div class="cmp-to"><span data-thread-to>Tony, Sprout and Alex</span></div>
+    <div data-thread></div>
+  </section>
   <div class="brand"><img src="/assets/app-icon-180.png" alt="">Sprout</div>
 
   <!-- 1 · the booking, then where the pay goes -->
@@ -239,6 +258,37 @@
   $('[data-rate]').textContent = `$${b.r}/hr`;
   $('[data-total]').textContent = `About $${Math.round(b.r * b.h)}`;
   document.title = `Get paid · ${b.n} · Sprout`;
+  /* Tony, 16 Dec US: V1 vs V2. ?v=v1 = no money through Sprout: no Stripe, the sitter only lists the apps they
+     take (or cash) and Tony pays them there. Without ?v the page is V2 (through Sprout, Stripe), as built 22 Nov. */
+  const V1 = q.get('v') === 'v1';
+  const total = (b.r * b.h).toFixed(2).replace(/\.00$/, ''), esc0 = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  const thread = q.get('s');
+  if (thread === 'thread' || thread === 'paid') {
+    const link = new URLSearchParams(q); link.delete('s');
+    const ask = V1 ? `${b.n}, how do you like to get paid? Venmo, Zelle, Cash App, PayPal or cash. Tell us once and Tony pays you that way after ${dayword}:`
+      : `${b.n}, so Tony can pay you through Sprout after ${dayword}, add where you’d like to get paid. Takes 2 minutes, and you only do it once:`;
+    const paid = V1 ? `${b.n}, Tony paid you $${total} on Venmo for ${dayword}. Thank you! Sprout`
+      : `${b.n}, Tony just paid you $${total} for ${dayword}. It’ll be in your bank in 1–2 days. Thank you! Sprout`;
+    const got = (html, small = 'Sprout') => `<div class="cmp-thread received"><div><small>${small}</small><div class="cmp-bub">${html}</div></div></div>`;
+    const sent = html => `<div class="cmp-thread"><div class="cmp-bub">${html}</div></div>`;
+    $('[data-thread-to]').textContent = `Tony, Sprout and ${b.n}`;
+    $('[data-thread]').innerHTML =
+      got(`Great, you’re booked! ${esc0(b.d)}, ${esc0(b.t)} for ${esc0(b.k)}. We’re at 10212 Banks Court, Austin. See you then! Sprout, for Tony`) +
+      sent(`Thanks, see you ${dayword}!`) +
+      got(`${esc0(ask)} <a href="/pay/?${link}">sprout.app/pay/${b.n.toLowerCase()}</a>`) +
+      (thread === 'paid' ? `<p class="morning">${dayword} · ${esc0(b.t.split('–').pop())}</p>` + got(esc0(paid)) : '');
+    $$('[data-step]').forEach(x => x.hidden = x.dataset.step !== 'thread');
+    $('.brand').hidden = true; $('.url').hidden = true;
+  }
+  if (V1) {
+    $('[data-step="booking"] .lede').textContent = `${b.n}, tell Tony how you like to get paid. You only do this once.`;
+    $('[data-step="booking"] .fact.pay span').innerHTML = `<b>About $${Math.round(b.r * b.h)}</b> · $${b.r}/hr, plus any tip`;
+    $('.sprout-pay .q').textContent = 'How do you like to get paid?';
+    $('.sprout-pay .lede').textContent = 'Venmo, Zelle, Cash App, PayPal or cash. Tony pays you straight there.';
+    $('[data-sprout]').textContent = 'Choose how you get paid';
+    $('[data-skip]').hidden = true;   // kept in the page: its handler is wired further down
+    $('[data-step="booking"] > .priv').lastChild.textContent = 'Sprout never holds your money. Families who book you see only what you pick.';
+  }
   /* Ahmad, 22 Nov: the sitter profile (/sitter-profile/) opens this same setup with ?from=profile: no booking card,
      and it goes back to the profile when done. Either way the setup is saved per sitter, so their profile shows it. */
   const fromProfile = q.get('from') === 'profile';
@@ -333,7 +383,7 @@
   };
   $$('[data-way]').forEach(o => o.onclick = () => setWay(o.dataset.way));
   const toStripe = () => { setWay(way === 'card' ? 'card' : 'bank'); show('stripe'); };
-  $('[data-sprout]').onclick = toStripe;
+  $('[data-sprout]').onclick = () => V1 ? (way = 'none', toOthers()) : toStripe();
   $('[data-back-sprout]').onclick = toStripe;
   $('[data-back]').onclick = () => show(way === 'none' ? 'others' : 'booking');
   /* screen 2, in one of two moods */
@@ -343,7 +393,7 @@
     if (!skipped) $('[data-set-where]').textContent = way === 'bank' ? `${bank} ••••6789 · through Stripe` : 'Debit card ••••4821 · through Stripe';
     $('[data-others-title]').textContent = skipped ? 'How can families pay you?' : 'Anything else families can use?';
     $('[data-others-lede]').textContent = skipped ? 'Pick at least one. Families see these when they pay you.' : 'Optional. Pick any that work; families see them when they pay you.';
-    $('[data-back-sprout]').hidden = !skipped;
+    $('[data-back-sprout]').hidden = !skipped || V1;
     paintGo(); show('others');
   };
   $('[data-skip]').onclick = () => { way = 'none'; toOthers(); };

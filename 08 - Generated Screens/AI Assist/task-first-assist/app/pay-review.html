@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paying the sitter · V1 vs V2</title>
+<link rel="icon" href="/assets/app-icon-180.png">
+<script>
+  if (location.protocol === 'file:') location.replace('https://sprout-assist-tasks.vercel.app/pay-review/');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<!-- Tony, 16 Dec US standup (08:37-09:01): "I need to look at that flow and see what we're kind of trying to do with
+     paying the babysitter and maybe a v1 versus v2." Every phone is the real prototype (/pay-todo/ and /pay/) with
+     ?pay=v1|v2 (parent) or ?v=v1 (sitter). Same booking everywhere: Alex, Sat Aug 1, 6:45-10:15 PM, $25/hr. -->
+<style>
+  :root{--bg:#f4f1ea;--ink:#1d2a22;--sub:#5d675f;--line:#e2ddd2;--brand:#186338;--tint:#e3efe6;--k:.72;--w:283px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}
+  header,section.group{max-width:1700px;margin:0 auto;padding:28px 32px 0}
+  h1{font:600 28px 'Playfair Display',serif;margin:0 0 6px}
+  h2.g{font:600 22px 'Playfair Display',serif;margin:8px 0 4px}
+  header p,.gsub{margin:0 0 6px;color:var(--sub);max-width:980px}
+  .cmp{border-collapse:separate;border-spacing:0;margin:16px 0 4px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;max-width:1180px;width:100%}
+  .cmp th,.cmp td{text-align:left;vertical-align:top;padding:11px 14px;border-top:1px solid var(--line);font-size:13.5px}
+  .cmp tr:first-child th,.cmp tr:first-child td{border-top:0}
+  .cmp thead th{font:600 17px 'Playfair Display',serif;background:var(--tint);color:var(--brand)}
+  .cmp tbody th{width:190px;color:var(--sub);font-weight:500}
+  .cmp td{width:calc((100% - 190px) / 2)}
+  .row{display:flex;gap:28px;padding:18px 0 28px;overflow-x:auto}
+  .col{flex:0 0 auto;width:var(--w);display:flex;flex-direction:column;align-items:center}
+  .col>*{width:100%}
+  .ctx{margin-bottom:12px;min-height:150px}
+  .tag{display:inline-block;font:600 12px Inter;letter-spacing:.04em;color:var(--brand);background:var(--tint);border-radius:999px;padding:3px 10px;margin-bottom:6px}
+  .tag.alex{color:#7a4a12;background:#f6ead8}
+  h3{font:600 18px 'Playfair Display',serif;margin:0 0 4px}
+  .ctx p{margin:0 0 4px;color:var(--sub);font-size:13px}
+  .ctx b{color:var(--ink);font-weight:600}
+  .frame{width:var(--w)!important;height:calc(852px * var(--k));border-radius:calc(54px * var(--k));overflow:hidden;box-shadow:0 0 0 3px #d9d4c9,0 18px 50px rgba(0,0,0,.10);background:#fff}
+  iframe{width:393px;height:852px;border:0;transform:scale(var(--k));transform-origin:0 0;display:block}
+  .bar{display:flex;justify-content:space-between;margin-top:8px;width:var(--w)!important}
+  .bar a,.bar button{font:500 13px Inter;color:var(--brand);background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:none}
+  .try{font-size:12.5px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;width:var(--w)!important}
+  footer{max-width:1700px;margin:0 auto;padding:0 32px 40px;color:var(--sub);font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Paying the sitter · V1 vs V2</h1>
+  <p>What happens after <b>Pay Alex</b> on the Live Activity, from both phones. Same night in every phone: Alex sits for Maya and Jake, Saturday 6:45 to 10:15 PM, $25 an hour, about $88. Nothing is sent or charged.</p>
+  <table class="cmp">
+    <thead><tr><th></th><th>V1 · Sitter’s own apps</th><th>V2 · Through Sprout (Stripe)</th></tr></thead>
+    <tbody>
+      <tr><th>Where the money goes</th><td>Straight from Tony to Alex: Venmo, Zelle, Cash App, PayPal or cash. Sprout never holds it.</td><td>Tony’s card to Alex’s bank account or debit card, through Stripe.</td></tr>
+      <tr><th>Sitter sets up</th><td>Taps the link in the booking text and picks the apps they take. One screen.</td><td>Same link, then Stripe: signs in to their bank or adds a debit card. Can add apps too.</td></tr>
+      <tr><th>Parent taps</th><td>Pay Alex → hours and tip → <b>Venmo</b> opens with $87.50 → back in Sprout it’s marked paid → rating.</td><td>Pay Alex → hours and tip → <b>Pay Alex $87.50</b> with Face ID → rating. Alex’s apps still show as a backup.</td></tr>
+      <tr><th>Sitter hears</th><td>“Tony paid you $87.50 on Venmo” in the group text.</td><td>“Tony just paid you $87.50. It’ll be in your bank in 1–2 days.”</td></tr>
+      <tr><th>What Sprout knows</th><td>Only what Tony taps. If he paid outside the app, Sprout takes his word for it.</td><td>Every payment, amount and tip.</td></tr>
+      <tr><th>Before it can ship</th><td>Nothing new. Uses the payout text and pay card already designed.</td><td>A Stripe Connect account, sitter ID and tax checks inside Stripe, refunds and disputes, and a decision on Sprout’s cut and who pays the card fee.</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:10px">Proposal: V1 ships with the build that goes out after CASA. V2 adds one-tap pay in Sprout when Stripe is ready, and the apps stay as a backup. The screens stay the same, so V1 → V2 adds one step for the sitter (Stripe) and one button for the parent (Pay Alex).</p>
+</header>
+
+<section class="group">
+  <h2 class="g">V1 · Sitter’s own apps</h2>
+  <p class="gsub">Left to right is the order things happen. Alex’s phone, then Tony’s, then Alex’s again.</p>
+  <div class="row">
+    <div class="col"><div class="ctx"><span class="tag alex">Alex’s phone · after the booking</span><h3>“How do you like to get paid?”</h3><p>Sprout texts the link in the booking’s group text. <b>No app, no login.</b></p></div>
+      <div class="frame"><template><iframe loading="lazy" src="/pay/?v=v1&amp;s=thread&amp;d=Sat%2C+Aug+1&amp;t=6%3A45%E2%80%9310%3A15+PM&amp;h=3.5" title="V1: Alex gets the link"></iframe></template></div>
+      <div class="bar"><button data-r>Restart</button><a href="/pay/?v=v1&amp;s=thread&amp;d=Sat%2C+Aug+1&amp;t=6%3A45%E2%80%9310%3A15+PM&amp;h=3.5" target="_blank">Open alone</a></div>
+      <div class="try">Try: tap the link → Choose how you get paid → Venmo and Cash → Finish.</div></div>
+    <div class="col"><div class="ctx"><span class="tag">Tony’s phone · 10:15 PM</span><h3>Pay Alex</h3><p>The Live Activity’s last state. Pay opens the pay card: change the hours, add a tip, then pay with <b>the apps Alex picked</b>.</p></div>
+      <div class="frame"><template><iframe loading="lazy" src="/pay-todo/?pay=v1" title="V1: Tony pays Alex"></iframe></template></div>
+      <div class="bar"><button data-r>Restart</button><a href="/pay-todo/?pay=v1" target="_blank">Open alone</a></div>
+      <div class="try">Try: Pay Alex → 15% tip → Venmo → Open Venmo. Then rate her.</div></div>
+    <div class="col"><div class="ctx"><span class="tag">Tony’s phone · Alex never set up</span><h3>Pay your usual way</h3><p>Alex ignored the link. Tony still gets the common apps and cash, <b>without a handle</b>, and Sprout marks it paid.</p></div>
+      <div class="frame"><template><iframe loading="lazy" src="/pay-todo/?pay=v1&amp;setup=none" title="V1: Alex never set up"></iframe></template></div>
+      <div class="bar"><button data-r>Restart</button><a href="/pay-todo/?pay=v1&amp;setup=none" target="_blank">Open alone</a></div>
+      <div class="try">Try: Pay Alex → Cash.</div></div>
+    <div class="col"><div class="ctx"><span class="tag alex">Alex’s phone · 10:15 PM</span><h3>Tony paid you</h3><p>The same group text. Sprout says how Tony paid, so Alex can check Venmo.</p></div>
+      <div class="frame"><template><iframe loading="lazy" src="/pay/?v=v1&amp;s=paid&amp;d=Sat%2C+Aug+1&amp;t=6%3A45%E2%80%9310%3A15+PM&amp;h=3.5" title="V1: Alex is told"></iframe></template></div>
+      <div class="bar"><button data-r>Restart</button><a href="/pay/?v=v1&amp;s=paid&amp;d=Sat%2C+Aug+1&amp;t=6%3A45%E2%80%9310%3A15+PM&amp;h=3.5" target="_blank">Open alone</a></div></div>
+  </div>
+</section>
+
+<section class="group">
+  <h2 class="g">V2 · Through Sprout (Stripe)</h2>
+  <p class="gsub">Same order. The differences: Stripe in Alex’s setup, and one-tap <b>Pay Alex</b> on Tony’s card.</p>
+  <div class="row">
+    <div class="col"><div class="ctx"><span class="tag alex">Alex’s phone · after the booking</span><h3>Get paid through Sprout</h3><p>Same text and link. Alex adds a bank or debit card in Stripe. Tony never sees it.</p></div>
+      <div class="frame"><template><iframe loading="lazy" src="/pay/?s=thread&amp;d=Sat%2C+Aug+1&amp;t=6%3A45%E2%80%9310%3A15+PM&amp;h=3.5" title="V2: Alex gets the link"></iframe></template></div>
+      <div class="bar"><button data-r>Restart</button><a href="/pay/?s=thread&amp;d=Sat%2C+Aug+1&amp;t=6%3A45%E2%80%9310%3A15+PM&amp;h=3.5" target="_blank">Open alone</a></div>
+      <div class="try">Try: tap the link → Add your bank or card → Chase → Agree and continue → Finish.</div></div>
+    <div class="col"><div class="ctx"><span class="tag">Tony’s phone · 10:15 PM</span><h3>Pay Alex in one tap</h3><p>Hours, tip, the card on file, then <b>Face ID</b>. Alex’s Venmo and cash stay underneath as a backup.</p></div>
+      <div class="frame"><template><iframe loading="lazy" src="/pay-todo/?pay=v2" title="V2: Tony pays Alex"></iframe></template></div>
+      <div class="bar"><button data-r>Restart</button><a href="/pay-todo/?pay=v2" target="_blank">Open alone</a></div>
+      <div class="try">Try: Pay Alex → +30 min → Pay Alex. Then rate her.</div></div>
+    <div class="col"><div class="ctx"><span class="tag">Tony’s phone · Alex never set up</span><h3>Sprout holds it</h3><p>Tony can still pay in Sprout. The money waits until Alex adds a bank, and Sprout reminds her by text.</p></div>
+      <div class="frame"><template><iframe loading="lazy" src="/pay-todo/?pay=v2&amp;setup=none" title="V2: Alex never set up"></iframe></template></div>
+      <div class="bar"><button data-r>Restart</button><a href="/pay-todo/?pay=v2&amp;setup=none" target="_blank">Open alone</a></div>
+      <div class="try">Try: Pay Alex, or Already paid (cash or Venmo).</div></div>
+    <div class="col"><div class="ctx"><span class="tag alex">Alex’s phone · 10:15 PM</span><h3>Tony paid you</h3><p>The amount and when it lands in her bank.</p></div>
+      <div class="frame"><template><iframe loading="lazy" src="/pay/?s=paid&amp;d=Sat%2C+Aug+1&amp;t=6%3A45%E2%80%9310%3A15+PM&amp;h=3.5" title="V2: Alex is told"></iframe></template></div>
+      <div class="bar"><button data-r>Restart</button><a href="/pay/?s=paid&amp;d=Sat%2C+Aug+1&amp;t=6%3A45%E2%80%9310%3A15+PM&amp;h=3.5" target="_blank">Open alone</a></div></div>
+  </div>
+</section>
+<footer>People, numbers and replies are examples. Venmo and Stripe screens are stand-ins; in the app they are those companies’ own pages.</footer>
+
+<script>
+  const root = document.documentElement;
+  const fit = () => { const byW = (Math.min(innerWidth, 1700) - 64 - 3 * 28) / 4 / 393, k = Math.max(.55, Math.min(.85, (innerHeight - 260) / 852, byW)); root.style.setProperty('--k', k); root.style.setProperty('--w', 393 * k + 'px'); };
+  addEventListener('resize', fit); fit();
+  function mountPhone(frame) {
+    visiblePhones.unobserve(frame);
+    const placeholder = frame.querySelector('template');
+    if (placeholder) placeholder.replaceWith(placeholder.content);
+  }
+  const visiblePhones = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) mountPhone(entry.target);
+  });
+  document.querySelectorAll('.frame').forEach(frame => visiblePhones.observe(frame));
+  document.querySelectorAll('[data-r]').forEach(button => {
+    button.onclick = () => {
+      const frame = button.closest('.col').querySelector('.frame');
+      const phone = frame.querySelector('iframe');
+      if (phone) phone.src = phone.src;
+      else mountPhone(frame);
+    };
+  });
+</script>
+</body>
+</html>

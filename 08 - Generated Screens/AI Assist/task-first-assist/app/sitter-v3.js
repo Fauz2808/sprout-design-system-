@@ -17,6 +17,13 @@ const fromEvents = route === 'create-event' && eventParams.get('from') === 'even
 const classKey = 'sprout.events.class.v1:';
 const eventDay = iso => dayAt(Math.round((Date.parse(iso) - Date.UTC(2026, 6, 30)) / 86400000));
 const review = new URLSearchParams(location.search).get('review');
+/* Tony, 16 Dec US standup: "see what we're trying to do with paying the babysitter, maybe a v1 versus v2".
+   ?pay=v1 = no money through Sprout: the sitter lists their own apps (Venmo, Zelle, Cash App, PayPal) or cash,
+   Pay {sitter} opens that app with the amount, and Sprout only records that it was paid.
+   ?pay=v2 = through Sprout with Stripe, as built on 20-22 Nov. No ?pay keeps today's behavior (= v2).
+   ?setup=none: the sitter hasn't said how they get paid yet. Review page: /pay-review/. */
+const PAYV = new URLSearchParams(location.search).get('pay') === 'v1' ? 'v1' : 'v2';
+const PAY_SETUP_NONE = new URLSearchParams(location.search).get('setup') === 'none';
 /* Ahmad, 22 Nov: on /other-side/ the two phones are one conversation. ?link=<id> puts both iframes (same origin) on
    one BroadcastChannel: Tony's phone sends exactly what he picked, the other parent's phone waits on her lock screen
    until it arrives, and whatever she taps comes back to Tony. Without ?link every route behaves as before. */
@@ -735,7 +742,10 @@ const inSprout = who => who.payout && who.payout.way !== 'none';
 const payoutWays = who => [...(inSprout(who) ? ['Sprout'] : []), ...((who.payout && who.payout.apps) || []).map(a => a.n)];
 const payoutFact = who => who.payout ? `<i class="ph ph-bank"></i>${who.n} takes ${joinNames(payoutWays(who))}${inSprout(who) ? ` · ${payoutKind(who)} set up` : ''}`
   : `<i class="ph ph-hourglass-medium"></i>Waiting on ${who.n} to add where to get paid`;
-const payoutFoot = who => !who.payout ? `<i class="ph ph-hourglass-medium"></i>${who.n} hasn’t added where to get paid yet. Sprout holds it and texts ${pro(who, 'obj')}; it lands once they do.`
+const payoutFoot = who => PAYV === 'v1' ? (!who.payout
+    ? `<i class="ph ph-hourglass-medium"></i>${who.n} hasn’t said how ${pro(who)} likes to get paid. Pay ${pro(who, 'obj')} your usual way; Sprout only marks it paid.`
+    : `<i class="ph ph-info"></i>Money goes straight to ${who.n}. Sprout only marks it paid and tells ${pro(who, 'obj')}.`)
+  : !who.payout ? `<i class="ph ph-hourglass-medium"></i>${who.n} hasn’t added where to get paid yet. Sprout holds it and texts ${pro(who, 'obj')}; it lands once ${pro(who)} does.`
   : inSprout(who) ? `<i class="ph ph-bank"></i>Through Sprout: to ${who.n}’s ${payoutKind(who).slice(2)}, ${who.payout.way === 'card' ? 'usually within minutes' : 'in 1–2 days'}`
   : `<i class="ph ph-info"></i>${who.n} doesn’t take payments in Sprout. Pick a way below`;
 /* A3 (Tony, 25 Nov): after Book there is one summary, so the payout link is sent without its own rows in the chat.
@@ -743,7 +753,7 @@ const payoutFoot = who => !who.payout ? `<i class="ph ph-hourglass-medium"></i>$
 async function payoutLink(p, who, w){
   if (who.payout) return null;
   const pid = Math.random().toString(36).slice(2, 8);
-  const href = '/pay/?' + new URLSearchParams({ n:who.n, d:w.day.day, t:range(w.from, w.to), r:who.rate || 25, h:(w.to - w.from) / 60, k:kidsShort(PAY_KIDS.kids || KIDS), l:pid, ...(who.phone ? { p:who.phone } : {}) });
+  const href = '/pay/?' + new URLSearchParams({ n:who.n, d:w.day.day, t:range(w.from, w.to), r:who.rate || 25, h:(w.to - w.from) / 60, k:kidsShort(PAY_KIDS.kids || KIDS), l:pid, ...(who.phone ? { p:who.phone } : {}), ...(PAYV === 'v1' ? { v:'v1' } : {}) });
   /* when the sitter finishes /pay/ (any tab, same site), Tony's phone hears it: a note, a ping, the status lines */
   if ('BroadcastChannel' in window) {
     const ch = new BroadcastChannel('sprout-pay-' + pid);
@@ -758,7 +768,8 @@ async function payoutLink(p, who, w){
       p.scroll();
     };
   }
-  const said = `${who.n}, so Tony can pay you through Sprout after ${w.day.long.split(',')[0]}, add where you’d like to get paid. Takes 2 minutes, and you only do it once:`;
+  const said = PAYV === 'v1' ? `${who.n}, how do you like to get paid? Venmo, Zelle, Cash App, PayPal or cash. Tell us once and Tony pays you that way after ${w.day.long.split(',')[0]}:`
+    : `${who.n}, so Tony can pay you through Sprout after ${w.day.long.split(',')[0]}, add where you’d like to get paid. Takes 2 minutes, and you only do it once:`;
   liveSay(who, `${said} sprout.app/pay/${who.n.toLowerCase()}`, 'Sprout', href);
   return href;
 }
@@ -1035,13 +1046,15 @@ function payCard(p, who, w, H){
       <button class="textbtn" data-other style="display:block;margin:10px auto 0">Already paid (cash or Venmo)</button></div>`).querySelector('.card');
     /* Ahmad, 22 Nov: the ways this sitter takes besides Sprout (from /pay/). An app opens with the amount; cash is
        marked paid. Either way Sprout tells the sitter and moves on to the rating. */
-    const me = MY.find(x => x.n === who.n) || who, alt = (me.payout && me.payout.apps) || [];
+    const me = MY.find(x => x.n === who.n) || who;
+    /* 17 Dec, V1: a sitter who hasn't listed their ways still gets the common ones, with no handle (Tony knows it) */
+    const alt = (me.payout && me.payout.apps) || (PAYV === 'v1' ? [{ k:'venmo', n:'Venmo', h:'' }, { k:'zelle', n:'Zelle', h:'' }, { k:'cashapp', n:'Cash App', h:'' }, { k:'cash', n:'Cash', h:'' }] : []);
     if (alt.length) {
       c.querySelector('[data-alt]').innerHTML = `<div class="dlabel" style="margin-top:14px">${inSprout(me) ? `Or pay ${who.n} another way` : `Pay ${who.n} with`}</div>
         <div class="fchips" style="margin-top:6px">${alt.map((a, i) => `<button type="button" class="chip" data-app="${i}">${a.n}</button>`).join('')}</div>`;
       c.querySelector('[data-other]').remove();
     }
-    if (me.payout && !inSprout(me)) { c.querySelector('[data-pay]').remove(); c.querySelector('.cardrow').remove(); }
+    if ((me.payout && !inSprout(me)) || PAYV === 'v1') { c.querySelector('[data-pay]').remove(); c.querySelector('.cardrow').remove(); }
     const money = n => '$' + (Math.round(n * 100) / 100).toFixed(2);
     const dur = x => x % 1 === 0 ? hrs(x) : x < 1 ? '30 min' : `${Math.floor(x)}½ hours`;
     const sum = () => { const sub = who.rate * h, t = tipAmt != null ? tipAmt : Math.round(sub * tip) / 100; return { sub, t, total:sub + t }; };
@@ -1055,7 +1068,7 @@ function payCard(p, who, w, H){
       c.querySelector('[data-l1]').textContent = `${dur(h)} × $${who.rate}`; c.querySelector('[data-v1]').textContent = money(sub);
       c.querySelector('[data-tl]').hidden = !t; c.querySelector('[data-v2]').textContent = money(t);
       c.querySelector('[data-tot]').textContent = money(total);
-      c.querySelector('[data-pay]').textContent = `Pay ${who.n} ${money(total).replace(/\.00$/, '')}`;
+      const pb = c.querySelector('[data-pay]'); if (pb) pb.textContent = `Pay ${who.n} ${money(total).replace(/\.00$/, '')}`;   // gone when the sitter isn't paid in Sprout (V1)
     };
     c.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { h = Math.max(.5, Math.min(H + 4, h + .5 * +b.dataset.h)); paint(); });
     c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tip = +b.dataset.t; tipAmt = null; paint(); });
@@ -1072,7 +1085,7 @@ function payCard(p, who, w, H){
       go.onclick = () => { const n = val(); tipAmt = n > 0 ? n : null; if (!n) tip = 0; v.close(); paint(); };
     };
     const cr = c.querySelector('[data-card]');
-    cr.onclick = () => X.pickCard(k => { card = k; cr.querySelector('.cl').textContent = k.label; cr.querySelector('.cs').textContent = k.sub; }, card.id);
+    if (cr) cr.onclick = () => X.pickCard(k => { card = k; cr.querySelector('.cl').textContent = k.label; cr.querySelector('.cs').textContent = k.sub; }, card.id);
     const lock = () => { c.querySelectorAll('button').forEach(b => b.disabled = true); c.querySelector('[data-other]')?.remove(); c.querySelector('[data-pay]')?.remove(); c.querySelectorAll('.fchips').forEach(x => x.remove()); c.querySelectorAll('.dlabel').forEach(x => x.remove()); };
     c.querySelectorAll('[data-app]').forEach(btn => btn.onclick = () => {
       const a = alt[+btn.dataset.app], r = sum(), amount = money(r.total).replace(/\.00$/, '');
@@ -1089,7 +1102,7 @@ function payCard(p, who, w, H){
         foot:`<button type="button" class="btn" data-go>Open ${a.n} · ${amount}</button>` });
       v.foot.querySelector('[data-go]').onclick = () => { v.close(); toast(`Opens ${a.n}: ${amount} to ${a.h || who.n}`); setTimeout(done, 700); };
     });
-    c.querySelector('[data-pay]').onclick = async e => {
+    if (c.querySelector('[data-pay]')) c.querySelector('[data-pay]').onclick = async e => {
       const b = e.currentTarget; b.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span>'; c.querySelectorAll('button').forEach(x => x.style.pointerEvents = 'none');
       await X.faceId();
       const r = sum(); lock(); cr.querySelector('.ph-caret-right')?.remove();
@@ -1520,14 +1533,19 @@ if (route === 'pay-todo') {   /* review shortcut: Alex just finished, Saturday 1
   setTiles(); const h = $('.dbhead .mid span'); if (h) h.textContent = 'Saturday, August 1';
   installTodo();
   const p = X.makePlan('sitterC1', { title:'Sitter · Sat, Aug 1', sub:'Sitter · Sat, Aug 1', icon:'person-plus' });
-  const who = SAVED[0], w = { day:DAYS.find(d => d.w === 'Sat'), from:1125, to:1335 };
+  /* 17 Dec (/pay-review/): what Alex set up on /pay/ after the booking. V1 = her own apps, V2 = Sprout (bank) + apps */
+  const who = { ...SAVED[0], payout:PAY_SETUP_NONE ? null : PAYV === 'v1'
+      ? { way:'none', apps:[{ k:'venmo', n:'Venmo', h:'(512) 555-0114' }, { k:'cash', n:'Cash', h:'' }] }
+      : { way:'bank', apps:[{ k:'venmo', n:'Venmo', h:'(512) 555-0114' }, { k:'cash', n:'Cash', h:'' }] } };
+  const w = { day:DAYS.find(d => d.w === 'Sat'), from:1125, to:1335 };
   p.block(`<div class="card"><div class="ctop">${clay('calendar-check')}<div><div class="eyebrow">Sitter · ${w.day.day}</div><div class="ttl">${who.n} is booked</div></div></div>
-    <div class="ua-row on" style="margin-top:12px">${face(who)}<span class="tx"><b>${who.n}</b><small>${range(w.from, w.to)} · about $${Math.round(who.rate * 3.5)} · pay in Sprout after</small></span><span class="ck"><i class="ph-bold ph-check"></i></span></div></div>`);
+    <div class="ua-row on" style="margin-top:12px">${face(who)}<span class="tx"><b>${who.n}</b><small>${range(w.from, w.to)} · about $${Math.round(who.rate * 3.5)} · ${PAYV === 'v1' ? (who.payout ? `pay ${pro(who, 'obj')} on ${joinNames(payoutWays(who))} after` : 'pay after') : 'pay in Sprout after'}</small></span><span class="ck"><i class="ph-bold ph-check"></i></span></div></div>`);
   p.set(`${who.n} · ${range(w.from, w.to)}`, { when:'Sat' });
   /* opens on the lock screen at 10:15 PM: the Live Activity's last state, Pay Alex + Text Alex */
   setTimeout(() => {
     const r = { p, who, S:w.from, E:w.to, kids:KIDS, amt:Math.round(who.rate * 3.5), i:DAYS.indexOf(w.day) };
-    famLock(r, { i:r.i, m:w.to, la:laHtml(r, w.to), notes:[{ title:`${who.n} is done`, body:`Pay ${who.n} $${r.amt} and say how it went. It’s on your to-dos too.`, open:openPlan(p) }], onPay:openPlan(p) });
+    /* 9 Dec rule (Apple HIG): no push for the update the Live Activity shows. The card's last state is an alert. */
+    famLock(r, { i:r.i, m:w.to, la:laHtml(r, w.to), onPay:openPlan(p), onPlan:openPlan(p) });
     payTonight(p, who, w, KIDS, 3.5, { clock:true });
   }, 600);
 }
@@ -2161,7 +2179,7 @@ X.flows.playdate = async (p, opt = {}) => {
   p.set(`Confirmed · ${family.kid} · ${playdateWhen(w)}`, { when:w.day.short });
   await p.say(`It’s set. ${pdAll(kids.map(k => k.n), family)} on ${playdateWhen(w)}.`, 700);
   const booked = CLOCK.book({ p, i:w.day.i, S:w.from, E:w.to,
-    playdate:{ place, ownKids:kidNames, guest:family.kid, kids:pdAll(kids.map(k => k.n), family) } }, { announce:true });
+    playdate:{ place, ownKids:kidNames, guest:family.kid, parent:family.reply, atHome:place === FAMILY.address, kids:pdAll(kids.map(k => k.n), family) } }, { announce:true });
   widget.card.querySelector('.chips')?.remove();
   await p.finish([{ label:`Message ${family.reply}`, again:true, run:() => playdateDM(family, w, kidNames, place, pickup) }]);
   await booked;
@@ -3762,62 +3780,92 @@ function happeningFor(r, evening, onOpen){
   setTimeout(() => { const b = $('#brief'); if (b) b.scrollTo({ top: hp.offsetTop - 70, behavior:'smooth' }); }, 300);
 }
 /* the Live Activity for this plan, at minute m (same states as /date-night-live/) */
-function laState(r, m){
-  if (r.ride) {
-    const { driver, riders, plural, to } = r.ride;
-    const destination = ['Soccer', 'Summer camp'].includes(to) ? to.toLowerCase() : to;
-    if (m < r.S) return { t:`${r.S - m} min until pickup`, s:`${driver} is arriving soon`, r:ampm(r.S) };
-    if (m < r.E) return { t:`${riders} ${plural ? 'are' : 'is'} on the way`, s:`${driver} is driving ${riders} ${to === 'Home' ? 'home' : 'to ' + destination}`, r:ampm(r.S) };
-    return { t:`${riders} ${plural ? 'were' : 'was'} dropped off`, s:to === 'Home' ? 'Back home' : `At ${destination}`, r:'Arrived' };
+/* Ahmad, 17 Dec: babysitter and date night Lock Screen cards now follow the approved 9 Dec design (Figma board
+   16946:78694, copy from live-activities-figma/data.js, handoff HANDOFF-MOHIT-2026-12-09-live-activities.md):
+   app icon + "Sprout {Plan}", one-line title, one solid track with stop dots (green fill = progress, stops evenly
+   spaced, no marker), pill buttons, the plan's 3D art top right, 371 x 160, cream and opaque. Tony saw the old card
+   ("Alex's babysitting · Sprout", "Alex is done") on 16 Dec. "30 more min" (BS-03, DN-05) is a proposal waiting on
+   Tony and has no flow here yet, so it is left off.
+   17 Dec (Ahmad, "do both"): carpool (CP-01..04, Tony's phone; the driver is always the other parent here) and playdate
+   (PD-01..03, Tony hosts) use the same card. No car on the carpool line (9 Dec: no icon on any track). Art = the
+   Assist tile art: carpool.webp at 56, club.webp for playdate. A playdate away from home is not on the board; it
+   keeps the PD copy and swaps Add photos for Directions before it starts. */
+const hoursLeft = n => { const h = Math.floor(n / 60), mm = n % 60; return n < 60 ? `${n} min` : `${h} ${h > 1 ? 'hours' : 'hour'}${mm ? ` ${mm} min` : ''}`; };
+const short = m => ampm(m).replace(/ [AP]M$/, '');
+function laSitterState(r, m){
+  if (r.ride) {   // CP-01..04, track: Priya → Home 9:30 → Soccer
+    const { driver, riders, plural, from, to } = r.ride, text = { k:'sms', label:`Text ${driver}`, n:driver };
+    const stops = [[r.S - 30, driver], [r.S, `${from} ${short(r.S)}`], [r.E, to]];
+    const title = m < r.S ? `${driver} arrives in ${r.S - m} min` : m < r.E ? `${riders} ${plural ? 'are' : 'is'} on the way` : `${riders} ${plural ? 'were' : 'was'} dropped off`;
+    return laFill({ feature:'Carpool', art:'carpool', title, buttons:[text], stops }, m);
   }
-  if (r.playdate) {
-    if (m < r.S) return { t:`Playdate for ${playdateEscape(r.playdate.ownKids)} in ${r.S - m} min`, s:playdateEscape(r.playdate.place), r:`${r.S - m}m` };
-    if (m < r.E) return { t:`${r.playdate.kids} are playing`, s:`Until ${ampm(r.E)}`, r:ampm(r.E) };
-    return { t:'Playdate finished', s:'On the family calendar', r:'Done' };
+  if (r.playdate) {   // PD-01..03, track: Drop-off 3 PM → Pick-up 5 PM
+    const pd = r.playdate, who = pd.parent || 'them', text = { k:'sms', label:`Text ${playdateEscape(who)}`, n:who };
+    const photos = { k:'t', icon:'camera', label:'Add photos', t:'Opens your photos to add to the playdate' };
+    const dir = { k:'t', icon:'map-pin', label:'Directions', t:`Opens Maps to ${pd.place}` };
+    const stops = [[r.S, `Drop-off ${ampm(r.S)}`], [r.E, `Pick-up ${ampm(r.E)}`]];
+    const st = m < r.S ? { title:pd.atHome === false ? `Playdate in ${r.S - m} min` : `${pd.guest} arrives in ${r.S - m} min`, buttons:pd.atHome === false ? [dir, text] : [text] }
+      : { title:m < r.E ? `${pd.kids} are playing` : 'Playdate finished', buttons:[photos, text] };
+    return laFill({ feature:'Playdate', art:'club', ...st, title:playdateEscape(st.title), stops }, m);
   }
-  /* L3 (Tony, 19 Nov): no tracking of the sitter (no location). Before: "should be there in". During: a countdown to
-     when you need to be home, with Text. At the end: Pay and Text, so paying is one tap from the lock screen. */
-  const w = r.who, pl = r.place, first = w ? r.S : r.D;
-  if (m < first) { const n = first - m; return w ? { t:`Babysitter ${w.n} arrives in ${n} min`, s: pl ? `Dinner at ${pl.n} ${ampm(r.D)}` : `With ${joinNames(r.kids.map(k => k.n))} until ${ampm(r.E)}`, r:`${n}m` } : { t:`Dinner in ${n} min`, s:`Table for 2 at ${pl.n}`, r:`${n}m` }; }
-  if (pl && m < r.D) return { t:'On your way to dinner', s:`Table for 2 at ${ampm(r.D)} · ${pl.n}`, r:ampm(r.D) };
-  if (w && m < r.E - 30) return { t:`${left(r.E - m)} left with ${w.n}`, s: pl ? `Enjoy your dinner · home by ${ampm(r.E)}` : `Home by ${ampm(r.E)} · ${joinNames(r.kids.map(k => k.n))}`, r:left(r.E - m) };
-  if (w && m < r.E) return { t:`${r.E - m} min left · head home`, s:`${w.n} is booked until ${ampm(r.E)}`, r:`${r.E - m}m`, soon:true };
-  if (w) return { t:`${w.n} is done`, s:`Pay $${r.amt} and say how it went`, r:'Now', pay:true };
-  return { t:'Hope it was lovely', s:'See you tomorrow', r:'Done', end:true };
+  const w = r.who, pl = r.place, E = r.E, text = w ? { k:'sms', label:`Text ${w.n}` } : null;
+  const dir = pl ? { k:'t', icon:'map-pin', label:'Directions', t:`Opens Maps to ${pl.n}` } : null;
+  const call = pl ? { k:'t', icon:'phone', label:`Call ${pl.n}`, t:`Calls ${pl.n}` } : null;
+  const pay = w ? { k:'pay', icon:'currency-dollar', label:`Pay ${w.n} $${r.amt}`, primary:true } : null;
+  const stops = w && pl ? [[r.S, `${w.n} ${short(r.S)}`], [r.D, `Dinner ${short(r.D)}`], [E, `Home ${short(E)}`]]
+    : w ? [[r.S, `${w.n} ${ampm(r.S)}`], [E, `Home ${ampm(E)}`]]
+    : [[r.D, `Dinner ${short(r.D)}`], [E || r.D + 150, `Home ${short(E || r.D + 150)}`]];
+  const end = stops[stops.length - 1][0];
+  let title, buttons;
+  if (w && !pl) {   // BS-01..04
+    if (m < r.S) { title = `${w.n} arrives in ${r.S - m} min`; buttons = [text]; }
+    else if (m < E - 30) { title = `${hoursLeft(E - m)} left`; buttons = [text]; }
+    else if (m < E) { title = `Home by ${ampm(E)}`; buttons = [text]; }
+    else { title = 'Hope it was a lovely night'; buttons = [pay, text]; }
+  } else if (w) {   // DN-01..06
+    if (m < r.S) { title = `${w.n} arrives in ${r.S - m} min`; buttons = [text, dir]; }
+    else if (m < r.D - 20) { title = `${w.n} is here, leave by ${short(r.D - 20)}`; buttons = [text, dir]; }
+    else if (m < r.D) { title = 'On your way to dinner'; buttons = [dir, call]; }
+    else if (m < E - 15) { title = 'Enjoy your dinner'; buttons = [text]; }
+    else if (m < E) { title = `Home by ${ampm(E)}`; buttons = [text]; }
+    else { title = 'Hope it was a lovely night'; buttons = [pay, text]; }
+  } else {          // dinner only, no sitter
+    if (m < r.D - 20) { title = `Dinner in ${r.D - m} min`; buttons = [dir]; }
+    else if (m < r.D) { title = 'On your way to dinner'; buttons = [dir, call]; }
+    else if (m < end) { title = 'Enjoy your dinner'; buttons = [dir]; }
+    else { title = 'Hope it was a lovely night'; buttons = []; }
+  }
+  return laFill({ feature:pl ? 'Date night' : 'Babysitter', art:pl ? 'date-night' : 'sitter', title, buttons, stops }, m);
 }
-/* The agreed ride uses the same three milestones as the carpool reference.
-   The moving car sits at the join between the travelled and remaining route. */
-const rideStopArt = new Map([
-  ['Home', 'la-home.webp'], ['Lincoln Elementary', 'la-school.webp'],
-  ['Soccer', 'illus/sports.webp'], ['Summer camp', 'illus/camps.webp'],
-]);
-function rideActivityTrack(r, m){
-  const progress = m < r.S ? 12 : m >= r.E ? 100 : 50 + 50 * (m - r.S) / (r.E - r.S);
-  const marker = place => {
-    const art = rideStopArt.get(place);
-    return `<span class="ride-stop">${art ? `<img src="${A}${art}" alt="">` : ''}</span>`;
+/* progress: stops are evenly spaced, so the fill moves piecewise between them (9 Dec: 7:30 PM on 6:45 → 7:15 → 10:15 = 54%,
+   CP-03 9:35 on Priya → 9:30 → 9:42 = 71%) */
+function laFill(st, m){
+  const stops = st.stops, n = stops.length - 1, end = stops[n][0];
+  let prog = 0;
+  if (m >= end) prog = 1;
+  else if (m > stops[0][0]) { const i = stops.findIndex(([v]) => v > m) - 1; prog = (i + (m - stops[i][0]) / (stops[i + 1][0] - stops[i][0])) / n; }
+  return { ...st, prog, n };
+}
+function laSitterHtml(r, m){
+  const st = laSitterState(r, m), pc = x => (x * 100).toFixed(1) + '%';
+  const btn = b => {
+    const icon = b.k === 'sms' ? 'chat-circle-dots' : b.icon;
+    const attrs = b.k === 'sms' ? `data-sms="${r.who?.phone || ''}" data-n="${playdateEscape(b.n || r.who.n)}"` : b.k === 'pay' ? 'data-pay' : `data-t="${b.t}"`;
+    return `<button type="button"${b.primary ? ' class="la-pay"' : ''} ${attrs}><i class="ph ph-${icon}"></i>${b.label}</button>`;
   };
-  return `<div class="ride-track" style="--progress:${progress}%">
-    <div class="ride-road" aria-hidden="true"><span class="ride-complete"></span><span class="ride-remaining"></span><img class="ride-car" src="${A}la-car.webp" alt=""></div>
-    <div class="ride-stops" aria-hidden="true">${marker('Home')}${marker(r.ride.from)}${marker(r.ride.to)}</div>
-    <span class="ride-pickup">Pickup</span><span class="ride-dropoff">Drop-off</span>
+  const dots = st.stops.map(([v, l], i) => {
+    const at = i / st.n, on = st.prog > 0 && st.prog >= at - 1e-6;
+    return `<span class="dot${on ? ' on' : ''}${i === 0 && st.prog === 0 ? ' next' : ''}" style="--at:${at}"></span><span class="lb${i === 0 ? ' s0' : i === st.n ? ' sn' : ''}" style="--at:${at}">${l}</span>`;
+  }).join('');
+  return `<div class="la la9" data-la="${st.feature}">
+    <div class="la9-head"><img src="/assets/app-icon-180.png" alt=""><span><b>Sprout</b> ${st.feature}</span></div>
+    <div class="la-t la9-title">${st.title}</div>
+    <div class="la9-trk" aria-hidden="true"><span class="rest"></span><span class="done" style="width:${pc(st.prog)}"></span>${dots}</div>
+    ${st.buttons.length ? `<div class="la9-acts">${st.buttons.map(btn).join('')}</div>` : ''}
+    <img class="la9-art${st.art === 'carpool' ? ' sm' : ''}" src="${A}illus/${st.art}.webp" alt="">
   </div>`;
 }
-function laHtml(r, m){
-  const st = laState(r, m);
-  const sp = r.who && !r.place
-    ? [[r.S, `${r.who.n} ${ampm(r.S)}`], [r.E, `Home ${ampm(r.E)}`]]
-    : stops(r);
-  const x0 = sp[0][0], x1 = sp[sp.length - 1][0], pc = v => x1 > x0 ? Math.max(0, Math.min(100, (v - x0) / (x1 - x0) * 100)) : 0;
-  const up = sp.map(([v], i) => i > 0 && i < sp.length - 1 && pc(v) - pc(sp[i - 1][0]) < 30);
-  const track = r.ride ? rideActivityTrack(r, m) : `<div class="trk${up.some(Boolean) ? ' has-up' : ''}"><div class="bar"></div><div class="fill" style="width:${pc(m)}%"></div>${sp.map(([v, l], i) => `<span class="stop${m >= v ? ' on' : ''}${i === 0 ? ' s0' : i === sp.length - 1 ? ' sn' : ''}" style="left:${pc(v)}%"></span><span class="lbl${up[i] ? ' up' : ''}${i === 0 ? ' s0' : i === sp.length - 1 ? ' sn' : ''}" style="left:${pc(v)}%">${l}</span>`).join('')}</div>`;
-  return `<div class="la"><div class="la-top"><img src="/assets/app-icon-180.png" alt=""><b>${recTitle(r)}</b>· Sprout<span class="r">${st.r}</span></div>
-    <div class="la-t">${st.t}</div><div class="la-s">${st.s}</div>
-    ${track}
-    ${r.ride ? '<div class="la-acts"><button type="button" data-plan><i class="ph ph-car-profile"></i>View ride</button></div>' : r.playdate ? '<div class="la-acts"><button type="button" data-playdate><i class="ph ph-calendar-check"></i>View playdate</button></div>' : st.end ? ''
-      : st.pay ? `<div class="la-acts"><button type="button" class="la-pay" data-pay><i class="ph-bold ph-currency-dollar"></i>Pay ${r.who.n}</button><button data-sms="${r.who.phone || ''}" data-n="${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button></div>`
-      : `<div class="la-acts">${r.who ? `<button data-sms="${r.who.phone || ''}" data-n="${r.who.n}"><i class="ph-bold ph-chat-circle-dots"></i>Text ${r.who.n}</button>` : ''}${r.place && !st.soon ? `<button data-t="Opens Maps to ${r.place.n}"><i class="ph-bold ph-map-trifold"></i>Directions</button>` : ''}${r.place && st.soon ? `<button data-t="Opens Maps home"><i class="ph-bold ph-house-line"></i>Directions home</button>` : ''}</div>`}</div>`;
-}
+function laHtml(r, m){ return laSitterHtml(r, m); }
 /* lock screen: notifications (newest first) and an optional Live Activity; tap a notification to open its target */
 function famLock(r, { i, m, notes = [], la = '', onPay, onPlan }){
   $('#phone .lock')?.remove();
@@ -3866,7 +3914,7 @@ const CLOCK = (() => {
     if (r.ride) return [[r.S - 30, 'reminder', '30 min before pickup'], [r.S - 1, 'pickup', 'Pickup approaching'],
       [r.S, 'en-route', 'On the way'], [r.E, 'arrived', 'Dropped off'], [r.E + 15, 'finish', 'Live Activity ends']]
       .map(([time, k, label]) => ({ t:base + time, k, l:r.returnTrip ? `Ride back · ${label}` : label, r, done:false }));
-    if (r.playdate) return [[r.S - 30, 'soon', '30 min before · Playdate'], [r.S, 'during', 'Playdate starts'],
+    if (r.playdate) return [[r.S - 30, 'soon', '30 min before · Playdate'], [r.S + Math.round((r.E - r.S) / 2), 'during', 'Playdate on'],
       [r.E, 'end', 'Playdate ends'], [r.E + 15, 'finish', 'Live Activity ends']]
       .map(([m, k, l]) => ({ t:base + m, k, l, r, done:false }));
     m.push({ t:base + Math.min(450, first - 60), k:'morning', l:'Morning of · Morning Brief' });
@@ -3874,7 +3922,8 @@ const CLOCK = (() => {
     m.push({ t:base + (r.place ? r.D + 25 : r.S + Math.min(60, Math.floor((r.E - r.S) / 2))), k:'during', l:r.place ? 'During dinner' : `During · countdown with ${r.who.n}` });
     /* L3: the last 30 minutes, then pay + rate the moment the sitter is done (not the next morning) */
     if (r.who) {
-      m.push({ t:base + r.E - 25, k:'last', l:'Last 30 minutes · head home' });
+      /* 9 Dec board: babysitter's last stretch is 30 min (BS-03), date night's is 15 min (DN-05) */
+      m.push(r.place && r.who ? { t:base + r.E - 15, k:'last', l:'Last 15 minutes · head home' } : { t:base + r.E - 25, k:'last', l:'Last 30 minutes · head home' });
       m.push({ t:base + r.E, k:'end', l:`${r.who.n} is done · pay and rate` });
     } else m.push({ t:base + (r.E || r.D + 150), k:'end', l:'Evening ends' });
     return m.map(x => ({ ...x, r, done:false }));
@@ -3886,21 +3935,20 @@ const CLOCK = (() => {
     const title = recTitle(r), line = recLine(r);
     if (r.ride) {
       const i = Math.floor(x.t / 1440), m = x.t - r.i * 1440, target = openPlan(p);
-      const note = carpoolPush(r, true);
-      if (x.k === 'reminder') push(`Tony and ${r.ride.driver}`, note.title, `${note.sub} · ${note.body}`);
-      else if (x.k === 'finish') r.resolve();
-      else push('Tony and Dana', 'Live Activity updates', laState(r, m).t);
+      /* 9 Dec: CP-01 (30 min) and CP-02 (1 min away) are alerting updates of the card, never a separate push */
+      if (x.k === 'finish') r.resolve();
+      else push(x.k === 'reminder' ? `Tony and ${r.ride.driver}` : 'Tony and Dana', `Live Activity ${x.k === 'reminder' ? 'starts' : 'updates'}${['reminder', 'pickup'].includes(x.k) ? ' · Alert' : ''}`, laSitterState(r, m).title);
       setBriefDay(i);
-      famLock(r, { i, m, notes:x.k === 'reminder' ? [note] : [], la:['reminder','finish'].includes(x.k) ? '' : laHtml(r, m), onPlan:target });
+      famLock(r, { i, m, la:x.k === 'finish' ? '' : laHtml(r, m), onPlan:target });
       paint(); return;
     }
     if (r.playdate) {
       const i = Math.floor(x.t / 1440), m = x.t - r.i * 1440;
-      const note = { title:laState(r, m).t, sub:`With ${playdateEscape(r.playdate.guest)}`, body:`Today, ${range(r.S, r.E)} · ${playdateEscape(r.playdate.place)}`, open:openPlan(p) };
-      if (x.k === 'soon') push('Tony and Dana', note.title, `${note.sub} · ${note.body} · Live Activity starts`);
+      /* 9 Dec: PD-01 is the card starting with an alert, never a separate push */
+      push('Tony and Dana', x.k === 'soon' ? 'Live Activity starts · Alert' : x.k === 'finish' ? 'Live Activity ends' : 'Live Activity updates', laSitterState(r, m).title);
       if (x.k === 'finish') r.resolve();
       setBriefDay(i);
-      famLock(r, { i, m:x.t - i * 1440, la:x.k === 'finish' ? '' : laHtml(r, m), notes:x.k === 'soon' ? [note] : [], onPlan:openPlan(p) });
+      famLock(r, { i, m:x.t - i * 1440, la:x.k === 'finish' ? '' : laHtml(r, m), onPlan:openPlan(p) });
       paint(); return;
     }
     const activityMinute = x.t - r.i * 1440;
@@ -3916,18 +3964,18 @@ const CLOCK = (() => {
       setBriefDay(r.i); happeningFor(r, true, openPlan(p));
       /* Figma countdown-first order (13670:17479): short title, then what, then the detail */
       const n = r.who ? { title:`Babysitter ${r.who.n} arrives in 30 min`, sub:r.place ? `Dinner at ${r.place.n} at ${ampm(r.D)}` : `With ${joinNames(r.kids.map(k => k.n))} until ${ampm(r.E)}`, body:'Dana has this too.' } : { title:'Dinner in 30 min', sub:`Table for 2 at ${r.place.n}`, body:`Today at ${ampm(r.D)}.` };
-      push('Tony and Dana', n.title, `${n.sub}. ${n.body} Live Activity starts.`);
+      log.unshift({ t:now, to:'Tony and Dana', title:'Live Activity starts · Alert', body:laSitterState(r, activityMinute).title });
       p.set(`Happening now · ${line}`, { when:'Today' });
-      famLock(r, { i:displayDay, m:activityMinute, la:laHtml(r, activityMinute), notes:[{ ...n, open:r.who ? openPlan(p) : openBrief }], onPlan:openPlan(p) });
+      famLock(r, { i:displayDay, m:activityMinute, la:laHtml(r, activityMinute), onPlan:openPlan(p) });   // 9 Dec: the alert replaces the 30-min push
     }
-    if (x.k === 'during') { famLock(r, { i:displayDay, m:activityMinute, la:laHtml(r, activityMinute), onPlan:openPlan(p) }); log.unshift({ t:now, to:'Lock screens', title:'Live Activity updates', body:laState(r, activityMinute).t }); }
-    if (x.k === 'last') { famLock(r, { i:displayDay, m:activityMinute, la:laHtml(r, activityMinute), onPlan:openPlan(p) }); log.unshift({ t:now, to:'Lock screens', title:'Live Activity updates', body:laState(r, activityMinute).t }); }
+    if (x.k === 'during') { famLock(r, { i:displayDay, m:activityMinute, la:laHtml(r, activityMinute), onPlan:openPlan(p) }); log.unshift({ t:now, to:'Lock screens', title:'Live Activity updates', body:laSitterState(r, activityMinute).title }); }
+    if (x.k === 'last') { famLock(r, { i:displayDay, m:activityMinute, la:laHtml(r, activityMinute), onPlan:openPlan(p) }); log.unshift({ t:now, to:'Lock screens', title:'Live Activity updates · Alert', body:laSitterState(r, activityMinute).title }); }
     if (x.k === 'end') {
       restoreHappening();
       if (r.who) {
         const n = { title:`${r.who.n} is done`, body:`Pay ${r.who.n} $${r.amt} and say how it went. It’s on your to-dos too.` };
-        push('Tony', n.title, n.body); p.set(`Pay ${r.who.n} $${r.amt}`, { when:'Now', attn:true });
-        famLock(r, { i:displayDay, m:activityMinute, la:laHtml(r, activityMinute), notes:[{ ...n, open:openPlan(p) }], onPay:openPlan(p) });
+        log.unshift({ t:now, to:'Tony and Dana', title:'Live Activity updates · Alert', body:`${laSitterState(r, activityMinute).title} · ${n.body}` }); p.set(`Pay ${r.who.n} $${r.amt}`, { when:'Now', attn:true });
+        famLock(r, { i:displayDay, m:activityMinute, la:laHtml(r, activityMinute), onPay:openPlan(p), onPlan:openPlan(p) });   // 9 Dec: alert, no push
       } else famLock(r, { i:displayDay, m:activityMinute });
       r.resolve();
     }
