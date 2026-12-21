@@ -77,6 +77,14 @@ Ditambahkan 21 Des. Catatan di atas hanya mencakup revisi video. Bagian rapat be
 - [ ] *(Codex, video)* **H6. Skill pembuatan video (janji Ahmad ke Tony).** Tony khawatir soal biaya kalau nanti satu video per hari. Ahmad: Video 25 menghabiskan sekitar 40% kuota ChatGPT (dari 70% ke 29%). Penyebab utamanya fitur Skydive yang ternyata boros, dan pencarian acuan. Ahmad akan membuat skill khusus setelah polanya terbentuk, supaya pembuatan video tidak butuh banyak iterasi. (09:31–11:53)
   - Polanya sudah ada: Daily Brief dan Gmail selesai, Babysitter hampir selesai. Bahan yang sudah ada di [SPROUT VIDEO/_Kit/](<SPROUT VIDEO/_Kit/>): `sprout-video-design-system`, `sprout-video-editing`, `motion-design`, dan `skill-packages`.
   - Ukuran keberhasilan untuk Tony: jumlah iterasi dan kuota per video. Babysitter perlu 10+ iterasi, Daily Brief 6–7.
+- [x] **H7. Lihat siapa yang memberi reaksi (feedback langsung Tony, 21 Des).** Kutipan: "let's make it so someone can see who put the emoji on the chat. See the iOS version for reference. Here's WhatsApp for reference." Tony mengirim tiga screenshot: chat live Sprout, iMessage, dan sheet "2 Reactions" WhatsApp.
+  - **Dibangun 21 Des di Figma Prod**, section CHAT `16174:363977`, baris reaksi. Polanya mengikuti WhatsApp (aturan 11 Des: interaksi chat baru meniru WhatsApp dengan token Sprout). Semua bagian di-clone dari frame yang sudah ada: sheet dari CHAT-31, baris anggota dari CHAT-30, emoji dari pill reaksi.
+    - CHAT-36 `17404:78730` "3 reactions": chip All 3 (dipilih), heart 1, thumbs 2. Baris: You (heart, "Tap to remove"), Jessica Lane "Ava's mom" (thumbs), Mike Johnson "Noah's dad" (thumbs). Di bawah nama tampil tag anak, bukan nomor telepon seperti di WhatsApp.
+    - CHAT-36b `17404:78958` hanya heart, CHAT-36c `17404:79113` hanya thumbs.
+    - CHAT-37 `17404:79268`: setelah You diketuk, pesan Emily tinggal thumbs 2.
+  - Prototype: di CHAT-32, ketuk pill reaksi Emily untuk membuka CHAT-36. Chip memfilter, scrim menutup sheet ke CHAT-32, dan You membuka CHAT-37. Bisa dicapai dari start "Chat · reactions (18 Dec)" (CHAT-10, tahan pesan Emily, pilih emoji, tunggu 3 detik). 12 link baru, audit warna dan text style bersih.
+  - Belum ada layar: pill di pesan lain (thumbs Jessica, emoji tertawa di pesan sendiri), dan pill satu heart di CHAT-35. Pola iOS (tahan pill, lalu avatar muncul di atas bubble) tidak dibangun, karena sheet sudah menjawab permintaan yang sama.
+  - Belum dicek Ahmad di Figma. Ahmad yang membalas Tony.
 - [ ] **R1. Laporan harian ke Tony, paling lambat 15 menit sebelum standup.** **Draf siap 21 Des: [REPORT-2026-12-21.md](REPORT-2026-12-21.md)**, 6 poin, link utama = section onboarding. Tidak ada poin video, Codex/Ahmad yang menambahkannya kalau perlu. Butir 1 sampai 3 baru boleh dikirim setelah Ahmad mengecek section di Figma (H4). Laporan terakhir adalah [17 Des](REPORT-2026-12-17.md). Belum ada laporan 18 dan 19 Des.
 
 **Kemungkinan datang (belum diminta):**
