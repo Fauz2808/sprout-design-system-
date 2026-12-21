@@ -99,7 +99,15 @@ Ditambahkan 21 Des. Catatan di atas hanya mencakup revisi video. Bagian rapat be
   - ONB·01: judul dan sub dibuat rata tengah seperti slide. Style tetap Heading/1 dan Paragraph/1 (gaya lokal app, bukan ukuran slide marketing). Header Sprout, Skip, titik halaman, dan tombol panah tidak diubah supaya keenam splash tetap sama posisinya.
   - Splash 2 sampai 6 juga dibuat rata tengah (keputusan Ahmad 21 Des, "Center all six"): frame "Title and Desc" `17327:97890`, `98545`, `99200`, `99854`, `100507` jadi counter-axis tengah, judul dan sub FILL + CENTER, style tetap. Judul Splash 4 dan 5 dipatahkan ulang supaya tidak ada satu kata sendirian di baris 2: "Wake up to your / family’s brief." dan "School emails in, / your day out." (kata tidak berubah). Splash 3 jadi 2 baris, bukan 3.
   - Belum dicek: GIF benar-benar berputar di prototype Figma (pane browser tidak login Figma). Catatan lama, tidak diubah: Splash 2 tidak punya tombol Skip, splash lain punya.
-- [ ] **R1. Laporan harian ke Tony, paling lambat 15 menit sebelum standup.** **Draf siap 21 Des: [REPORT-2026-12-21.md](REPORT-2026-12-21.md)**, 9 poin, link utama = section onboarding. Tidak ada poin video, Codex/Ahmad yang menambahkannya kalau perlu. Butir 1 sampai 4 (onboarding, sudah memuat komentar Tony 18 Des) baru boleh dikirim setelah Ahmad mengecek section di Figma (H4). Laporan terakhir adalah [17 Des](REPORT-2026-12-17.md). Belum ada laporan 18 dan 19 Des.
+- [ ] **R1. Laporan harian ke Tony, paling lambat 15 menit sebelum standup.** **Draf siap 21 Des: [REPORT-2026-12-21.md](REPORT-2026-12-21.md)**, 12 poin (3 poin video dari Codex ditambah saat tutup hari), link utama = section onboarding. Tidak ada poin video, Codex/Ahmad yang menambahkannya kalau perlu. Butir 1 sampai 4 (onboarding, sudah memuat komentar Tony 18 Des) baru boleh dikirim setelah Ahmad mengecek section di Figma (H4). Laporan terakhir adalah [17 Des](REPORT-2026-12-17.md). Belum ada laporan 18 dan 19 Des.
+
+**Tutup hari 21 Des.** Selesai: V11.0 sampai V11d, H5, H6 (Codex), H7, H8. Semua kerja desain sudah di-commit dan di-push (`716259f8`, `1c506804`, `51ccfb26`).
+Masih terbuka untuk besok, semuanya di tangan Ahmad kecuali H1:
+- Cek section onboarding `17327:96594` di Figma, tekan Play dari "Onboarding · community first (18 Dec)" untuk memastikan GIF splash berputar, lalu balas dan resolve 4 komentar Tony (H4, H8).
+- Kirim draf Tony di H4, lalu laporan [REPORT-2026-12-21.md](REPORT-2026-12-21.md) (R1).
+- Kirim pesan Mohit di H2 dengan dua file handoff (H2, H3), dan handover who-reacted ke Syed (H7).
+- H1 (Codex): galeri Video 25 belum memuat V11d.
+- Terbuka kecil: Splash 2 tidak punya tombol Skip, splash lain punya. Belum diubah, tunggu keputusan Ahmad.
 
 **Kemungkinan datang (belum diminta):**
 - **Video di DM.** Tony bertanya apakah video bisa dikirim di DM. Mohit: sekarang hanya foto. Penyimpanannya sudah S3, jadi yang perlu ditambah hanya pilihan unggah video dan pemutarnya. Tony belum memutuskan. Kalau jadi, desainnya: lembar lampiran yang menerima video, bubble video dengan tombol putar dan durasi, dan tampilan layar penuh. (08:23–09:06)
