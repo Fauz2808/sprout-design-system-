@@ -62,14 +62,19 @@ Ditambahkan 21 Des. Catatan di atas hanya mencakup revisi video. Bagian rapat be
   - Yang masih terbuka di bagian "Open" handoff itu: kapan kartu carpool hilang. Usulannya 15 menit setelah selesai, sama seperti playdate dan date night. Minta Tony memastikan sebelum Mohit membangunnya.
 - [ ] **H4. Onboarding dengan komunitas lebih dulu (O1, 18 Des): cek, lalu kirim ke Tony.** Tony: "one thing I wanna start to do is the neighborhood onboarding piece. Ahmad, I'll look at that." (16:10–16:21)
   - Section [17327:96594](https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/?node-id=17327-96594) sudah disusun ulang 18 Des. Statusnya masih "belum dicek Ahmad, belum dikirim ke Tony". Kirim link section beserta 4 pertanyaan terbuka di [catatan 18 Des](MEETING-2026-12-18-tasks.md) (ZIP rumah, pasangan, keluarga tanpa sekolah, ikon dan sumber data).
+  - **21 Des: 4 komentar Tony (18 Des) di section ini sudah dikerjakan di frame aslinya.** Ahmad yang membalas atau resolve komentarnya di Figma.
+    - ONB·10 `17327:100729` (komentar "Let's find your people"): judul jadi "Let's find your people.", subhead "Enter your zip to see your neighborhood and nearby schools.", input ZIP 5 kotak hasil clone dari kotak OTP di ONB·08, keypad angka, tanpa tombol. Ketuk keypad di prototype membuka ONB·11.
+    - ONB·11 `17327:100796`: ZIP 78739 lengkap, empat neighborhood langsung tampil ("4 neighborhoods near 78739. Tap yours."), tiap baris pakai panah dan langsung ke ONB·12 sekolah. Tombol "Select your neighborhood" dihapus. "Add it" tetap ke ONB·10b.
+    - ONB·15 `17338:65354` dan ONB·15b `17338:65397` (komentar "remove zip code"): field Zip Code dihapus, caption jadi "Name and photo from Google. You can change them."
+    - ONB·09 `17327:100523` dan layar asli 3 - Connect Gmail `14029:25483` (dua komentar "Emails"): judul jadi "Never dig through school emails again."
+    - Audit: warna semua terikat variable lokal. Digit ZIP tanpa text style, sama seperti digit OTP asalnya (tidak ada style Inter 24 lokal).
   - **Draf pesan untuk Tony (Ahmad cek section di Figma dulu, lalu kirim sendiri):**
     > Hi Tony, the community-first onboarding is ready to click through in Figma: https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/?node-id=17327-96594 (prototype start "Onboarding · community first (18 Dec)").
-    > Order: phone, code, Gmail, neighborhood, schools, profile, activities, kids, then the Daily Brief. The home ZIP is typed once on the neighborhood step and carries into schools and profile.
-    > Four things I need from you:
-    > 1. Is the neighborhood step the right place to ask for the home ZIP?
-    > 2. Where should the spouse connect Gmail: in their own onboarding, or from the invite?
-    > 3. Families with a baby or in daycare: should they be able to skip the school step?
-    > 4. If a neighborhood has no logo, what icon should its chat and directory use?
+    > Order: phone, code, Gmail, "Let's find your people", schools, profile, activities, kids, then the Daily Brief. Your comments are in: ZIP in five boxes like the code step, neighborhoods show up without a button, tap one and you're on schools. ZIP is off the profile step, and the Gmail line now says "school emails".
+    > Three things I need from you:
+    > 1. Where should the spouse connect Gmail: in their own onboarding, or from the invite?
+    > 2. Families with a baby or in daycare: should they be able to skip the school step?
+    > 3. If a neighborhood has no logo, what icon should its chat and directory use?
     > Two quick ones from other work: when should the carpool Live Activity clear (I suggest 15 min after drop-off, same as playdate)? And have you picked V1 or V2 for sitter pay? Mohit starts the sitter web this week. https://sprout-assist-tasks.vercel.app/pay-review/
 - [ ] *(Codex, video)* **H5. Uji suara ElevenLabs untuk Video 25.** Tony: "We might as well try it. I just wanna see what voice over is gonna be more reliable on kind of the emphasis." (12:56–13:14)
   - V11d masih memakai Ryan (model lokal). Belum ada take ElevenLabs. Tony juga akan menulis catatan per adegan. Tunggu catatan itu sebelum render ulang, tapi uji suara bisa jalan sekarang.
@@ -85,7 +90,7 @@ Ditambahkan 21 Des. Catatan di atas hanya mencakup revisi video. Bagian rapat be
   - Prototype: di CHAT-32, ketuk pill reaksi Emily untuk membuka CHAT-36. Chip memfilter, scrim menutup sheet ke CHAT-32, dan You membuka CHAT-37. Bisa dicapai dari start "Chat · reactions (18 Dec)" (CHAT-10, tahan pesan Emily, pilih emoji, tunggu 3 detik). 12 link baru, audit warna dan text style bersih.
   - Belum ada layar: pill di pesan lain (thumbs Jessica, emoji tertawa di pesan sendiri), dan pill satu heart di CHAT-35. Pola iOS (tahan pill, lalu avatar muncul di atas bubble) tidak dibangun, karena sheet sudah menjawab permintaan yang sama.
   - Belum dicek Ahmad di Figma. Ahmad yang membalas Tony.
-- [ ] **R1. Laporan harian ke Tony, paling lambat 15 menit sebelum standup.** **Draf siap 21 Des: [REPORT-2026-12-21.md](REPORT-2026-12-21.md)**, 6 poin, link utama = section onboarding. Tidak ada poin video, Codex/Ahmad yang menambahkannya kalau perlu. Butir 1 sampai 3 baru boleh dikirim setelah Ahmad mengecek section di Figma (H4). Laporan terakhir adalah [17 Des](REPORT-2026-12-17.md). Belum ada laporan 18 dan 19 Des.
+- [ ] **R1. Laporan harian ke Tony, paling lambat 15 menit sebelum standup.** **Draf siap 21 Des: [REPORT-2026-12-21.md](REPORT-2026-12-21.md)**, 8 poin, link utama = section onboarding. Tidak ada poin video, Codex/Ahmad yang menambahkannya kalau perlu. Butir 1 sampai 4 (onboarding, sudah memuat komentar Tony 18 Des) baru boleh dikirim setelah Ahmad mengecek section di Figma (H4). Laporan terakhir adalah [17 Des](REPORT-2026-12-17.md). Belum ada laporan 18 dan 19 Des.
 
 **Kemungkinan datang (belum diminta):**
 - **Video di DM.** Tony bertanya apakah video bisa dikirim di DM. Mohit: sekarang hanya foto. Penyimpanannya sudah S3, jadi yang perlu ditambah hanya pilihan unggah video dan pemutarnya. Tony belum memutuskan. Kalau jadi, desainnya: lembar lampiran yang menerima video, bubble video dengan tombol putar dan durasi, dan tampilan layar penuh. (08:23–09:06)
