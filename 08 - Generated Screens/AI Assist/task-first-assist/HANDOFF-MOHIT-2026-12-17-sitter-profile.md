@@ -1,9 +1,17 @@
 # Mohit | Sitter profile and pay setup: the dynamic part · 17 Dec 2026
 
-**DRAFT. Tony hasn't picked V1 or V2 for sitter pay yet.** Everything in this note is the same in both, except
-the payout step (section 5), which is written for both. Compare them at
-[sprout-assist-tasks.vercel.app/pay-review](https://sprout-assist-tasks.vercel.app/pay-review/). When Tony picks, the other column is deleted and this note is
-final.
+**For the sitter web work you start on 21 Dec. Tony hasn't picked V1 or V2 for sitter pay yet**
+([compare them](https://sprout-assist-tasks.vercel.app/pay-review/)). Only the payout step depends on that pick, so
+you don't have to wait for it:
+
+- **Build now (same in V1 and V2):** sections 1 to 4 and 7. That covers the texts T1 and T3, the phone-number
+  account and log in, the profile pages and what each one saves, the sitter record, and the public profile.
+- **Wait for Tony:** section 5 (the payout step), section 6 (what the parent sees about pay), and the V1/V2 wording
+  of T2 and T4. Until then the pay step can stay as **Not now**, which the flow already allows.
+- **Answer before building:** the 6 questions in section 8. Question 1 (which domain) affects every text.
+
+When Tony picks, the other column is deleted and this note is final. All 19 prototype links were rechecked on
+21 Dec and return 200.
 
 Standup 16 Dec US: Syed built the static sitter web pages from `HANDOFF-SYED-2026-12-09.md` (sections 1 and 2).
 You said the dynamic part is yours, at 1 to 2 hours a day outside TAC. This note covers that part: the texts, the
