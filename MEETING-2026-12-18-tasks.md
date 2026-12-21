@@ -50,7 +50,7 @@ Di [versi 17 Des](MEETING-2026-12-17-tasks.md), profil dan data anak diminta seb
 
 ### Pertanyaan terbuka
 
-- **ZIP rumah.** Selama ini ZIP berasal dari Profile. Bagaimana cara mendapatkan ZIP sebelum pengguna memilih neighborhood? O1 bisa memakai kolom Home ZIP code yang sudah ada di [NB·01, node 17318:60807](https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/?node-id=17318-60807), lalu memakai kembali nilainya di sekolah dan profil. Tony belum menetapkan letaknya. (06:27–07:13, 12:26–12:52)
+- **ZIP rumah.** Selama ini ZIP berasal dari Profile. Bagaimana cara mendapatkan ZIP sebelum pengguna memilih neighborhood? O1 bisa memakai kolom Home ZIP code yang sudah ada di [NB·01, node 17318:60807](https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/?node-id=17318-60807), lalu memakai kembali nilainya di sekolah dan profil. Tony belum menetapkan letaknya. (06:27–07:13, 12:26–12:52) **Terjawab lewat komentar Tony 18 Des (dikerjakan 21 Des):** ZIP diminta di langkah "Let's find your people" (ONB·10, kotak gaya OTP) dan dihapus dari Profile.
 - **Pasangan dan aktivitas.** Tony juga ingin pasangan menghubungkan Gmail saat onboarding. Posisi persisnya di alur pasangan, Select activities, dan undangan pasangan belum diputuskan. (07:45–09:57)
 - **Keluarga tanpa sekolah.** Tony ingin direktori lingkungan berguna juga bagi keluarga dengan bayi. Bagaimana mereka melewati School groups bila anak belum sekolah atau ikut daycare? (15:05–15:46)
 - **Ikon dan sumber data.** Tony akan memikirkan ikon untuk chat dan direktori jika lingkungan tidak punya logo. Mohit mengusulkan Google API yang dipakai untuk sekolah. Perlu dicek apakah hasil per ZIP mencakup lingkungan kecil di dalam kota. (11:32–12:59, 13:00–15:05)
