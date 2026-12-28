@@ -413,6 +413,9 @@ window.Sprout = (() => {
      "You could do playdate, babysitter, carpool. Then Date Night, Birthday." Replaces the 2 × 2 / all-small versions
      and the separate Carpool row (N13). Register my kids stays four small tiles. */
   const wTile = t => `<button class="ut ut-p uw" data-k="${t.k}" data-echo="${t.e}" aria-label="${t.t}"><img src="${ill(t.ill)}" alt=""><b>${t.t}</b></button>`;
+  /* 28 Dec: the people Sprout booked for you live beside your saved accounts. Data and pages: sitter-v3.js, "people". */
+  const peopleRows = () => { const sv = window.Sprout && window.Sprout.sv; if (!sv || !sv.people) return '';
+    return sv.people.summary().map(r => `<button class="status" data-people="${r.k}"><span class="icotile uill"><img src="${ill(r.ill)}" alt=""></span><div class="stxt"><span>${r.t}</span><small>${r.s}</small></div><i class="ph ph-caret-right" style="margin-left:auto;color:var(--subtle)"></i></button>`).join(''); };
   function renderEight(){
     const going = activePlans().sort((a, b) => (b.attn - a.attn) || (b.started - a.started));
     homeView.innerHTML = `<div class="home uhome">
@@ -422,11 +425,13 @@ window.Sprout = (() => {
       <div class="ugrid ug-p" style="margin-top:8px">${EIGHT.plan.slice(3).map(wTile).join('')}</div>
       ${uHead('Register my kids')}<div class="ugrid ug-s">${EIGHT.kids.map(t => eTile(t)).join('')}</div>
       ${uHead('Saved details')}
+      ${peopleRows()}
       <button class="status" data-wallet><span class="icotile uill"><img src="${ill('wallet')}" alt=""></span><div class="stxt"><span>Accounts and cards</span><small>${wallet.accounts.length} account${wallet.accounts.length === 1 ? '' : 's'} · ${wallet.cards.length} cards</small></div><i class="ph ph-caret-right" style="margin-left:auto;color:var(--subtle)"></i></button>
     </div>`;
     homeView.querySelectorAll('.ut').forEach(b => b.onclick = () => start(b.dataset.k, { echo: b.dataset.echo }));
     homeView.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { if (b.dataset.swiped) { delete b.dataset.swiped; return; } showPlan(plans.find(p => p.id === +b.dataset.plan)); });
     homeView.querySelectorAll('.swipe').forEach(swipeRow);
+    homeView.querySelectorAll('[data-people]').forEach(b => b.onclick = () => window.Sprout.sv.people[b.dataset.people]());
     homeView.querySelector('[data-wallet]').onclick = openWallet;
   }
   /* A2 (Tony, 30 Nov: "I should be able to slide this and end it") + Ahmad, 1 Dec: a swipe never acts by itself.
@@ -533,9 +538,9 @@ window.Sprout = (() => {
     b.setAttribute('aria-label', 'History');
   }
   const histRow = p => {
-    const [tag, tone] = OUTCOME[p.outcome || 'closed'];
+    const [tag, tone] = p.running ? ['Running', 'ok'] : OUTCOME[p.outcome || 'closed'];
     const artwork = KIND_ILL[p.kind] || ILL[p.kind];
-    const icon = p.sitter ? window.Sprout.sv.face(p.sitter, 32) : `<span class="icotile"><img src="${artwork ? ill(artwork) : clay(p.icon)}" alt=""></span>`;
+    const icon = p.sitter ? window.Sprout.sv.people.tapFace('sitter', p.sitter, 32) : p.mate ? window.Sprout.sv.people.tapFace('pool', p.mate, 32) : `<span class="icotile"><img src="${artwork ? ill(artwork) : clay(p.icon)}" alt=""></span>`;
     return `<button class="status hrow" data-plan="${p.id}">${icon}
       <div class="stxt"><span>${p.title}</span><small>${p.line}</small></div><span class="hmeta"><em class="oc ${tone}">${tag}</em><span class="when">${p.when}</span></span></button>`;
   };

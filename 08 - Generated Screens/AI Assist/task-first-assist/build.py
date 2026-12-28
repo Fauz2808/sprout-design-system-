@@ -46,7 +46,8 @@ ROUTES = ['sitter-notifications', 'carpool-notifications', 'carpool-lock-screen'
           'playdate', 'playdate-new-time', 'playdate-cant', 'playdate-invite',
           'ui-a', 'ui-b', 'ui-c', 'pay-todo', 'happening-am', 'happening-pm',
           'book-a-sitter', 'book-a-sitter-saved', 'babysitter-lock-screen', 'plan-a-date-night', 'booked-evening', 'chat-history', 'add-account', 'assist-ongoing', 'assist-closing', 'plan-carpool-no-home', 'plan-carpool-home-saved', 'after-school', 'tutoring',
-          'carpool-a', 'carpool-b', 'plan-carpool', 'plan-carpool-none', 'plan-carpool-new-time', 'plan-carpool-two-schools']
+          'carpool-a', 'carpool-b', 'plan-carpool', 'plan-carpool-none', 'plan-carpool-new-time', 'plan-carpool-two-schools',
+          'my-people', 'my-sitters', 'my-sitters-none', 'my-sitter', 'my-sitter-new', 'carpool-parents', 'carpool-parents-none', 'carpool-parent']
 
 # Event dates are the source for both the calendar face and the weekday above the title.
 upcoming_events = [
@@ -187,6 +188,8 @@ if (APP / 'sprout-map.html').exists():   # I1 (17 Nov): whole-Sprout map; data i
     if (APP / 'sprout-map-data.js').exists(): shutil.copy2(APP / 'sprout-map-data.js', SITE / 'sprout-map-data.js')
 # 20 Nov (Ahmad): both sides of a request, for presenting; /receiver/?v=... is the other parent's (or sitter's) phone
 (SITE / 'other-side').mkdir(exist_ok=True)
+(SITE / 'people-review').mkdir(exist_ok=True)   # 28 Dec: sitters and carpool parents, 8 screens side by side
+(SITE / 'people-review' / 'index.html').write_text((APP / 'people-review.html').read_text())
 (SITE / 'other-side' / 'index.html').write_text((APP / 'other-side.html').read_text())
 (SITE / 'receiver').mkdir(exist_ok=True)
 

@@ -1,5 +1,28 @@
 # Sprout Assist prototype (rebuilt 16 Nov 2026, last review 20 Nov US)
 
+## 28 Dec · Sitters and carpool parents (team request, Ahmad picked Assist)
+
+Assist home → Saved details has two new rows: **Sitters** and **Carpool parents**. Each opens a list, then a page per person.
+Code: the "people" block in `app/sitter-v3.js` (`openSitters`, `openSitter`, `openParents`, `openParent`), rows in `renderEight()`.
+
+- **One record per booking or ride**, not per plan: `CARE` (paid sitter bookings), `RIDES` (past rides), `RUNS` (regular carpools).
+  A regular carpool is one plan with many rides, so History can't be filtered into "rides with Aisha". Upcoming is read from the
+  demo clock's bookings. Paying a sitter adds a booking to her page; a finished ride moves from Upcoming to Past.
+- **Sitter**: To pay, Upcoming, Past bookings (date, hours, kids, paid, your stars and note). Text opens Messages (Tony, 7 Dec).
+  *Book Alex again* starts the sitter flow with `askFirst`: she is first, the others are backup, first yes is booked.
+- **Carpool parent**: upcoming and past rides with who drove. No totals per parent. *Message* opens the Sprout DM; a parent who
+  isn't on Sprout gets *Text*. *Plan another ride* starts the carpool flow with `again`: that parent is already picked.
+  Nobody is added by hand: a parent is saved by the first shared ride.
+- A sitter's or parent's **photo in History**, and the person's row on a **booked card**, open the same page (`personAttr`).
+- A regular carpool shows **Running** in History, not Done.
+- Behavior change: `/assist/` and `/` now start with Alex, Sam and Riley saved, because their History already says Alex was paid.
+  The first-time sitter flow is `/book-a-sitter/`. Carpool on `/assist/` still starts like a new parent (1 Dec), so that list is empty there.
+- Fixed on the way: a parent added by phone number showed "undefined mi from home" on the booked card, and Message opened a
+  Sprout DM they can't read.
+
+Review: `/people-review/` (8 screens side by side), `/my-people/`, `/my-sitters/`, `/my-sitter/`, `/my-sitter-new/`,
+`/my-sitters-none/`, `/carpool-parents/`, `/carpool-parent/`, `/carpool-parents-none/`.
+
 ## 24 Dec · Sitter outreach: say it started, say nothing else is needed (Tony)
 
 "Once the babysitter AI is initiated we need to say that to the user and tell them what to expect and if they need to do
