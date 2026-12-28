@@ -773,11 +773,13 @@ async function payoutLink(p, who, w){
   liveSay(who, `${said} sprout.app/pay/${who.n.toLowerCase()}`, 'Sprout', href);
   return href;
 }
+const outreachLine = (s, queue) => `I’ve started reaching out${queue.length ? ` to your sitters, ${s.n} first` : ` to ${s.n}`}. You don’t need to do anything else. You can close Sprout, and I’ll send you a notification once ${queue.length ? 'a sitter' : s.n} is booked.`;
+const WAIT_NOTE = 'Nothing for you to do. I’ll notify you.';
 async function sendAndBook(p, asked, w, kids, { pick, inOrder, waitingLock } = {}){
   PAY_KIDS.kids = kids;
   /* F2 (Tony, 1 Dec): in order = text the first choice only; the next one only after a no (or no reply in an hour).
-     Demo: the first choice can't make it this time, so the review shows Sprout moving down the list. */
-  /* demo: the first choice declines only when someone later on the list can say yes, so the review never dead-ends */
+     Demo: the first choice goes quiet for an hour, so the review shows Sprout moving down the list. */
+  /* demo: the first choice goes quiet only when someone later on the list can say yes, so the review never dead-ends */
   const queue = inOrder ? asked.slice(1) : [], first = inOrder && queue.some(s => !s.cant) ? asked[0] : null;
   /* Tony, 2 Dec (Slack): "since we're moving to asking the parent to prioritize the outreach sequence, we no longer
      need them to confirm to book the person that says yes... just show the confirmation." The parent already said who
@@ -788,10 +790,22 @@ async function sendAndBook(p, asked, w, kids, { pick, inOrder, waitingLock } = {
   const cantNow = s => s.cant || s === first;
   const sent = await groupTexts(p, asked, w, kids);
   if (p.discarded) return;
+  /* Tony, 24 Dec: "once the babysitter AI is initiated we need to say that to the user and tell them what to expect and
+     if they need to do anything... we have started outreach and no further action is needed. They can close the app and
+     we will send a notification once the sitter is booked." Said once, after the first text; the waiting row repeats the
+     short version. Notifications keep that promise: CLOCK.book() sends "<sitter> is booked" when Sprout is closed, a no
+     or an hour without a reply that moves on to the next sitter is silent, and Sprout only pings otherwise when nobody
+     can and the parent has to choose. */
+  await p.say(outreachLine(asked[0], queue), 900);
+  if (p.discarded) return;
   const lockDemo = route === 'babysitter-lock-screen' && p.kind === 'sitterC1' && !link;
+  if (lockDemo && !waitingLock) { await sleep(4500); if (p.discarded) return; }   /* time to read the message before the phone locks */
   const lock = waitingLock || (lockDemo ? bookingWaitingLock() : null);
   const resumeChat = () => { if (lock?.isConnected) { lock.remove(); openPlan(p)(); } };
   const replied = new Map();
+  const late = new Set();   // no reply within the hour: Sprout moved on, a yes from them later still counts
+  const someoneFree = () => [...replied.values()].includes('free');
+  let quiet = false, onMarked = null;      // Mark it saved while waiting: stop waiting for that sitter
   /* linked (/other-side/): the first sitter asked is the phone on the right; the others still answer on their own */
   const live = link ? asked[0] : null;   // 25 Nov: row 6 has a sitter phone too, so a class-shared sitter answers live
   let liveAns = null, offWords = () => {};
@@ -804,10 +818,10 @@ async function sendAndBook(p, asked, w, kids, { pick, inOrder, waitingLock } = {
   let ans;
   for (;;) {
     p.tell = [...sent]; p.set('Waiting for replies', { when:w.day.short });
-    const fallback = p.block('<button class="textbtn skip">Someone replied outside this text? Mark it</button>');
+    const fallback = p.block('<button class="textbtn skip">Heard back another way? Mark it</button>');
     let marking;
     fallback.firstElementChild.onclick = () => {
-      markSheet(asked, states => Object.entries(states).forEach(([name, status]) => replied.set(name, status)));
+      markSheet(asked, states => { Object.entries(states).forEach(([name, status]) => replied.set(name, status)); onMarked && onMarked(); });
       const sheet = $('#overlays').lastElementChild;
       marking = new Promise(resolve => {
         const observer = new MutationObserver(() => {
@@ -816,29 +830,32 @@ async function sendAndBook(p, asked, w, kids, { pick, inOrder, waitingLock } = {
         observer.observe(sheet, { attributes:true, attributeFilter:['class'] });
       });
     };
-    const wait = (ms, title, body) => {
-      const waiting = later(p, { status:'Waiting for replies', small:`${joinNames(asked.map(s => s.n))} · ${w.day.day}`, ms, title, body });
+    /* one waiting row for one sitter: ends on the answer, or as soon as Mark it says what they answered */
+    const waitFor = async (s, answer) => {
+      const row = p.block(`<div class="status"><span class="spinner"></span><div>Waiting for ${s.n}<small>${WAIT_NOTE}</small></div></div>`);
       p.chat.append(fallback); p.scroll();
-      return waiting;
+      const got = await Promise.race([answer, new Promise(done => onMarked = () => (replied.has(s.n) || someoneFree()) && done(null))]);
+      await marking;   // the sheet is open: let the parent finish
+      onMarked = null; row.remove();
+      return got;
     };
-    const expected = asked.filter(s => sent.has(s.n) && !replied.has(s.n));
-    if (!expected.length) await wait(3500, 'Did any sitter text you back?', `Sitter for ${w.day.day}`);
-    for (const [i, s] of expected.entries()) {
+    /* wait for whoever was texted last; if the parent chose to keep waiting, for the ones who went quiet */
+    let targets = asked.filter(s => !replied.has(s.n) && !late.has(s.n));
+    if (!targets.length) { targets = asked.filter(s => late.has(s.n)); late.clear(); }
+    for (const [i, s] of targets.entries()) {
+      const m = await waitFor(s, s === live ? liveAns : sleep(i === 0 ? 5000 : 1500));   /* 5 s: time to read the line and close Sprout */
+      if (p.discarded) return;
+      if (someoneFree()) break;
       if (replied.has(s.n)) continue;
       if (s === live) {
-        const wt = p.block(`<div class="status"><span class="spinner"></span><div>Waiting for replies<small>${s.n} · in your group text</small></div></div>`);
-        p.chat.append(fallback); p.scroll();
-        const m = await liveAns; wt.remove();
-        if (replied.has(s.n)) continue;
-        X.notify(p, `${s.n} replied: ${m.t === 'yes' ? 'free' : 'can’t'}`, `In your group text with ${s.n}`);
         replied.set(s.n, m.t === 'yes' ? 'free' : 'no');
         if (m.text) smsWords(p, s, m.text);
         if (m.t === 'yes' && !s.rate) { const r = /\$(\d+)/.exec(m.text || ''); s.rate = r ? +r[1] : 24; s.rateFromReply = true; remember({ ...s }); }
-        continue;
+      } else if (s === first && !quiet) {   /* demo (Figma BS·06, 24 Dec): the first choice doesn't reply within the hour */
+        quiet = true; late.add(s.n);
+      } else {
+        replied.set(s.n, cantNow(s) ? 'no' : 'free'); smsIn(p, cantNow(s) && !s.cant ? { ...s, cant:true } : s, w);
       }
-      const response = cantNow(s) ? 'can’t' : 'free';
-      await wait(i === 0 ? 2500 : 1500, `${s.n} replied: ${response}`, `In your group text with ${s.n}`);
-      if (!replied.has(s.n)) { replied.set(s.n, cantNow(s) ? 'no' : 'free'); smsIn(p, cantNow(s) && !s.cant ? { ...s, cant:true } : s, w); }
     }
     await marking;
     fallback.remove();
@@ -849,14 +866,15 @@ async function sendAndBook(p, asked, w, kids, { pick, inOrder, waitingLock } = {
       wait:asked.filter(s => !replied.has(s.n)),
     };
     if (ans.free.length) break;
-    if (queue.length && !ans.wait.length) {   /* F2: they said no, so text the next one on the list */
+    if (queue.length && ans.wait.every(s => late.has(s.n))) {   /* F2: a no, or an hour without a reply: text the next one on the list */
       const nx = queue.shift(), last = asked[asked.length - 1];
-      await p.say(`${last.n} can’t make it, so I’m texting ${nx.n} next.`, 900);
+      await p.say(`${last.n} ${late.has(last.n) ? 'hasn’t replied in an hour' : 'can’t make it'}, so I’m texting ${nx.n} next. Still nothing you need to do.`, 900);
       asked = [...asked, nx];
       (await groupTexts(p, [nx], w, kids)).forEach(n => sent.add(n));
       continue;
     }
     resumeChat();
+    X.notify(p, `No sitter yet for ${w.day.day}`, 'Tap to choose what to do next');
     const waiting = ans.wait;
     const declined = joinNames(ans.cant.map(s => s.n));
     const noReply = `${joinNames(waiting.map(s => s.n))} ${waiting.length > 1 ? 'haven’t' : 'hasn’t'} replied yet`;
@@ -876,6 +894,7 @@ async function sendAndBook(p, asked, w, kids, { pick, inOrder, waitingLock } = {
     return classGroup(p, w, kids, { pick });
   }
   const yes = ans.free;
+  yes.filter(s => !s.rate).forEach(s => { s.rate = 24; s.rateFromReply = true; remember({ ...s }); });   /* marked Free by hand, no rate saved yet: same demo rate as a reply */
   if (!autoBook) resumeChat();
   if (!autoBook) p.set(`${joinNames(yes.map(s => s.n))} can do it · pick one`, { when:w.day.short });
   /* N5 (Tony, 20 Nov): "I did say book here, then it's just gonna show me the price, and I'm gonna say book again...
@@ -913,7 +932,7 @@ async function sendAndBook(p, asked, w, kids, { pick, inOrder, waitingLock } = {
   const others = [...sent].filter(name => name !== who.n && replied.get(name) !== 'no');
   const toldNames = joinNames(others);
   if (others.length && live && others.includes(live.n)) liveSay(live, `Hi! We found a sitter for ${w.day.day}, so we’re all set this time. Thank you! Sprout, for Tony`);
-  await p.say(`${selfReplied ? `I saw your text, so ${who.n} is booked.` : autoBook ? `${who.n} said yes and is booked${who.rateFromReply ? ` at $${who.rate}/hour` : ''}.` : `${who.n} is booked.`}${others.length ? ` I let ${toldNames} know you found someone.` : ''} It’s in your Daily Brief. When ${who.n} is done, you’ll pay and rate here.`, 900);
+  await p.say(`${selfReplied ? `I saw your text, so ${who.n} is booked${others.length ? ',' : '.'}` : autoBook ? `${who.n} said yes and is booked${who.rateFromReply ? ` at $${who.rate}/hour` : ''}${others.length ? ',' : '.'}` : `${who.n} is booked${others.length ? ',' : '.'}`}${others.length ? ` and I told ${toldNames} you’re covered.` : ''} It’s in your Daily Brief for ${w.day.day}. When ${who.n} is done, you pay and rate here.`, 900);
   p.block(`<div class="card">${pick ? `<div class="cover" style="${M.ph(pick.k, 3)}"></div>` : ''}
     <div class="ctop">${clay('calendar-check')}<div><div class="eyebrow">${pick ? 'Date night' : 'Sitter'} · ${w.day.day}</div><div class="ttl">${pick ? 'Your evening' : `${who.n} is booked`}</div></div></div>
     <div class="ua-row on" style="margin-top:12px">${face(who)}<span class="tx"><b>${who.n}</b><small>${range(w.from, w.to)} · $${who.rate}/hr · pay in Sprout when they’re done</small></span><span class="ck"><i class="ph-bold ph-check"></i></span></div>
@@ -1197,7 +1216,7 @@ async function classGroup(p, w, kids, opt){
   if (link) link.on(m => { if (m.t !== 'shared') return; if (firstShare) { const f = firstShare; firstShare = null; f(m); } else if (laterShare) laterShare(m); });
   if (link) { LIVE.classOnly = true; liveAsk({ n:CP.n }, { kind:'class', label:`${CP.n}, ${CP.rel}`, sub:`A parent in ${where}. Gets Tony’s post in the class chat.`, text:sentText.textContent, cp:CP, cps:CPS, kid:g === 0 ? 'Maya' : 'Jake', where:g === 0 ? 'Miss Taylor’s class' : 'Miss Poole’s class' }); LIVE.cls = LIVE.msg; }
   const closeLive = why => { if (link) link.send({ t:'closed', why }); };
-  if (!both) await p.say('Posted. I’ll tell you when parents share someone.', 800);
+  await p.say('I’ve asked the class parents. You don’t need to do anything right now. You can close Sprout, and I’ll send you a notification when someone shares a sitter.', 800);
   /* G5 (17 Nov): the waiting card has a small X (cancel the class request) and "Add a sitter while you wait".
      Adding someone doesn't stop the class request: if parents share later, their sitters slot into the open list
      (or are just saved, if the parent already moved on). */
@@ -1436,7 +1455,7 @@ X.flows.dateE = async (p, opt = {}) => {
   const sc = p.block(`<div class="card"><div class="ctop">${clay('person-plus')}<div><div class="eyebrow">Suggestion</div><div class="ttl">A sitter for Maya and Jake</div></div></div>
     <hr><div class="fact"><i class="ph ph-clock"></i>${range(sw.from, sw.to)}, from 30 minutes before dinner</div>
     ${MY.length ? `<div class="fact"><span class="uc-kids" style="margin:0"><span>${MY.slice(0, 3).map(x => `<i style="background-image:url(${x.photo})"></i>`).join('')}</span></span>&nbsp;Your sitters ${joinNames(MY.map(x => x.n))}</div>` : `<div class="fact"><i class="ph ph-user-plus"></i>No saved sitters yet: add one, or I’ll ask a class group</div>`}
-    <div class="foot"><i class="ph ph-info"></i>I only ask. Nobody is booked until you confirm.</div></div>`).querySelector('.card');
+    <div class="foot"><i class="ph ph-info"></i>The first yes is booked. I’ll notify you.</div></div>`).querySelector('.card');
   const want = await p.chips(['Find a sitter', 'We’re covered'], { into:sc });
   if (want === 1) {
     await p.say('Got it. Your table is on the family calendar, so Dana has it too.', 800);
@@ -4145,7 +4164,7 @@ function closingDemo(){
   pd.me('Plan a playdate'); say(pd, 'I messaged AJ about Saturday at 10 AM at Zilker Park. I’ll tell you when he answers.');
   bookedEvening().tell = ['Alex', 'Olive & Ember'];
   const st = seed('sitterC1', 'Sitter · Fri, Aug 7', 'person-plus', { line:'Asked Alex, Sam and Riley', when:'Fri', started:now - 40 * 60000, touched:now - 40 * 60000, tell:['Alex', 'Sam', 'Riley'] });
-  st.me('Book a sitter'); say(st, 'I texted Alex, Sam and Riley for Friday, 6 to 10 PM. I’ll show you who can do it.');
+  st.me('Book a sitter'); say(st, 'I’ve started reaching out to your sitters for Friday, 6 to 10 PM, Alex first. You don’t need to do anything else. You can close Sprout, and I’ll send you a notification once a sitter is booked.');
   seedClosedPlans();
   X.showHome(); X.openSheet(); X.renderHome();
 }

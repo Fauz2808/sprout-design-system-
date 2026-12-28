@@ -1,5 +1,21 @@
 # Sprout Assist prototype (rebuilt 16 Nov 2026, last review 20 Nov US)
 
+## 24 Dec · Sitter outreach: say it started, say nothing else is needed (Tony)
+
+"Once the babysitter AI is initiated we need to say that to the user and tell them what to expect and if they need to do
+anything." Matches Figma BS·04 to BS·08 and DN·09, DN·10 (sections "Book a sitter" and "Date night"). All in `sendAndBook()`:
+
+- After the first text, `outreachLine()` says it once: outreach started, no action needed, close Sprout, a notification
+  comes once a sitter is booked. The waiting row repeats it short (`WAIT_NOTE`).
+- Moving to the next sitter (a no, or an hour without a reply) is a line in the chat and no notification.
+- Notifications: "Sam is booked" (`CLOCK.book()`), or "No sitter yet for <day>" when nobody can and the parent must choose.
+- "Heard back another way? Mark it" now ends the wait at once: Free books that sitter, Can't texts the next one. A sitter
+  who went quiet for an hour can still be marked Free.
+- Class group: same promise, "when someone shares a sitter".
+- Demo: the first choice goes quiet for an hour, the second says yes. An hour plays as 5 seconds.
+
+Review: `/book-a-sitter-saved/`, `/babysitter-lock-screen/?start=request`, `/plan-a-date-night/`, `/other-side/` (sitter).
+
 ## 2 Dec · B1 · Implementation handoff for Syed
 
 [The approved batch](HANDOFF-SYED-2026-12-02.md) links the review routes to their source functions, including
@@ -11,8 +27,8 @@
 the person that says yes." In `sendAndBook()`, `autoBook` is true for an ordered request (`inOrder`) or a single sitter:
 no "Book Sam" chips, Sprout says "Sam said yes and is booked." and shows the booked card. Every list is ordered now:
 `whoCard()` (first-time parent, class-shared sitters) became "Who should I ask first?" with numbers 1, 2, 3, and its
-callers pass `inOrder`, so there is no "Who should you book?" anywhere. Demo: the first choice declines only when someone
-later on the list can say yes. Review: `/book-a-sitter-saved/`, `/book-a-sitter/` → Ask a class group, `/sitter-v3-class/`.
+callers pass `inOrder`, so there is no "Who should you book?" anywhere. Demo (since 24 Dec): the first choice goes quiet only
+when someone later on the list can say yes. Review: `/book-a-sitter-saved/`, `/book-a-sitter/` → Ask a class group, `/sitter-v3-class/`.
 
 ## 2 Dec · B5 · Carpool schools
 

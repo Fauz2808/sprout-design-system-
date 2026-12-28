@@ -496,7 +496,7 @@ window.Sprout = (() => {
       foot:`<button type="button" class="btn danger" data-yes>Discard plan</button><button type="button" class="btn ghost" data-no>Keep it</button>`, stack:true });
     v.foot.querySelector('[data-no]').onclick = () => v.close();
     v.foot.querySelector('[data-yes]').onclick = () => {
-      v.close(); p.discarded = true;
+      v.close(); p.discarded = true; p.chat.hidden = true;   /* hideAll() only hides plans still on the list */
       const i = plans.indexOf(p); if (i >= 0) plans.splice(i, 1);
       if (pendingOpen === p) pendingOpen = null;
       showHome();
