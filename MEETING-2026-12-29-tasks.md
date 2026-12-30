@@ -20,8 +20,9 @@ Dua sumber: pesan Tony ke Ahmad dengan screenshot tab Events, dan call singkat A
   - Menunggu jawaban Tony: NB·17 `17867:148894` dan NB·18 `17867:149134`, versi beberapa neighborhood.
   - [x] NB·19 `17879:70452` profil publik dengan beberapa neighborhood. Neighborhood yang tidak kita ikuti tampil, tapi tidak bisa dibuka.
   - Di Edit, kolom ZIP diganti neighborhood, karena Tony sudah memindahkan ZIP dari profil (18 Des) dan ZIP diganti di Change neighborhood.
-- [ ] **M2. Ahmad: tanya Tony, satu atau beberapa neighborhood per orang tua.** Mohit condong ke beberapa (00:30). Usulan Claude: satu dulu. Dua rumah adalah kasus kecil, dan desain untuk beberapa sudah siap.
+- [x] **M2. Ahmad: tanya Tony, satu atau beberapa neighborhood per orang tua.** **Terjawab di rapat berikutnya: satu** ([catatan 30 Des](MEETING-2026-12-30-tasks.md)). NB·17, 18, 19 tidak dipakai. Mohit condong ke beberapa (00:30). Usulan Claude: satu dulu. Dua rumah adalah kasus kecil, dan desain untuk beberapa sudah siap.
 - [x] **M3a. Ahmad: desain panel admin.** Selesai 29 Des, belum direview Ahmad. Figma section [`17880:70578`](https://www.figma.com/design/EhpRiGZ5eJnBb132X9zewg/?node-id=17880-70578): NB·20 daftar, NB·21 To check, NB·22 edit, NB·23 baru dari orang tua, NB·24 merge, NB·25 tambah manual, NB·26 review sync. Versi klik: menu Neighborhoods di `01 - Website/admin-dashboard-redesign/index.html` (24 cek lulus).
+  - **30 Des: Tony menghapus "Add it", jadi To check (NB·21) dan NB·23 tidak dipakai lagi.**
   - Aturan yang diusulkan: tambahan dari orang tua langsung terbuka lalu masuk To check. Sync hanya menambah, tidak mengganti nama atau menghapus. Neighborhood yang ada keluarganya hanya bisa di-merge, tidak bisa dihapus.
 - [ ] **M3b. Mohit: bangun panel admin.** Belum diputuskan: pesan lama di grup yang ditutup saat merge, dan siapa di tim yang mengecek To check.
 - [ ] **M4. Mohit: pilih sumber daftar sebelum membuat sync.** Dicek di dokumen Google 29 Des:
@@ -44,6 +45,8 @@ Dua sumber: pesan Tony ke Ahmad dengan screenshot tab Events, dan call singkat A
 
 ## Draf untuk Tony
 
+**Digantikan draf di [catatan 30 Des](MEETING-2026-12-30-tasks.md).**
+
 > Here are three ways Discovery could work: https://sprout-discovery.vercel.app
 >
 > A keeps Events as it is and adds a Services tab. B opens on tiles: events, babysitters, plumbers and so on. C is a feed of what neighbors recommend. In all three, parents can add a business they've used, comment, and ask their neighborhood. Which one feels right?
@@ -57,6 +60,8 @@ Dua sumber: pesan Tony ke Ahmad dengan screenshot tab Events, dan call singkat A
 > 4. Who can see a parent's neighborhood on their profile? It hints at where their kids live.
 
 ## Draf untuk Mohit
+
+**Digantikan draf di [catatan 30 Des](MEETING-2026-12-30-tasks.md). "Add it" sudah dihapus Tony.**
 
 > The neighborhood designs are in Figma.
 >

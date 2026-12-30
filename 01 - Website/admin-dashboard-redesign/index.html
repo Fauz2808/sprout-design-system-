@@ -317,6 +317,21 @@
   .nb-opt small { display:block; font-size:12.5px; font-weight:400; color:var(--muted); } .nb-opt small.w { color:var(--amber); font-weight:500; }
   .nb-note { font-size:12.5px; color:var(--muted); line-height:1.5; margin:14px 0 18px; }
   .btn:disabled { opacity:.45; cursor:not-allowed; }
+  /* Users: neighborhood (30 Dec 2026) */
+  #view-users .searchbox { padding:0 13px; }
+  .us-add { min-width:196px; justify-content:center; }
+  th.us-pick, td.us-pick { width:20px; padding-right:0; line-height:0; }
+  .us-check { appearance:none; -webkit-appearance:none; width:20px; min-width:20px; height:20px; min-height:20px; padding:0; margin:0; border:2px solid var(--border); border-radius:6px; background:var(--surface) center/12px no-repeat; cursor:pointer; }
+  .us-check:checked, .us-check:indeterminate { border-color:var(--green-mid); background-color:var(--green-mid); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
+  .us-check:indeterminate { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E"); }
+  .us-check:disabled { cursor:not-allowed; background-color:var(--surface-2); }
+  .us-check:focus-visible, #usTabs .tab:focus-visible { outline:2px solid var(--green-mid); outline-offset:2px; }
+  .us-nb { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; }
+  .us-nb .tx { flex:1; min-width:0; font-size:14px; font-weight:500; } .us-nb small { display:block; font-size:12.5px; font-weight:400; color:var(--muted); }
+  .us-nb .ev-thumb { flex-shrink:0; }
+  .us-find { width:100%; margin-bottom:10px; padding:0 13px; }
+  #usNote { min-height:38px; }
+  .us-none { padding:22px 10px; text-align:center; font-size:13.5px; color:var(--muted); } .us-none .action-btn { display:block; margin:8px auto 0; font-size:13.5px; }
 </style>
 </head>
 <body>
@@ -335,7 +350,7 @@
 
       <div class="nav-label">Platform</div>
       <div class="nav-item" data-view="schools"><svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13M4 19h16M9 22V16h6v6"/></svg>Schools</div>
-      <div class="nav-item" data-view="neighborhoods"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Neighborhoods<span class="nav-badge warn" id="sbNbCount">2</span></div>
+      <div class="nav-item" data-view="neighborhoods"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Neighborhoods</div>
       <div class="nav-item" data-view="users"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Users<span class="nav-badge warn" id="sbUserFlagCount">1</span></div>
       <div class="nav-item" data-view="subgroups"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Subgroups</div>
 
@@ -396,11 +411,6 @@
                   <div class="attn-tx">1 school pending verification<span>Riverside Montessori</span></div>
                   <svg class="chev" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
                 </div>
-                <div class="attn-row" id="attnNb" onclick="openNeighborhoodsToCheck()">
-                  <div class="attn-ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></div>
-                  <div class="attn-tx">2 neighborhoods to check<span>Added by parents</span></div>
-                  <svg class="chev" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4l4 4-4 4"/></svg>
-                </div>
                 <div class="attn-row" onclick="switchView('users')">
                   <div class="attn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></div>
                   <div class="attn-tx">1 user reported<span>Guy Hawkins — restricted-item listing</span></div>
@@ -432,10 +442,10 @@
           <div><h1>Neighborhoods</h1><p>The list parents pick from in the app.</p></div>
           <div class="headright"><div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg><input id="nbSearch" aria-label="Search neighborhoods" placeholder="Name or ZIP"></div><button class="btn btn-secondary" id="nbSyncBtn"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></svg>Sync list</button><button class="btn btn-primary" id="nbAddBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add neighborhood</button></div>
         </div>
-        <div class="tabs"><div class="tab nbtab active" data-nbtab="all">All <span class="n" id="nbAllN">8</span></div><div class="tab nbtab" data-nbtab="check">To check <span class="n" id="nbCheckN">2</span></div><span class="nb-sync" id="nbSync"></span></div>
+        <div class="tabs"><span class="nb-sync" id="nbSync"></span></div>
         <div class="card">
           <table>
-            <thead><tr><th>Neighborhood</th><th>ZIP</th><th>Families</th><th>Added by</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Neighborhood</th><th>ZIP</th><th>Families</th><th>Added by</th><th></th></tr></thead>
             <tbody id="nbBody"></tbody>
           </table>
         </div>
@@ -445,11 +455,12 @@
       <div class="view" id="view-users">
         <div class="page-header">
           <div><h1>Users</h1><p>All parents on Sprout. Review reports and take action on accounts that break community guidelines.</p></div>
-          <div class="headright"><div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg><input placeholder="Search parents…"></div></div>
+          <div class="headright"><div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg><input id="usSearch" aria-label="Search parents" placeholder="Search parents…"></div><button class="btn btn-primary us-add" id="usAddBtn" type="button" disabled>Add to neighborhood</button></div>
         </div>
+        <div class="tabs" id="usTabs"><div class="tab active" role="button" tabindex="0" data-ustab="all">All <span class="n">0</span></div><div class="tab" role="button" tabindex="0" data-ustab="none">No neighborhood <span class="n">0</span></div></div>
         <div class="card">
           <table>
-            <thead><tr><th>Parent</th><th>Kids</th><th>Subgroups</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th class="us-pick"><input type="checkbox" class="us-check" id="usAll" aria-label="Select all parents in this list"></th><th>Parent</th><th>Neighborhood</th><th>Kids</th><th>Subgroups</th><th>Joined</th><th>Status</th><th></th></tr></thead>
             <tbody id="tbodyUsers"></tbody>
           </table>
         </div>
@@ -693,17 +704,21 @@
 
   /* ═══════════════════ USERS ═══════════════════ */
   var USERS = [
-    { id:1, name:"Angelina Cruz", init:"AC", color:"#2d5c2e", email:"angelina@email.com", kids:2, subgroups:3, joined:"Jan 2024", status:"active" },
-    { id:2, name:"Guy Hawkins", init:"GH", color:"#c17f2a", email:"guy.h@email.com", kids:1, subgroups:2, joined:"Mar 2024", status:"active", flag:"Reported by 2 members for a restricted-item listing" },
-    { id:3, name:"Noah LaRonde", init:"NL", color:"#2a5fc1", email:"noah.l@email.com", kids:3, subgroups:4, joined:"Aug 2023", status:"active" },
-    { id:4, name:"Jessica Nolan", init:"JN", color:"#6a3aaa", email:"jess.nolan@email.com", kids:1, subgroups:2, joined:"Feb 2024", status:"active" },
-    { id:5, name:"Karen Diaz", init:"KD", color:"#6a3aaa", email:"karen.d@email.com", kids:2, subgroups:1, joined:"May 2024", status:"warned", flag:"Warned for repeated spam bake-sale reposts" },
-    { id:6, name:"unknown_user22", init:"U", color:"#b84040", email:"temp_9231@mailinator.com", kids:0, subgroups:1, joined:"Oct 2025", status:"banned", flag:"Banned for posting inappropriate content" }
+    { id:1, name:"Angelina Cruz", nb:1, init:"AC", color:"#2d5c2e", email:"angelina@email.com", kids:2, subgroups:3, joined:"Jan 2024", status:"active" },
+    { id:2, name:"Guy Hawkins", nb:null, init:"GH", color:"#c17f2a", email:"guy.h@email.com", kids:1, subgroups:2, joined:"Mar 2024", status:"active", flag:"Reported by 2 members for a restricted-item listing" },
+    { id:3, name:"Noah LaRonde", nb:2, init:"NL", color:"#2a5fc1", email:"noah.l@email.com", kids:3, subgroups:4, joined:"Aug 2023", status:"active" },
+    { id:4, name:"Jessica Nolan", nb:null, init:"JN", color:"#6a3aaa", email:"jess.nolan@email.com", kids:1, subgroups:2, joined:"Feb 2024", status:"active" },
+    { id:5, name:"Karen Diaz", nb:null, init:"KD", color:"#6a3aaa", email:"karen.d@email.com", kids:2, subgroups:1, joined:"May 2024", status:"warned", flag:"Warned for repeated spam bake-sale reposts" },
+    { id:6, name:"unknown_user22", nb:null, init:"U", color:"#b84040", email:"temp_9231@mailinator.com", kids:0, subgroups:1, joined:"Oct 2025", status:"banned", flag:"Banned for posting inappropriate content" }
   ];
+  /* u.nb is the id of the parent's one neighborhood, or null. Everything about it lives in neighborhoods.js (UserNb). */
   function renderUsers(){
-    document.getElementById('tbodyUsers').innerHTML = USERS.map(function(u){
+    if(!window.UserNb) return;
+    document.getElementById('tbodyUsers').innerHTML = UserNb.visible().map(function(u){
       return '<tr class="'+(u.status==='banned'?'dimmed':'')+'" onclick="openUserDrawer('+u.id+')">' +
+        UserNb.checkCell(u) +
         '<td><div class="creator-cell"><div class="av" style="width:30px;height:30px;font-size:11px;background:'+u.color+'">'+u.init+'</div><div class="event-name-cell">'+u.name+'<div class="sub">'+u.email+'</div></div></div></td>' +
+        UserNb.nameCell(u) +
         '<td class="td-muted">'+u.kids+'</td>' +
         '<td class="td-muted">'+u.subgroups+'</td>' +
         '<td class="td-muted">'+u.joined+'</td>' +
@@ -712,7 +727,8 @@
           (u.status!=='banned' ? '<span class="sep">·</span><button class="action-btn danger" onclick="event.stopPropagation();askRemove(\'user\','+u.id+')">Ban</button>' : '') +
         '</td>' +
       '</tr>';
-    }).join('');
+    }).join('') || UserNb.emptyRow();
+    UserNb.sync();
   }
   function openUserDrawer(id){
     var u = USERS.find(function(x){ return x.id === id; });
@@ -724,6 +740,7 @@
       '<div class="drawer-title">'+u.name+'</div>' +
       '<div class="drawer-club">'+u.email+'</div>' +
       flagHtml +
+      UserNb.section(u) +
       '<div class="drawer-sec"><div class="drawer-sec-lbl">Account</div><div class="infogrid"><div class="infochip"><div class="l">Kids</div><div class="v">'+u.kids+'</div></div><div class="infochip"><div class="l">Subgroups</div><div class="v">'+u.subgroups+'</div></div><div class="infochip"><div class="l">Joined</div><div class="v">'+u.joined+'</div></div><div class="infochip"><div class="l">Events created</div><div class="v">'+(u.kids+2)+'</div></div></div></div>';
     var foot = '';
     if(u.status !== 'banned') foot += '<button class="btn btn-danger btn-full" onclick="askRemove(\'user\','+u.id+')">Ban User</button>';
