@@ -1,5 +1,29 @@
 # Sprout Assist prototype (rebuilt 16 Nov 2026, last review 20 Nov US)
 
+## 30 Dec · Camps: what can stop a sign-up (A4, MEETING-2026-12-30-tasks.md)
+
+Tony, 30 Dec: "iterate on a v one". `/summer-camps/` keeps his 19 Nov order and is unchanged. The states that were missing
+each have a route. Compare them at `/camps-review/`, where every phone opens at its own moment.
+
+| Route | What happens |
+|---|---|
+| `/summer-camps-not-open/` | Pinecrest opens Friday 9 AM: get ready now, or only a reminder at 8:45 AM. Lakeside has no date yet: Sprout checks its site every morning. |
+| `/summer-camps-robot-check/` | The camp's site shows "I'm not a robot". The parent taps it in the in-app browser, then Sprout carries on. Closing the page loses nothing. |
+| `/summer-camps-full/` | June 7 fills up while Sprout is sending. The other weeks go through. Then: waitlist, another camp for that week, or leave it open. |
+| `/summer-camps-one-spot/` | One spot, two kids. The parent decides who gets it, or keeps them together. |
+| `/summer-camps-site-error/` | The site stops responding. Sprout checks the account before sending again: try now, keep trying, or stop. |
+
+Rules for the build:
+- **Money**: approve first, charge after the camp confirms, and only the confirmed weeks. The card says "Approved", never "Paid", until then.
+  `approval()` takes `hold` for this. `/summer-camps/` still charges on approval. **Open for Tony**: use this rule there too.
+- **Robot check**: Sprout never tries to get past it. It asks the parent, says why, and sends a notification if Assist is closed.
+- **Sending twice**: after a failure, look in the camp account for a registration before sending again.
+- **Waitlist**: it is not a spot, so the week stays open. Booking that week somewhere else takes the kids off the waitlist.
+- **Stop**: it cancels the approval. Sending later needs a new one.
+
+Review only: `?at=choice|ready|posted|tap|page|full|waitlist|spot|down` jumps to a moment by replaying the real flow (`CAMP_AT` in `flows.js`).
+Dates, spots, waitlists and the camp's pages are samples. Not known yet: real registration dates and what each camp asks for (Tony).
+
 ## 28 Dec · Sitters and carpool parents (team request, Ahmad picked Assist)
 
 Assist home → Saved details has two new rows: **Sitters** and **Carpool parents**. Each opens a list, then a page per person.

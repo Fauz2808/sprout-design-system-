@@ -240,7 +240,9 @@ window.Sprout = (() => {
   }
 
   /* approval card: SSC "Approve payment" with the card row now tappable */
-  function approval(p, { sub, forHtml, lines, total, label, wait = 'Waiting for you or Dana', code = 'LS-30418', time = '9:43 AM' }){
+  /* hold = { no, noTitle, noText, note }: approved now, charged later (camps, 30 Dec). The card then says Approved, never Paid,
+     and has no receipt, because the provider hasn't confirmed anything yet. */
+  function approval(p, { sub, forHtml, lines, total, label, wait = 'Waiting for you or Dana', code = 'LS-30418', time = '9:43 AM', hold = null }){
     return new Promise(res => {
       let card = defaultCard();
       const c = p.block(`<div class="card pay">
@@ -250,20 +252,20 @@ window.Sprout = (() => {
         <div class="total"><span>Total</span><span>${total}</span></div>
         <button class="cardrow" data-card style="width:100%;text-align:left;background:transparent"><i class="ph ph-credit-card" style="font-size:20px"></i><div><span class="cl">${card.label}</span><small class="cs">${card.sub}</small></div><i class="ph ph-caret-right"></i></button>
         <div class="wait"><i class="ph ph-hourglass-medium"></i>${wait}</div>
-        <div class="two"><button class="btn ghost" data-k="no">Decline</button><button class="btn" data-k="yes">${label || 'Approve ' + total.replace(/\.00$/, '')}</button></div>
+        <div class="two"><button class="btn ghost" data-k="no">${hold && hold.no || 'Decline'}</button><button class="btn" data-k="yes">${label || 'Approve ' + total.replace(/\.00$/, '')}</button></div>
       </div>`).querySelector('.card');
       const cr = c.querySelector('[data-card]');
       cr.onclick = () => pickCard(k => { card = k; cr.querySelector('.cl').textContent = k.label; cr.querySelector('.cs').textContent = k.sub; }, card.id);
       c.querySelector('[data-k=no]').onclick = () => {
-        c.querySelector('.ttl').textContent = 'Declined'; c.querySelector('.wait').remove(); c.querySelector('.two').remove(); cr.disabled = true; c.classList.remove('pay');
-        c.appendChild(el(`<div class="paid"><i class="ph ph-x-circle" style="color:var(--subtle)"></i><span>No payment made</span></div>`)); p.scroll(); res({ ok:false });
+        c.querySelector('.ttl').textContent = hold && hold.noTitle || 'Declined'; c.querySelector('.wait').remove(); c.querySelector('.two').remove(); cr.disabled = true; c.classList.remove('pay');
+        c.appendChild(el(`<div class="paid"><i class="ph ph-x-circle" style="color:var(--subtle)"></i><span>${hold && hold.noText || 'No payment made'}</span></div>`)); p.scroll(); res({ ok:false });
       };
       c.querySelector('[data-k=yes]').onclick = async e => {
         const b = e.currentTarget; b.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span>'; c.querySelectorAll('.btn').forEach(x => x.style.pointerEvents = 'none');
         await faceId();
-        c.querySelector('.ttl').textContent = 'Paid'; c.querySelector('.wait').remove(); c.querySelector('.two').remove(); cr.disabled = true; cr.querySelector('.ph-caret-right').remove();
-        c.appendChild(el(`<div class="paid"><i class="ph ph-check-circle"></i><span>Approved by you · ${time} · confirmation ${code}</span></div>`));
-        c.appendChild(el(`<button class="btn ghost">View receipt</button>`)).onclick = () => overlay({ title:'Receipt', sub, body:`<div class="card"><div class="ttl">${sub}</div><div class="for">${forHtml}</div>${lines.map(([a, b]) => `<div class="line"><span>${a}</span><span>${b}</span></div>`).join('')}<div class="total"><span>Paid</span><span>${total}</span></div><div class="foot">${card.label} · confirmation ${code} · demo, no real charge</div></div>` });
+        c.querySelector('.ttl').textContent = hold ? 'Approved' : 'Paid'; c.querySelector('.wait').remove(); c.querySelector('.two').remove(); cr.disabled = true; cr.querySelector('.ph-caret-right').remove();
+        c.appendChild(el(`<div class="paid"><i class="ph ph-check-circle"></i><span>Approved by you · ${time} · ${hold ? hold.note : `confirmation ${code}`}</span></div>`));
+        if (!hold) c.appendChild(el(`<button class="btn ghost">View receipt</button>`)).onclick = () => overlay({ title:'Receipt', sub, body:`<div class="card"><div class="ttl">${sub}</div><div class="for">${forHtml}</div>${lines.map(([a, b]) => `<div class="line"><span>${a}</span><span>${b}</span></div>`).join('')}<div class="total"><span>Paid</span><span>${total}</span></div><div class="foot">${card.label} · confirmation ${code} · demo, no real charge</div></div>` });
         c.classList.remove('pay'); p.scroll(); res({ ok:true, card, el:c });
       };
     });
@@ -406,7 +408,7 @@ window.Sprout = (() => {
      plan's latest status plus how long ago it moved; a plan with a deadline (camps, sports) says when it closes. */
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : m < 2880 ? 'yesterday' : `${Math.round(m / 1440)} days ago`; };
   const goLine = p => p.line === 'Just started' ? (Date.now() - p.started < 60000 ? 'Just started' : `Started ${ago(p.started)}`) : `${p.line} · ${ago(p.touched || p.started)}`;
-  const goPill = p => p.attn ? 'Needs you' : p.closes ? `Closes ${p.closes}` : 'In progress';
+  const goPill = p => p.attn ? 'Needs you' : p.closes ? `Closes ${p.closes}` : p.opens ? `Opens ${p.opens}` : 'In progress';
   const goRow = p => `<button class="status grow${p.attn ? ' attn' : ''}${p.closes && !p.attn ? ' soon' : ''}" data-plan="${p.id}"><span class="icotile uill"><img src="${ill(KIND_ILL[p.kind] || 'event')}" alt=""></span>
     <div class="stxt"><span>${p.title}</span><small>${goLine(p)}</small></div><em class="gpill">${goPill(p)}</em></button>`;
   /* N14 (Tony, 20 Nov, Uber Services as the reference): Plan something is three tiles, then two wide ones.
