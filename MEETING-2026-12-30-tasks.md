@@ -41,14 +41,16 @@ Standup Tony, Mohit, Ahmad, Syed (21:17, [transkrip](MEETING-2026-12-30-transcri
   - Hasil (30 Des, menunggu pilihan Tony): Figma `17957:70056`, 7 pilihan termasuk yang sekarang, di ukuran asli. Saran: nomor 2, rumah di sekitar pohon. Aplikasi tetap memakai nomor 1.
   - Kalau Tony sudah memilih: ganti gambar di `Avatar / Neighborhood` `17862:149176`, lalu ganti juga `neighborhood.webp` di prototype admin dan Discovery.
 - [x] **A4. Flow summer camp versi 1.** (18:31–20:41)
+  - **Tambahan 30 Des (Ahmad): form akun camp di chat.** Buat akun atau login (email atau user ID + password), seperti Secure Form di Grok Bot. "I'm not a robot" cuma muncul kalau situs camp memintanya. User ID dan password tersimpan di Sprout AI → Accounts and cards, password disembunyikan, dibuka pakai Face ID. Sports memakai form yang sama. Empat layar baru di `/camps-review/`. Sudah live 30 Des 19:15.
+  - Pertanyaan baru untuk Mohit: password disimpan di mana dan dienkripsi bagaimana, dan apakah pasangan boleh melihat atau memakainya.
   - Jangan mulai dari nol. Flow sudah live di https://sprout-assist-tasks.vercel.app/summer-camps/ dengan urutan Tony 19 Nov: minggu, anak, camp, formulir, akun, bayar, sisa minggu.
   - Yang belum ada di flow itu:
-    1. Pendaftaran belum dibuka: ingatkan, atau siapkan formulir lebih dulu.
+    1. ~~Pendaftaran belum dibuka: ingatkan, atau siapkan formulir lebih dulu.~~ Dihapus 30 Des (Ahmad): fitur camp belum live, jadi versi 1 mulai saat pendaftaran sudah buka. Kode lama ada di `a97fe8e`.
     2. Agent tertahan CAPTCHA: orang tua menyelesaikannya di browser dalam app, lalu Sprout lanjut.
     3. Pendaftaran gagal atau camp penuh saat dikirim.
-  - Bisa dimulai sekarang: tiga keadaan itu. Menunggu Tony: tanggal pendaftaran dan data yang diminta tiap camp.
-  - Hasil (30 Des, sudah live atas permintaan Ahmad): https://sprout-assist-tasks.vercel.app/camps-review/, 9 ponsel, masing-masing terbuka di keadaannya. Lima rute: `summer-camps-not-open`, `-robot-check`, `-full`, `-one-spot`, `-site-error`. Aturannya ada di README `task-first-assist`, bagian 30 Des.
-  - Tambahan di luar tiga keadaan itu: satu tempat untuk dua anak, dan daftar tunggu.
+  - Bisa dimulai sekarang: keadaan 2 dan 3. Menunggu Tony: data yang diminta tiap camp.
+  - Hasil (30 Des, sudah live atas permintaan Ahmad): https://sprout-assist-tasks.vercel.app/camps-review/, 6 ponsel, masing-masing terbuka di keadaannya. Empat rute: `summer-camps-robot-check`, `-full`, `-one-spot`, `-site-error`. Aturannya ada di README `task-first-assist`, bagian 30 Des.
+  - Tambahan di luar daftar itu: satu tempat untuk dua anak, dan daftar tunggu.
   - Perlu keputusan Tony: apakah pembayaran di flow utama juga ditagih setelah camp mengonfirmasi, bukan saat disetujui.
   - Perlu jawaban Mohit: apakah halaman camp milik agent bisa dibuka di HP orang tua, supaya mereka mengetuk "I'm not a robot" di sesi yang sama.
 

@@ -137,7 +137,7 @@ X.flows.sports = async p => {
   p.me(team.length ? joinNames(team) : 'No preference'); await sleep(350);
   if (team.length) p.note('Team request added', `Jake with ${joinNames(team)}`);
   await sleep(400);
-  await providerAccount(p, { provider:'SSC Kids', site:'ssckids.leaguelab.com', kid:'Jake', ask:'Last step. SSC Kids needs a parent account to register Jake. I can make one with tony@martinfam.com, or use the one you already have.' });
+  await providerAccount(p, { provider:'SSC Kids', site:'ssckids.leaguelab.com', ask:'Last step. SSC Kids needs a parent account to register Jake. Create one here, or log in if you already have one.' });
   await sleep(400);
   await p.say("Jake's form is complete. Fall rec is $135 and includes his team shirt and the end-of-season party. Approve $139.05 to register him.", 1100);
   p.set('Approve $139.05 to register Jake', { when:'Now' });
@@ -265,12 +265,11 @@ function campSheet(k, kids){
       body:`${c.gal.length > 2 ? `<div class="bgal">${c.gal.map(g => `<i style="background-image:url(${g})"></i>`).join('')}</div>` : `<div class="bhero" style="background-image:url(${c.gal[0]})"></div>`}
         <div class="btitle">${c.n}</div><div class="bsub">Ages ${c.ages[0]}–${c.ages[1]} · ${c.kind}</div>
         <div class="fact"><i class="ph ph-clock"></i>${c.what.includes('9 AM') ? 'Mon–Fri' : '9 AM–3 PM, Mon–Fri · before-care from 7:30 AM'}</div>
-        ${c.opens ? `<div class="fact"><i class="ph ph-calendar-blank"></i>${opensLine(c)}</div>` : ''}
         <div class="fact"><i class="ph ph-sparkle"></i>${c.what}</div>
         <div class="fact"><i class="ph ph-map-pin"></i>${c.mi}</div>
         ${kids.map(kid => facesHtml(c.friends[kid.n])).join('')}
         <button class="link" style="margin:4px 0 6px" data-site>Full details on ${c.site} <i class="ph ph-caret-right"></i></button>`,
-      foot:`<div class="bprice"><b>$${c.price}</b><small>/ week</small></div><button type="button" class="btn" data-go>${c.opens ? `Choose ${c.short}` : `Sign up for ${c.short}`}</button>` });
+      foot:`<div class="bprice"><b>$${c.price}</b><small>/ week</small></div><button type="button" class="btn" data-go>Sign up for ${c.short}</button>` });
     v.body.querySelector('[data-site]').onclick = () => inAppBrowser(k);
     v.foot.querySelector('[data-go]').onclick = () => { v.close(); res(true); };
   });
@@ -286,8 +285,7 @@ function campListCard(p, keys, kids, target){
   const cardHtml = (place, miles, first) => { const k = place.key, cp = CAMPS[k]; return `<div class="card dn3 campc" data-k="${k}">
       <div class="dn3img" style="background-image:url(${cp.img})">${first ? '<span class="dn3pick">My pick</span>' : ''}</div>
       <div class="dn3bd"><div class="dn3top"><b>${cp.n}</b><span class="dn3price"><strong>$${cp.price}</strong> / week</span></div>
-        <div class="dn3sub">${cp.kind} · ${miles} mi · ${cp.opens ? 'runs' : 'open'} ${open(k)} of your ${target.length} week${target.length === 1 ? '' : 's'}</div>
-        ${cp.opens ? `<div class="dn3sub campopens"><i class="ph ph-clock"></i>${opensLine(cp)}</div>` : ''}
+        <div class="dn3sub">${cp.kind} · ${miles} mi · open ${open(k)} of your ${target.length} week${target.length === 1 ? '' : 's'}</div>
         ${kids.map(kid => fits(cp, kid) ? facesHtml(cp.friends[kid.n]) : `<div class="dn3sub">Ages ${cp.ages[0]}–${cp.ages[1]} · not for ${kid.n}</div>`).join('')}
         <div class="dn3cta"><button class="dn3link dn3ico" data-details aria-label="Details" title="Details"><i class="ph ph-info"></i></button><button class="dn3link dn3ico" data-site aria-label="Website" title="Website"><i class="ph ph-globe-simple"></i></button><button class="btn dn3go" data-go>Choose</button></div></div></div>`; };
   const wire = (tile, place, { select, finish }) => {
@@ -309,7 +307,7 @@ function campWeekSheet(k, can, target, need){
     const firstHot = weeks.filter(w => isOpen(w) && can.some(kid => c.hot[kid.n].includes(w)));
     const v = bsheet({ onBack:() => res(null),
       body:`${c.gal.length > 2 ? `<div class="bgal">${c.gal.map(g => `<i style="background-image:url(${g})"></i>`).join('')}</div>` : `<div class="bhero" style="background-image:url(${c.gal[0]})"></div>`}
-        <div class="btitle">${c.n}</div><div class="bsub">${c.opens ? opensLine(c) : `${c.kind} · from ${c.site}`}</div>
+        <div class="btitle">${c.n}</div><div class="bsub">${c.kind} · from ${c.site}</div>
         ${can.length > 1 ? `<div class="bq">For</div><div class="qk" data-kids>${can.map(kid => `<button type="button" class="chip sel" data-kid="${kid.n}" aria-pressed="true">${kid.n}</button>`).join('')}</div>` : ''}
         ${firstHot.length ? `<span class="mypick" style="margin-top:12px"><i class="ph ph-sparkle"></i>Classmates go ${weekList(firstHot)}</span>` : ''}
         <div class="bq">Which weeks?</div>
@@ -329,7 +327,7 @@ function campWeekSheet(k, can, target, need){
       const pl = plan(), slots = pl.reduce((a2, x) => a2 + x.weeks.length, 0);
       v.foot.querySelector('b').textContent = '$' + (slots * c.price).toLocaleString();
       v.foot.querySelector('small').textContent = `${slots} camp week${slots === 1 ? '' : 's'}`;
-      go.disabled = !slots; go.textContent = !slots ? 'Pick a kid and a week' : c.opens ? `Choose ${new Set(pl.flatMap(x => x.weeks)).size === 1 ? 'this week' : 'these weeks'}` : `Sign up ${joinNames(pl.map(x => x.kid.n))}`;
+      go.disabled = !slots; go.textContent = !slots ? 'Pick a kid and a week' : `Sign up ${joinNames(pl.map(x => x.kid.n))}`;
     };
     v.body.querySelectorAll('[data-kid]').forEach(b => b.onclick = () => { const n = b.dataset.kid; if (on.has(n)) on.delete(n); else on.add(n); paint(); });
     rows.forEach(r => r.onclick = () => { r.classList.toggle('on'); paint(); }); paint();
@@ -459,41 +457,20 @@ function inCard(p, k, plan){
     <div class="fact"><img class="gml" src="${A}gmail.svg" alt="Gmail">${again ? `Still watching ${c.short} emails` : `I’ll watch ${c.short} emails`}: forms become to-dos, drop-offs go on the calendar</div></div>`);
 }
 /* N7 (Tony, 20 Nov): "The one thing again you're gonna need to ask is their password ... what they want the password to
-   be." The shared providerAccount() (app.js) stays as is; a thin plan wrapper asks for the password right after
-   "Yes, create it" and before the account is made. It is saved to the password manager; Sprout never shows it again. */
-function passwordPick(provider, site){
-  return new Promise(res => {
-    const v = bsheet({ onBack:() => res(null),
-      body:`<div class="bh"><span class="icotile"><i class="ph ph-key"></i></span><b>Choose a password for ${provider}</b></div>
-        <p class="bp" style="margin:0 0 8px">Your login on ${site} is tony@martinfam.com. Pick the password you want; it goes to your password manager, so you can sign in yourself too.</p>
-        <div class="fields" style="margin-top:0"><label class="field in"><div style="width:100%"><div class="l">Password</div><input type="password" autocomplete="new-password" placeholder="At least 8 characters"></div><button type="button" class="s" data-eye aria-label="Show password"><i class="ph ph-eye"></i></button></label></div>`,
-      foot:'<button type="button" class="btn" data-save>Create the account</button>' });
-    const input = v.o.querySelector('input');
-    setTimeout(() => input.focus(), 350);
-    v.o.querySelector('[data-eye]').onclick = () => { input.type = input.type === 'password' ? 'text' : 'password'; };
-    v.o.querySelector('[data-save]').onclick = () => { if (input.value.length < 8) return toast('Use at least 8 characters'); v.close(); res(true); };
-  });
-}
-async function campAccount(p, c, kid, k){
-  const opts = ['Yes, create it', 'I already have one'];
-  const wrapped = Object.create(p);
-  wrapped.chips = async (o, x) => {
-    for (;;) {
-      const i = await p.chips(o, x);
-      if (o !== opts || i !== 0) return i;
-      await sleep(250);
-      if (await passwordPick(c.short, c.site)) {
-        if (robotDue('account')) {
-          p.work('Filling in your account details', `on ${c.site}`); const row = p.chat.lastElementChild;
-          await sleep(1400); row.remove();
-          await robotCheck(p, k, { page:'account' });
-        }
-        return 0;
+   be." Ahmad, 30 Dec: a real create account / log in form in the chat, like Grok Bot's Secure Form. The form and the saved login
+   are the shared providerAccount() in app.js; this adds what the camp's site can answer: a robot check, or a login it refuses. */
+async function campAccount(p, c, kids, k){
+  await providerAccount(p, { provider:c.short, site:c.site, kids, ask:`${c.short} needs a parent account. Create one here, or log in if you already have one.`,
+    verify: async (r, hide, again) => {
+      if (robotDue()) {
+        hide(); await robotCheck(p, k, { page:'account', title:r.mode === 'create' ? 'Create your account' : 'Log in', rows:[['Email or user ID', r.email.replace(/[<&]/g, '')], ['Password', '••••••••••']] });
+        again(); await sleep(900);
       }
-      await p.say('No problem. Pick one when you’re ready.', 600);
-    }
-  };
-  await providerAccount(wrapped, { provider:c.short, site:c.site, kid, opts, ask:`${c.short} needs a parent account. Want me to make one with tony@martinfam.com? You pick the password.` });
+      if (CAMP_STATE === 'wrong-login' && r.mode === 'login' && !p.refused) {
+        p.refused = true; X.notify(p, `${c.short} didn’t accept your login`, 'Check it and try again');
+        return `${c.short} didn’t accept that login. Check your email or user ID and password, then try again.`;
+      }
+    } });
 }
 /* 7 · N7 (Tony, 20 Nov): "this should be, like, remaining weeks open ... it should just show the weeks that we actually
    have to book." Only open weeks, all preselected (untick to drop one); booked weeks collapse into one line below. */
@@ -522,7 +499,7 @@ function openWeeksCard(p, need, kids, weeks, booked){
 }
 /* ======================= Camps · what can go wrong (30 Dec 2026, Tony: "iterate on a v one") =======================
    /summer-camps/ stays the approved happy path. Each state below is a route (campSetup), same parts, same order:
-   -not-open     sign-up opens Friday 9 AM (Pinecrest) or has no date yet (Lakeside): get ready now, or a reminder
+   -wrong-login  the camp's site refuses the login: the form says why and stays open
    -robot-check  the camp's site asks "I'm not a robot": the parent taps it in the in-app browser, Sprout goes on
    -full         a week fills up while Sprout is sending; -one-spot: one spot left, two kids
    -site-error   the site stops responding: Sprout checks the account first, so nobody is registered twice
@@ -533,47 +510,18 @@ const WAITLIST = {};            // week id -> camp key
 const ROBOT = { asked:false };  // once per sign-up in this demo
 function campSetup(){
   CAMP_STATE = (route.match(/^summer-camps-(.+)$/) || [])[1] || '';
-  if (CAMP_STATE !== 'not-open') return;
-  CAMPS.pinecrest.opens = { long:'Friday at 9 AM', short:'Fri, 9 AM' };
-  CAMPS.lakeside.opens = { long:null };
-  for (const k of ['pinecrest', 'lakeside']) for (const w of Object.keys(CAMPS[k].weeks)) CAMPS[k].weeks[w] = k === 'pinecrest' ? 'opens Fri, 9 AM' : 'no sign-up date yet';
 }
-const opensLine = c => c.opens.long ? `Sign-up opens ${c.opens.long}` : 'No sign-up date posted yet';
-const robotDue = page => !ROBOT.asked && (CAMP_STATE === 'robot-check' || (CAMP_STATE === 'not-open' && page === 'form'));
-
-/* sign-up isn't open: 'ready' (go on to the forms), 'watch' (no date yet) or 'other' */
-async function notOpenYet(p, c, plan, who2){
-  const both = plan.length > 1;
-  if (!c.opens.long) {
-    await p.say(`${c.short} hasn’t posted a sign-up date yet. I can check ${c.site} every day and tell you when it’s up.`, 1000);
-    if (await p.chips(['Tell me when it’s posted', 'Pick another camp'])) return 'other';
-    await sleep(250); p.note(`Watching ${c.site}`, `For ${who2} · I check every morning`, 'ph-binoculars');
-    p.set(`Watching for ${c.short}’s date`, { when:'Daily' });
-    await p.say('Those weeks still need camp, so you can book something else in the meantime.', 800);
-    return 'watch';
-  }
-  await p.say(`${c.short} opens sign-up ${c.opens.long}. I can get ${both ? 'both forms' : `${who2}’s form`} ready now, so ${both ? 'they go' : 'it goes'} in the minute it opens.`, 1000);
-  const i = await p.chips(['Get it ready now', 'Just remind me', 'Pick another camp']);
-  if (i === 2) return 'other';
-  p.set(`${c.short} opens ${c.opens.short}`, { when:'Fri', opens:c.opens.short });
-  if (i === 1) {
-    await sleep(250); p.note('Reminder set', 'Friday, 8:45 AM · 15 minutes before it opens', 'ph-bell');
-    await later(p, { status:'Waiting for Friday', small:`${c.short} opens at 9 AM`, title:`${c.short} opens in 15 minutes`, body:`Get ${who2} ready now` });
-    p.divider('Friday · 8:45 AM'); p.openDay = true;
-    await p.say(`${c.short} opens in 15 minutes. Let’s get ${both ? 'both forms' : 'the form'} ready.`, 800);
-  }
-  return 'ready';
-}
+const robotDue = () => !ROBOT.asked && CAMP_STATE === 'robot-check';
 
 /* the camp's page inside Sprout, filled in, waiting for the one thing Sprout can't do. true = ticked, false = closed */
-function robotPage(k, { page, rows }){
+function robotPage(k, { page, title, rows }){
   const c = CAMPS[k];
   return new Promise(res => {
     const v = el(`<section class="iab" role="dialog" aria-label="${c.site}">
       <div class="iab-bar"><button type="button" class="iab-x" aria-label="Close"><i class="ph ph-x"></i></button>
         <div class="iab-url"><i class="ph-fill ph-lock-simple"></i>${c.site}</div><span class="iab-x" aria-hidden="true"></span></div>
       <div class="iab-help" role="status">Everything is filled in. Tap “I’m not a robot” and Sprout does the rest.</div>
-      <div class="iab-page"><div class="iab-body"><div class="iab-name">${page === 'account' ? 'Create your account' : 'Review and submit'}</div>
+      <div class="iab-page"><div class="iab-body"><div class="iab-name">${title || 'Review and submit'}</div>
         ${rows.map(([a, b]) => `<div class="iab-row"><span>${a}</span><span>${b}</span></div>`).join('')}
         <button type="button" class="iab-bot" role="checkbox" aria-checked="false"><span class="bx"><i class="ph-bold ph-check"></i></span>I’m not a robot</button>
         <p class="iab-note">Sample page for this prototype</p></div></div></section>`);
@@ -586,9 +534,8 @@ function robotPage(k, { page, rows }){
       v.querySelector('.iab-help').textContent = 'Thanks. Going back to Sprout.'; await sleep(1200); close(true); };
   });
 }
-async function robotCheck(p, k, { page, rows }){
+async function robotCheck(p, k, { page, title, rows }){
   const c = CAMPS[k]; ROBOT.asked = true;
-  rows = rows || [['Name', 'Tony Martin'], ['Email', 'tony@martinfam.com'], ['Password', '••••••••••']];
   const before = p.line;
   p.set('One tap needed from you', { when:'Now' });
   X.notify(p, `${c.short} needs one tap from you`, 'Tap “I’m not a robot” and I’ll finish');
@@ -597,7 +544,7 @@ async function robotCheck(p, k, { page, rows }){
     <div class="fact" data-f><i class="ph ph-check-circle"></i><span>${page === 'account' ? 'Your account details are filled in' : 'Forms are filled in. Nothing charged yet'}</span></div>
     <button type="button" class="btn">Open ${c.site}</button></div>`).querySelector('.card');
   await new Promise(done => { const btn = card.querySelector('.btn'); let open = false;
-    btn.onclick = async () => { if (open) return; open = true; const ok = await robotPage(k, { page, rows }); open = false;
+    btn.onclick = async () => { if (open) return; open = true; const ok = await robotPage(k, { page, title, rows }); open = false;
       if (ok) { btn.remove(); card.querySelector('.ttl').textContent = 'Thanks, that worked'; card.querySelector('[data-f] span').textContent = `${c.site} let us through`; return done(); }
       const f = card.querySelector('[data-f]'); f.querySelector('i').className = 'ph ph-warning-circle';
       f.querySelector('span').textContent = page === 'account' ? 'Not done yet. Your details are still filled in' : 'Not done yet. Spots aren’t held until you do this'; p.scroll(); }; });
@@ -609,40 +556,22 @@ async function robotCheck(p, k, { page, rows }){
 const working = (p, t, s) => { const w = p.work(t, s), row = p.chat.lastElementChild; return { done:w.done, drop:() => row.remove() }; };
 const amount = n => `$${n.toLocaleString()}`;
 
-/* approve → (wait for opening day) → send → what the camp confirmed → charge that. Returns { target } to look for a camp
+/* approve → send → what the camp confirmed → charge that. Returns { target } to look for a camp
    for the week that filled up
    or null to go on to the open weeks. */
 async function approveAndSend(p, { k, c, plan, who2, all, sum, slots, round, need, booked }){
-  const both = plan.length > 1, soon = !!c.opens, day = p.openDay;   // day = the parent only wanted the reminder, so it's already Friday, 8:45 AM
-  const ask1 = hold => approval(p, { sub:c.n, forHtml:`<img class="s" src="${plan[0].kid.img}" alt="">For ${who2} · ${weekList(all)}`,
-    lines:plan.map(x => [`${x.kid.n} · ${x.weeks.length} week${x.weeks.length > 1 ? 's' : ''} × $${c.price}`, `${amount(x.weeks.length * c.price)}.00`]), total:`${amount(sum)}.00`,
-    wait:`Charged only for the weeks ${c.short} confirms`, time:day && !p.isOpen ? '8:52 AM' : p.isOpen ? '9:00 AM' : '9:0' + Math.min(9, 2 + round) + ' AM', hold });
+  const both = plan.length > 1;
   const forms = both ? 'Both forms are' : `${who2}’s form is`;
-  await p.say(soon ? `${forms} ready. Approve up to ${amount(sum)} now and I’ll send ${both ? 'them' : 'it'} at 9 AM${day ? '' : ' on Friday'}. Or I can ask you then.`
-    : `${forms} complete. That’s ${amount(sum)} for ${slots} camp week${slots === 1 ? '' : 's'}. Approve it and I’ll send ${both ? 'them' : 'it'}.`, 900);
-  let r = await ask1(soon ? { no:`Ask me ${day ? 'at 9 AM' : 'Friday'}`, noTitle:`I’ll ask you ${day ? 'at 9 AM' : 'Friday'}`, noText:'Nothing approved yet', note:'nothing charged yet' } : { note:'nothing charged yet' });
-  if (!r.ok && !soon) { await p.say('No problem. Nothing was sent or paid, and those weeks stay open.', 800); return null; }
-  if (soon) {
-    await sleep(300);
-    p.block(`<div class="card"><div class="ctop"><span class="faces regf"><span>${plan.map(x => `<i style="background-image:url(${x.kid.img})"></i>`).join('')}</span></span><div><div class="eyebrow">${c.n}</div><div class="ttl">Ready for ${day ? '9 AM' : 'Friday, 9 AM'}</div></div></div>
-      ${plan.map(x => `<div class="fact"><i class="ph ph-check-circle"></i>${x.kid.n}’s form · ${weekList(x.weeks)}</div>`).join('')}
-      <div class="fact"><i class="ph ph-check-circle"></i>${c.short} account, signed in</div>
-      <div class="fact"><i class="ph ${r.ok ? 'ph-check-circle' : 'ph-hourglass-medium'}"></i>${r.ok ? `Payment approved, up to ${amount(sum)}` : `You approve the payment ${day ? 'at 9 AM' : 'on Friday'}`}</div></div>`);
-    p.set(`Ready to send to ${c.short}`, { when:'Fri', opens:c.opens.short });
-    await p.say(`Keep your phone close at 9 AM${day ? '' : ' on Friday'}. ${c.short}’s site may ask you to tap “I’m not a robot”. I’ll send a notification if it does.`, 1000);
-    await later(p, { ms:campAt === CAMP_AT.ready ? 1e6 : undefined, status:day ? 'Waiting for 9 AM' : 'Waiting for Friday', small:`${c.short} opens at 9 AM`, title:`${c.short} is open`, body:r.ok ? `I’m sending ${who2} now` : `Approve ${amount(sum)} and I’ll send ${who2}` });
-    p.divider('Friday · 9:00 AM'); p.opens = null; p.isOpen = true;
-    if (!r.ok) {
-      await p.say(`${c.short} is open. Approve it and I’ll send ${both ? 'both forms' : 'the form'} right away.`, 700);
-      r = await ask1({ note:'nothing charged yet' });
-      if (!r.ok) { await p.say('No problem. Nothing was sent or paid, and those weeks stay open.', 800); return null; }
-    } else await p.say(`${c.short} is open. I’m sending ${both ? 'both forms' : 'the form'} now.`, 700);
-  }
+  await p.say(`${forms} complete. That’s ${amount(sum)} for ${slots} camp week${slots === 1 ? '' : 's'}. Approve it and I’ll send ${both ? 'them' : 'it'}.`, 900);
+  const r = await approval(p, { sub:c.n, forHtml:`<img class="s" src="${plan[0].kid.img}" alt="">For ${who2} · ${weekList(all)}`,
+    lines:plan.map(x => [`${x.kid.n} · ${x.weeks.length} week${x.weeks.length > 1 ? 's' : ''} × $${c.price}`, `${amount(x.weeks.length * c.price)}.00`]), total:`${amount(sum)}.00`,
+    wait:`Charged only for the weeks ${c.short} confirms`, time:'9:0' + Math.min(9, 2 + round) + ' AM', hold:'nothing charged yet' });
+  if (!r.ok) { await p.say('No problem. Nothing was sent or paid, and those weeks stay open.', 800); return null; }
   p.set(`Sending to ${c.short}`, { when:'Now' });
   let sent = plan.map(x => ({ kid:x.kid, weeks:[...x.weeks] })), lost = null, split = null;
   const first = all.includes('jun7') ? 'jun7' : all[0];
 
-  if (robotDue('form')) {
+  if (robotDue()) {
     const w = working(p, `Opening ${c.short}’s sign-up`, `on ${c.site}`); await sleep(1300); w.drop();
     await robotCheck(p, k, { page:'form', rows:[...plan.map(x => [x.kid.n, weekList(x.weeks)]), ['Pickup', PICKUP], ['Total', amount(sum)]] });
     p.set(`Sending to ${c.short}`, { when:'Now' });
@@ -736,7 +665,7 @@ X.flows.camps = async (p, opt = {}) => {
     const keys = Object.keys(CAMPS).filter(k => who.some(kid => fits(CAMPS[k], kid)) && target.some(w => CAMPS[k].weeks[w] && CAMPS[k].weeks[w] !== 'full')).sort((a, b) => score(b) - score(a));
     look.done(`${keys.length} camp${keys.length === 1 ? '' : 's'} with Lincoln families`, 'Most classmates first, then closest', 'ph-tent');
     const top = CAMPS[keys[0]], topFriends = who.map(kid => top.friends[kid.n].who).filter(Boolean)[0];
-    await p.say(`My pick is ${top.short}${topFriends ? `: ${topFriends.replace(/^(\d+) from/, '$1 kids from')} ${/^\d|and/.test(topFriends) ? 'go' : 'goes'}` : ''}. ${top.opens ? opensLine(top) + '. ' : ''}Tap Details for photos and the full day.`, 1000);
+    await p.say(`My pick is ${top.short}${topFriends ? `: ${topFriends.replace(/^(\d+) from/, '$1 kids from')} ${/^\d|and/.test(topFriends) ? 'go' : 'goes'}` : ''}. Tap Details for photos and the full day.`, 1000);
     const k = await campListCard(p, keys, who, target);
     const c = CAMPS[k];
     const can = who.filter(kid => fits(c, kid) && target.some(w => need[kid.n].has(w) && c.weeks[w] && c.weeks[w] !== 'full'));
@@ -749,11 +678,6 @@ X.flows.camps = async (p, opt = {}) => {
     if (!pick) continue;
     const plan = pick.plan, who2 = joinNames(plan.map(x => x.kid.n));
     p.me(pick.label); await sleep(300);
-    if (c.opens) {   /* 30 Dec: sign-up isn't open yet */
-      const go = await notOpenYet(p, c, plan, who2);
-      if (go === 'other') continue;
-      if (go === 'watch') { const next = await openWeeksCard(p, need, kids, weeks, booked); if (next) { target = next; continue; } await p.say(`Okay. The open weeks stay here, and I’ll tell you when ${c.short} posts its date.`, 800); return; }
-    }
     let pk = !!PICKUP;
     const lines = plan.map(x => { const l = needLine(k, x.kid, pk); pk = true; return l; });
     await p.say(`I filled ${plan.length > 1 ? 'both forms' : `${who2}’s form`} with what I already know. ${lines.join('. ')}.`, 1100);
@@ -762,7 +686,7 @@ X.flows.camps = async (p, opt = {}) => {
       p.set(`${kid.n} · ${c.short} form`, { when:'Now' });
       await campForm(p, k, kid, wk, { open:target.filter(w => need[kid.n].has(w) && c.weeks[w] && c.weeks[w] !== 'full') });
     }
-    await campAccount(p, c, plan[0].kid.n, k);
+    await campAccount(p, c, plan.map(x => x.kid.n), k);
     const slots = plan.reduce((a2, x) => a2 + x.weeks.length, 0), sum = slots * c.price, all = [...new Set(plan.flatMap(x => x.weeks))];
     let again = null;
     if (CAMP_STATE) {   /* 30 Dec: approve first, then send, then charge what the camp confirmed */
@@ -1226,10 +1150,12 @@ $('#deskLinks').innerHTML = NAV.map(([group, links]) => `<li class="dk-h">${grou
   `<li><a href="${h}"${here === h ? ' aria-current="page"' : ''}>${t}</a>${isNew ? '<span class="dk-new">New</span>' : ''}</li>`).join('')).join('');
 /* camps-review: /summer-camps-<state>/?at=<moment> opens at that moment. It replays the real flow by tapping the same
    buttons a parent would (as /assist-ongoing/ does), so the conversation above it is complete and every button works. */
+const accountTab = (p, m) => p.chat.querySelector(`.card.login [data-m=${m}]`).click();
 const CAMP_AT = {
-  choice:{ stop:/Pick another camp/ },
-  ready:{ /* holds for 20 seconds before Friday comes */ first:['Get it ready now'], stop:/Keep your phone close/ },
-  posted:{ camp:'lakeside', stop:/Tell me when/ },
+  create:{ stop:/Save this login/ },
+  login:{ stop:/Save this login/, then:p => accountTab(p, 'login') },
+  refused:{ mode:'login', stop:/didn’t accept that login/ },
+  saved:{ mode:'login', stop:/Signed in to Pinecrest/, then:() => { X.openWallet(true); [...document.querySelectorAll('#walletView [data-acc]')].pop().click(); } },
   tap:{ stop:/One tap from you/ },
   page:{ stop:/One tap from you/, then:p => [...p.chat.querySelectorAll('.card .btn')].pop().click() },
   full:{ stop:/Leave it open/ },
@@ -1239,17 +1165,21 @@ const CAMP_AT = {
 };
 const campAt = CAMP_AT[new URLSearchParams(location.search).get('at')];
 async function campsAt(at){
-  const phone = $('#phone'); phone.classList.add('skipping'); X.pace(.02);
+  const phone = $('#phone'); phone.classList.add('skipping');
+  while (!X.sv) await new Promise(r => setTimeout(r, 30));   // the camp list needs sitter-v3.js, which loads after this file
+  X.pace(.02);
   const p = await X.start('camps', { echo:'Summer camps' }), used = new WeakSet();
-  const taps = [...(at.first || []), 'Next', 'Youth M', 'Nothing to add', 'Dana and me', 'Not yet', 'I agree to the waiver', 'Yes, create it', 'Approve $'];
+  const taps = [...(at.first || []), 'Next', 'Youth M', 'Nothing to add', 'Dana and me', 'Not yet', 'I agree to the waiver', 'Approve $'];
   for (let i = 0; i < 1500 && !at.stop.test(p.chat.textContent); i++) {
     await new Promise(r => setTimeout(r, 20));
+    if (at.stop.test(p.chat.textContent)) break;
     const sheet = [...document.querySelectorAll('#overlays .bsheet.on')].pop();
-    const pw = sheet && sheet.querySelector('input[type=password]'); if (pw) pw.value = 'sample-only';
+    const form = p.chat.querySelector('.card.login:not(.done)'), send = form && form.querySelector('.btn');
+    if (form && !send.disabled && !used.has(form)) { used.add(form); accountTab(p, at.mode || 'create'); form.querySelector('[data-pw]').value = 'sample-only'; send.click(); continue; }
     const free = b => b && !b.disabled && !used.has(b) && b.style.pointerEvents !== 'none' && !b.closest('.done');
     const all = [...p.chat.querySelectorAll('button')].filter(free);
     const b = sheet ? [...sheet.querySelectorAll('[data-save],[data-go]')].find(free)
-      : taps.map(t => all.filter(x => x.textContent.trim().startsWith(t)).pop()).find(Boolean) || [...p.chat.querySelectorAll(`.campc[data-k=${at.camp || 'pinecrest'}] [data-go]`)].find(free);
+      : taps.map(t => all.filter(x => x.textContent.trim().startsWith(t)).pop()).find(Boolean) || [...p.chat.querySelectorAll('.campc[data-k=pinecrest] [data-go]')].find(free);
     if (b) { used.add(b); b.click(); }
   }
   X.pace(1);
@@ -1259,8 +1189,8 @@ async function campsAt(at){
 }
 const ROUTE = {
   assist: () => { X.showHome(); X.openSheet(); },
-  sports: () => X.start('sports', { echo:'Sports leagues' }), 'summer-camps': () => X.start('camps', { echo:'Summer camps' }),
-  ...Object.fromEntries(['not-open', 'robot-check', 'full', 'one-spot', 'site-error'].map(s => ['summer-camps-' + s, () => campAt ? campsAt(campAt) : X.start('camps', { echo:'Summer camps' })])),
+  sports: () => X.start('sports', { echo:'Sports leagues' }), 'summer-camps': () => campAt ? campsAt(campAt) : X.start('camps', { echo:'Summer camps' }),
+  ...Object.fromEntries(['wrong-login', 'robot-check', 'full', 'one-spot', 'site-error'].map(s => ['summer-camps-' + s, () => campAt ? campsAt(campAt) : X.start('camps', { echo:'Summer camps' })])),
   'after-school': () => X.start('afterschool', { echo:'Find an after-school program' }), tutoring: () => X.start('tutoring', { echo:'Find a tutor' }),
   'own-sitters': () => X.start('ownSitters', { echo:'Ask my sitters' }), 'class-families': () => X.start('classSitters', { echo:'Class-family sitters' }), 'night-out': () => X.start('nightOut', { echo:'Plan a night out' }),
   birthdays: () => X.start('party', { echo:'Plan a birthday party' }),

@@ -19,7 +19,7 @@ window.Sprout = (() => {
   /* ---------- family data (the same family as the SSC demo) ---------- */
   const wallet = {
     accounts: [
-      { provider:'Austin Parks & Rec', site:'austintexas.gov', email:'tony@martinfam.com', how:'Your existing login', kids:['Jake'], used:'Jun 3 · Jake’s summer camp' },
+      { provider:'Austin Parks & Rec', site:'austintexas.gov', email:'tony@martinfam.com', pw:'sample-only', how:'Your existing login', kids:['Jake'], used:'Jun 3 · Jake’s summer camp' },
     ],
     cards: [
       { id:'visa', brand:'Visa', last4:'4242', exp:'08 / 28', label:'Visa •••• 4242', sub:'Pay with Link · one-time card number', def:true, link:true, by:'Tony',
@@ -145,7 +145,7 @@ window.Sprout = (() => {
 
   /* ---------- the in-card question (SSC registration card) ---------- */
   /* a field row. f.opts = fixed choices (one), f.multi = several of f.opts, f.ro = read only (no pencil) */
-  const attr = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const attr = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const fieldRow = (f, tag = '') => `<div class="field${tag === 'Just now' ? ' new' : ''}"${f.opts ? ` data-opts="${attr(JSON.stringify(f.opts))}"` : ''}${f.multi ? ' data-multi="1"' : ''}${f.ro ? ' data-ro="1"' : ''}><div><div class="l">${f.l}</div><div class="v">${f.v}</div>${f.s ? `<div class="fs">${f.s}</div>` : ''}</div><span class="s">${tag}${f.ro ? '' : ' <i class="ph ph-pencil-simple"></i>'}</span></div>`;
   function ask(p, card, q, opts, stub = {}){
     return new Promise(res => {
@@ -240,9 +240,8 @@ window.Sprout = (() => {
   }
 
   /* approval card: SSC "Approve payment" with the card row now tappable */
-  /* hold = { no, noTitle, noText, note }: approved now, charged later (camps, 30 Dec). The card then says Approved, never Paid,
-     and has no receipt, because the provider hasn't confirmed anything yet. */
-  function approval(p, { sub, forHtml, lines, total, label, wait = 'Waiting for you or Dana', code = 'LS-30418', time = '9:43 AM', hold = null }){
+  /* hold = a note: approved now, charged once the provider confirms (camps, 30 Dec). The card then says Approved, never Paid, and has no receipt. */
+  function approval(p, { sub, forHtml, lines, total, label, wait = 'Waiting for you or Dana', code = 'LS-30418', time = '9:43 AM', hold = '' }){
     return new Promise(res => {
       let card = defaultCard();
       const c = p.block(`<div class="card pay">
@@ -252,72 +251,101 @@ window.Sprout = (() => {
         <div class="total"><span>Total</span><span>${total}</span></div>
         <button class="cardrow" data-card style="width:100%;text-align:left;background:transparent"><i class="ph ph-credit-card" style="font-size:20px"></i><div><span class="cl">${card.label}</span><small class="cs">${card.sub}</small></div><i class="ph ph-caret-right"></i></button>
         <div class="wait"><i class="ph ph-hourglass-medium"></i>${wait}</div>
-        <div class="two"><button class="btn ghost" data-k="no">${hold && hold.no || 'Decline'}</button><button class="btn" data-k="yes">${label || 'Approve ' + total.replace(/\.00$/, '')}</button></div>
+        <div class="two"><button class="btn ghost" data-k="no">Decline</button><button class="btn" data-k="yes">${label || 'Approve ' + total.replace(/\.00$/, '')}</button></div>
       </div>`).querySelector('.card');
       const cr = c.querySelector('[data-card]');
       cr.onclick = () => pickCard(k => { card = k; cr.querySelector('.cl').textContent = k.label; cr.querySelector('.cs').textContent = k.sub; }, card.id);
       c.querySelector('[data-k=no]').onclick = () => {
-        c.querySelector('.ttl').textContent = hold && hold.noTitle || 'Declined'; c.querySelector('.wait').remove(); c.querySelector('.two').remove(); cr.disabled = true; c.classList.remove('pay');
-        c.appendChild(el(`<div class="paid"><i class="ph ph-x-circle" style="color:var(--subtle)"></i><span>${hold && hold.noText || 'No payment made'}</span></div>`)); p.scroll(); res({ ok:false });
+        c.querySelector('.ttl').textContent = 'Declined'; c.querySelector('.wait').remove(); c.querySelector('.two').remove(); cr.disabled = true; c.classList.remove('pay');
+        c.appendChild(el(`<div class="paid"><i class="ph ph-x-circle" style="color:var(--subtle)"></i><span>No payment made</span></div>`)); p.scroll(); res({ ok:false });
       };
       c.querySelector('[data-k=yes]').onclick = async e => {
         const b = e.currentTarget; b.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span>'; c.querySelectorAll('.btn').forEach(x => x.style.pointerEvents = 'none');
         await faceId();
         c.querySelector('.ttl').textContent = hold ? 'Approved' : 'Paid'; c.querySelector('.wait').remove(); c.querySelector('.two').remove(); cr.disabled = true; cr.querySelector('.ph-caret-right').remove();
-        c.appendChild(el(`<div class="paid"><i class="ph ph-check-circle"></i><span>Approved by you · ${time} · ${hold ? hold.note : `confirmation ${code}`}</span></div>`));
+        c.appendChild(el(`<div class="paid"><i class="ph ph-check-circle"></i><span>Approved by you · ${time} · ${hold || `confirmation ${code}`}</span></div>`));
         if (!hold) c.appendChild(el(`<button class="btn ghost">View receipt</button>`)).onclick = () => overlay({ title:'Receipt', sub, body:`<div class="card"><div class="ttl">${sub}</div><div class="for">${forHtml}</div>${lines.map(([a, b]) => `<div class="line"><span>${a}</span><span>${b}</span></div>`).join('')}<div class="total"><span>Paid</span><span>${total}</span></div><div class="foot">${card.label} · confirmation ${code} · demo, no real charge</div></div>` });
         c.classList.remove('pay'); p.scroll(); res({ ok:true, card, el:c });
       };
     });
   }
 
-  /* provider account step (SSC "Last step" chips; Figma K12 R·1/R·2 and K10 A·1–A·3) */
-  async function providerAccount(p, { provider, site, kid = 'Jake', ask, opts = ['Create one for me', 'I already have one'], after }){
+  /* ---------- logins (Ahmad, 30 Dec): "display a sign in or log in form just like how Muse or Grok bot does", and "we also
+     store user id and password on details info in our Sprout AI Screen". One form, in the chat: create an account or log in,
+     with a ticked "Save this login". Saved = wallet.accounts, shown in Accounts and cards (password hidden, Face ID to see it).
+     This replaces the password manager step (K12 R·1/R·2) and passwordPick(). A typed password is never written in the chat. ---------- */
+  const EYE = '<button type="button" class="lgeye" data-eye aria-label="Show password"><i class="ph ph-eye"></i></button>';
+  const loginFields = (email = '', pw = '') => `<label class="field in"><div style="width:100%"><div class="l">Email or user ID</div><input data-user value="${attr(email)}" autocomplete="off" autocapitalize="off" spellcheck="false"></div></label>
+    <div class="field in lgpw"><label><span class="l">Password</span><input data-pw type="password" value="${attr(pw)}" autocomplete="off"></label>${EYE}</div>`;
+  function wireEye(root){ const pw = root.querySelector('[data-pw]'), b = root.querySelector('[data-eye]');
+    b.onclick = () => { const show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); b.firstElementChild.className = show ? 'ph ph-eye-slash' : 'ph ph-eye'; }; }
+  /* the form in the chat. next() resolves on every submit; fail(text) unlocks it with the reason; done() closes it */
+  function loginCard(p, { provider, site, email, mode = 'create' }){
+    const c = p.block(`<form class="card login" novalidate>
+      <div class="ctop"><span class="icotile"><i class="ph ph-key"></i></span><div><div class="ttl">${provider} account</div><div class="sub">${site}</div></div></div>
+      <div class="qk qk-one"><button type="button" class="chip" data-m="create">Create account</button><button type="button" class="chip" data-m="login">Log in</button></div>
+      <div class="fields">${loginFields(email)}</div>
+      <div class="lgerr" role="alert" hidden><i class="ph ph-warning-circle"></i><span></span></div>
+      <button type="button" class="pick on lgsave" aria-pressed="true"><span class="ptx">Save this login<small>So I can sign in for you next time</small></span><span class="cb"><i class="ph-bold ph-check"></i></span></button>
+      <button type="submit" class="btn"></button>
+      <button type="button" class="textbtn lgforgot">Forgot password?</button>
+      <div class="lgnote"><i class="ph ph-lock-simple"></i><span>Goes straight to ${site}. Your password never shows in this chat.</span></div>
+    </form>`).querySelector('.card');
+    const $c = s => c.querySelector(s), user = $c('[data-user]'), pw = $c('[data-pw]'), err = $c('.lgerr'), keep = $c('.lgsave'), go = $c('.btn'), tabs = [...c.querySelectorAll('[data-m]')];
+    let give = null, busy = false;
+    const say = (text, ok) => { err.hidden = !text; err.classList.toggle('ok', !!ok); err.firstElementChild.className = ok ? 'ph ph-envelope-simple' : 'ph ph-warning-circle'; err.lastElementChild.textContent = text || ''; p.scroll(); };
+    const paint = () => { const make = mode === 'create'; tabs.forEach(b => { const on = b.dataset.m === mode; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
+      go.textContent = make ? 'Create account' : 'Log in'; pw.placeholder = make ? 'At least 8 characters' : `Your ${provider} password`; $c('.lgforgot').hidden = make; };
+    const lock = on => { busy = on; [user, pw, go, keep, $c('[data-eye]'), $c('.lgforgot'), ...tabs].forEach(x => x.disabled = on); };
+    tabs.forEach(b => b.onclick = () => { mode = b.dataset.m; say(''); paint(); });
+    keep.onclick = () => { const on = keep.classList.toggle('on'); keep.setAttribute('aria-pressed', on); };
+    $c('.lgforgot').onclick = () => user.value.trim() ? say(`${provider} is sending a reset link to ${user.value.trim()}. Pick a new password there, then log in here.`, true) : say('Type your email or user ID first.');
+    wireEye(c); [user, pw].forEach(x => x.addEventListener('input', () => { if (!err.hidden) say(''); }));
+    c.onsubmit = e => { e.preventDefault(); if (busy || !give) return;
+      if (!user.value.trim()) { say('Type your email or user ID.'); return user.focus(); }
+      if (!pw.value || (mode === 'create' && pw.value.length < 8)) { say(mode === 'create' ? 'Use at least 8 characters.' : 'Type your password.'); return pw.focus(); }
+      say(''); pw.type = 'password'; lock(true); go.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span>';
+      const g = give; give = null; g({ mode, email:user.value.trim(), pw:pw.value, save:keep.classList.contains('on') }); };
+    paint();
+    return {
+      next: () => new Promise(res => { give = res; }),
+      fail: text => { lock(false); pw.value = ''; paint(); say(text); },
+      done: () => c.closest('.row').remove(),
+    };
+  }
+  /* provider account step. verify(r) runs while the site checks the login (robot check, wrong password): it returns the reason it failed, or nothing */
+  async function providerAccount(p, { provider, site, kids = ['Jake'], ask, verify }){
     const have = wallet.accounts.find(a => a.provider === provider);
-    if (have) {
+    const signIn = (r) => p.work(r.mode === 'create' ? `Creating your ${provider} account` : `Signing in to ${provider}`, `on ${site}`);
+    if (have && have.pw) {
       await p.say(`You already have a ${provider} account, so I'll sign in with it.`, 900);
-      const w = p.work(`Signing in to ${provider}`, `on ${site}`); await sleep(1300);
-      w.done(`Signed in to ${provider}`, `${have.email} · from your password manager`); return;
+      const w = signIn({ mode:'login' }); await sleep(1300);
+      w.done(`Signed in to ${provider}`, `${attr(have.email)} · saved login`); return;
     }
-    await p.say(ask || `${provider} needs a parent account. I can make one with tony@martinfam.com, or use the one you already have.`, 1000);
+    await p.say(have ? `Log in to ${provider} again. You asked me not to save that login.` : ask || `${provider} needs a parent account. Create one here, or log in if you already have one.`, 1000);
+    const form = loginCard(p, { provider, site, email:have ? have.email : 'tony@martinfam.com', mode:have ? 'login' : 'create' });
     for (;;) {
-      const i = await p.chips(opts);
-      if (i === 0) {
-        await sleep(300);
-        const w = p.work(`Creating your ${provider} account`, `on ${site}`); await sleep(1500);
-        wallet.accounts.push({ provider, site, email:'tony@martinfam.com', how:'Created by Sprout' }); renderHome();
-        w.done(`Created your ${provider} account`, 'tony@martinfam.com · login saved to your password manager');
-        if (after) await after(false);
-        return;
-      }
-      await p.say('Sign in with your password manager. I never see or keep your password.', 800);
-      const login = await passwordSheet(provider, site, kid);
-      if (!login) { await p.say('No problem. Pick one when you’re ready.', 600); continue; }
-      const w = p.work(`Signing in to ${provider}`, `on ${site}`); await sleep(1200);
-      wallet.accounts.push({ provider, site, email: login, how:'Your existing login' }); renderHome();
-      w.done(`Signed in to ${provider}`, `${login} · from your password manager`);
-      if (after) await after(true);
+      const r = await form.next();
+      let w = signIn(r), row = p.chat.lastElementChild; await sleep(1500);
+      const bad = verify && await verify(r, () => row.remove(), () => { w = signIn(r); row = p.chat.lastElementChild; });
+      if (bad) { row.remove(); form.fail(bad); continue; }
+      const made = r.mode === 'create', a = have || { provider, site };
+      Object.assign(a, { email:r.email, pw:r.save ? r.pw : null, how:made ? 'Created with Sprout' : 'Your existing login', kids, used:'Just now' });
+      if (!have) wallet.accounts.push(a);
+      renderHome(); form.done();
+      w.done(made ? `Created your ${provider} account` : `Signed in to ${provider}`, `${attr(r.email)} · ${r.save ? 'saved in Accounts and cards' : 'not saved'}`);
       return;
     }
   }
-  /* Figma K12 R·1 / R·2: the password manager fills the login; Sprout never sees the password */
-  function passwordSheet(provider, site, kid){
+  /* the same two fields as a sheet: Add an account, and Edit saved login */
+  function loginSheet({ provider, site, email = '', pw = '', title, text, cta }){
     return new Promise(res => {
-      let done = false; const finish = v => { if (!done) { done = true; res(v); } };
-      const saved = () => `<div class="bh"><span class="icotile"><i class="ph ph-key"></i></span><b>Sign in to ${provider}</b></div>
-        <p class="bp">Your password manager fills in your ${provider} login. Sprout uses it on their site to register ${kid}, and never sees the password.</p>
-        <div class="field"><i class="ph ph-password" style="font-size:20px;color:var(--subtle);margin-right:10px"></i><div class="v" style="margin:0;font-size:14.5px">tony@martinfam.com · saved login for ${provider}</div></div>`;
-      const other = () => `<div class="bh"><span class="icotile"><i class="ph ph-key"></i></span><b>Sign in to ${provider}</b></div>
-        <p class="bp">Type the login you use on ${site}. It's saved to your password manager. Sprout never sees the password.</p>
-        <div class="fields" style="margin-top:0"><label class="field in"><div style="width:100%"><div class="l">Email</div><input value="tony.martin@gmail.com" autocomplete="off"></div></label>
-        <label class="field in"><div style="width:100%"><div class="l">Password</div><input type="password" value="demo-password" autocomplete="off"></div></label></div>`;
-      const v = bsheet({ body:saved(), stack:true, foot:`<button type="button" class="btn" data-go>Continue with saved login</button><button type="button" class="textbtn" data-alt>Use a different login</button>`, onBack:() => finish(null) });
-      let mode = 'saved';
-      v.foot.querySelector('[data-go]').onclick = () => { const login = mode === 'saved' ? 'tony@martinfam.com' : v.body.querySelector('input').value; v.close(); finish(login); };
-      v.foot.querySelector('[data-alt]').onclick = () => {
-        if (mode === 'saved') { mode = 'other'; v.body.innerHTML = other(); v.foot.querySelector('[data-go]').textContent = 'Sign in'; v.foot.querySelector('[data-alt]').textContent = 'Cancel'; }
-        else { mode = 'saved'; v.body.innerHTML = saved(); v.foot.querySelector('[data-go]').textContent = 'Continue with saved login'; v.foot.querySelector('[data-alt]').textContent = 'Use a different login'; }
-      };
+      const v = bsheet({ stack:true, onBack:() => res(null), body:`<div class="bh"><span class="icotile"><i class="ph ph-key"></i></span><b>${title || `Log in to ${provider}`}</b></div>
+        <p class="bp">${text || `Use the login you have on ${site}. Sprout saves it here, so it can register your kids for you.`}</p>
+        <div class="fields" style="margin-top:0">${loginFields(email, pw)}</div>`, foot:`<button type="button" class="btn" data-go>${cta || 'Log in'}</button>` });
+      wireEye(v.body);
+      v.foot.querySelector('[data-go]').onclick = () => { const u = v.body.querySelector('[data-user]').value.trim(), k = v.body.querySelector('[data-pw]').value;
+        if (!u || !k) return toast(u ? 'Type the password' : 'Type the email or user ID'); v.close(); res({ email:u, pw:k }); };
     });
   }
 
@@ -408,7 +436,7 @@ window.Sprout = (() => {
      plan's latest status plus how long ago it moved; a plan with a deadline (camps, sports) says when it closes. */
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : m < 2880 ? 'yesterday' : `${Math.round(m / 1440)} days ago`; };
   const goLine = p => p.line === 'Just started' ? (Date.now() - p.started < 60000 ? 'Just started' : `Started ${ago(p.started)}`) : `${p.line} · ${ago(p.touched || p.started)}`;
-  const goPill = p => p.attn ? 'Needs you' : p.closes ? `Closes ${p.closes}` : p.opens ? `Opens ${p.opens}` : 'In progress';
+  const goPill = p => p.attn ? 'Needs you' : p.closes ? `Closes ${p.closes}` : 'In progress';
   const goRow = p => `<button class="status grow${p.attn ? ' attn' : ''}${p.closes && !p.attn ? ' soon' : ''}" data-plan="${p.id}"><span class="icotile uill"><img src="${ill(KIND_ILL[p.kind] || 'event')}" alt=""></span>
     <div class="stxt"><span>${p.title}</span><small>${goLine(p)}</small></div><em class="gpill">${goPill(p)}</em></button>`;
   /* N14 (Tony, 20 Nov, Uber Services as the reference): Plan something is three tiles, then two wide ones.
@@ -554,17 +582,17 @@ window.Sprout = (() => {
     v.o.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { v.close(); showPlan(plans.find(p => p.id === +b.dataset.plan)); });
   }
   /* ---------- H1 (17 Nov): Accounts and cards. Every row opens a detail sheet (Ahmad picked direction A).
-     Card numbers can't be edited anywhere (Stripe): a new number = add a card, remove the old one. Sprout never
-     holds passwords, so "change password" happens on the provider's own site and the password manager saves it. ---------- */
+     Card numbers can't be edited anywhere (Stripe): a new number = add a card, remove the old one. Ahmad, 30 Dec: the
+     user ID and password are saved here and shown in the account's details, the password behind Face ID. ---------- */
   const ME = 'Tony';
   const cardSub = c => [c.nick, c.link ? 'Pay with Link' : '', c.by !== ME ? `Added by ${c.by}` : ''].filter(Boolean).join(' · ') || 'Added by you';
   const brandCls = c => (c.brand || 'Visa').toLowerCase();
   function openWallet(instant){
-    const acc = wallet.accounts.length ? wallet.accounts.map((a, i) => `<button class="status wrow" data-acc="${i}"><span class="logo mono">${a.provider[0]}</span><div class="stxt"><span>${a.provider}</span><small>${a.email} · ${a.kids ? 'for ' + a.kids.join(' and ') : a.how}</small></div><i class="ph ph-caret-right wcar"></i></button>`).join('')
+    const acc = wallet.accounts.length ? wallet.accounts.map((a, i) => `<button class="status wrow" data-acc="${i}"><span class="logo mono">${a.provider[0]}</span><div class="stxt"><span>${a.provider}</span><small>${attr(a.email)} · ${a.kids ? 'for ' + a.kids.join(' and ') : a.how}</small></div><i class="ph ph-caret-right wcar"></i></button>`).join('')
       : `<div class="status"><span class="icotile"><i class="ph ph-key"></i></span><div class="stxt"><span>No accounts yet</span><small>Saved here after Sprout signs a kid up</small></div></div>`;
     const cards = wallet.cards.map(c => `<button class="status wrow" data-card="${c.id}"><span class="cface sm ${brandCls(c)}"><b>${c.last4 || ''}</b></span><div class="stxt"><span>${c.label}</span><small>${c.sub = cardSub(c)}</small></div>${c.def ? '<span class="wdef">Default</span>' : ''}<i class="ph ph-caret-right wcar"></i></button>`).join('');
     const v = overlay({ title:'Accounts and cards', sub:'Saved for sign-ups and payments', id:'walletView', instant,
-      body:`<div class="olabel">Provider accounts</div>${acc}<button type="button" class="wadd" data-addacc><i class="ph ph-plus"></i>Add an account<small>Camps, sports leagues, city programs</small></button><div class="olabel">Cards</div>${cards}<p class="hint2">Tap a card or an account to change it. Logins stay in your password manager; Sprout never sees a password.</p>`,
+      body:`<div class="olabel">Provider accounts</div>${acc}<button type="button" class="wadd" data-addacc><i class="ph ph-plus"></i>Add an account<small>Camps, sports leagues, city programs</small></button><div class="olabel">Cards</div>${cards}<p class="hint2">Tap a card or an account to change it. Saved passwords stay hidden until you show them with Face ID.</p>`,
       foot:`<button type="button" class="btn" data-add>Add a card</button>` });
     const again = () => { document.querySelectorAll('#walletView').forEach(x => x.remove()); openWallet(true); };
     v.o.querySelector('[data-add]').onclick = () => addCard(c => { Object.assign(c, { brand:'Visa', last4:c.label.slice(-4), exp:'08 / 29', by:ME, used:'Not used by Sprout yet' }); c.sub = cardSub(c); v.close(); openWallet(); });
@@ -665,7 +693,7 @@ window.Sprout = (() => {
   function addAccount(refresh){
     const v = overlay({ title:'Add an account', sub:'A site where you sign your kids up', id:'addAccView',
       body:`<label class="wsearch"><i class="ph ph-magnifying-glass"></i><input data-q placeholder="Search or paste a website" autocomplete="off"></label><div data-list></div>
-        <p class="hint2">Sprout signs in on the site with your password manager, so it can register your kids for you. It never sees the password.</p>` });
+        <p class="hint2">Sprout signs in with the login you save here, so it can register your kids for you.</p>` });
     const list = v.o.querySelector('[data-list]'), q = v.o.querySelector('[data-q]');
     const row = (p, k, extra = '') => `<button type="button" class="status wrow" data-pick="${k}"><span class="logo mono">${p.n[0]}</span><div class="stxt"><span>${p.n}</span><small>${extra || p.s || p.site}</small></div><i class="ph ph-caret-right wcar"></i></button>`;
     const paint = () => {
@@ -700,11 +728,12 @@ window.Sprout = (() => {
         v.close(); res({ n, site, s:site }); };
     });
   }
-  /* sign in (password manager) -> Sprout checks the login on their site -> which kids -> saved.
+  /* log in -> Sprout checks the login on their site -> which kids -> saved.
      CampMinder shows the failure path once: the site asks for a code. */
   async function linkAccount(p){
+    let login = null;
     for (let attempt = 0; ; attempt++) {
-      const login = await passwordSheet(p.n, p.site, 'your kids'); if (!login) return false;
+      login = await loginSheet({ provider:p.n, site:p.site, email:login ? login.email : 'tony@martinfam.com', pw:login ? login.pw : '' }); if (!login) return false;
       const fail = p.n === 'CampMinder' && attempt === 0;
       const r = await checkSheet(p, fail);
       if (r === 'ok') break;
@@ -712,7 +741,7 @@ window.Sprout = (() => {
       if (r !== 'retry') return false;
     }
     const kids = await kidsFor(p); if (!kids) return false;
-    wallet.accounts.push({ provider:p.n, site:p.site, email:'tony@martinfam.com', how:'Your existing login', kids, used:'Not used by Sprout yet' });
+    wallet.accounts.push({ provider:p.n, site:p.site, email:login.email, pw:login.pw, how:'Your existing login', kids, used:'Not used by Sprout yet' });
     renderHome(); return true;
   }
   function checkSheet(p, fail){
@@ -746,23 +775,27 @@ window.Sprout = (() => {
     const v = bsheet({ body:`
       <div class="ahead"><span class="logo mono">${a.provider[0]}</span><div><b>${a.provider}</b><small>${a.site}</small></div></div>
       <div class="wfacts">
-        <div><span>Login</span><b>${a.email}</b></div>
-        <div><span>Password</span><b>In your password manager</b></div>
+        <div><span>Email or user ID</span><b>${attr(a.email)}</b></div>
+        <div><span>Password</span>${a.pw ? '<b class="lgsaved"><em data-pwv>••••••••••</em><button type="button" class="link" data-show>Show</button></b>' : '<b>Not saved</b>'}</div>
         <div><span>Used for</span><b>${a.kids ? a.kids.join(' and ') : 'Sign-ups'}</b></div>
         <div><span>Last used</span><b>${a.used || 'Just now'}</b></div>
       </div>
       <div class="wacts">
-        ${act('pw', 'ph-password', `Change password on ${a.site}`, 'Your password manager saves the new one')}
-        ${act('login', 'ph-user-switch', 'Use a different login', 'Sign in with another account for this site')}
+        ${act('login', 'ph-pencil-simple', a.pw ? 'Edit saved login' : 'Save a login', 'Email or user ID, and password')}
+        ${act('pw', 'ph-password', `Change password on ${a.site}`, 'Then save the new one here')}
         ${act('rm', 'ph-sign-out', 'Remove from Sprout', 'Your account at ' + a.provider + ' stays', 'danger')}
       </div>
-      <p class="hint2">Sprout keeps which login to use so it can register your kids again next season. It never sees the password.</p>` });
-    v.body.querySelector('[data-a=pw]').onclick = () => toast(`Opens ${a.site} to change it. Your password manager saves the new one.`);
-    v.body.querySelector('[data-a=login]').onclick = async () => { v.close(); const login = await passwordSheet(a.provider, a.site, (a.kids || ['your kids'])[0]);
-      if (login) { a.email = login; a.how = 'Your existing login'; toast('Login updated'); refresh(); } accountSheet(a, refresh); };
+      <p class="hint2">Sprout uses this login on ${a.site} to register your kids. The password never shows in a chat.</p>` });
+    v.body.querySelector('[data-a=pw]').onclick = () => toast(`Opens ${a.site} to change it. Then save the new one here.`);
+    const show = v.body.querySelector('[data-show]'), val = v.body.querySelector('[data-pwv]');
+    if (show) show.onclick = async () => { if (show.textContent === 'Hide') { val.textContent = '••••••••••'; show.textContent = 'Show'; return; }
+      show.disabled = true; await faceId(); show.disabled = false; val.textContent = a.pw; show.textContent = 'Hide'; };
+    v.body.querySelector('[data-a=login]').onclick = async () => { v.close(); if (a.pw) await faceId();
+      const login = await loginSheet({ provider:a.provider, site:a.site, email:a.email, pw:a.pw || '', title:a.pw ? 'Edit saved login' : 'Save a login', text:`This changes what Sprout saved. It doesn’t change your account on ${a.site}.`, cta:'Save' });
+      if (login) { Object.assign(a, login); toast('Login saved'); refresh(); } accountSheet(a, refresh); };
     v.body.querySelector('[data-a=rm]').onclick = () => { v.close();
       const c = bsheet({ stack:true, body:`<div class="bh"><span class="icotile warn"><i class="ph ph-sign-out"></i></span><b>Remove ${a.provider}?</b></div>
-          <p class="bp">Sprout forgets this sign-in. Your account at ${a.provider} and the saved password stay as they are. Next time, Sprout asks you to sign in again.</p>`,
+          <p class="bp">Sprout deletes the saved login and password. Your account at ${a.provider} stays as it is. Next time, Sprout asks you to log in again.</p>`,
         foot:`<button type="button" class="btn danger" data-go>Remove from Sprout</button><button type="button" class="textbtn" data-no>Keep it</button>` });
       c.foot.querySelector('[data-no]').onclick = () => c.close();
       c.foot.querySelector('[data-go]').onclick = () => { wallet.accounts.splice(wallet.accounts.indexOf(a), 1); c.close(); toast(`${a.provider} removed from Sprout`); renderHome(); refresh(); };

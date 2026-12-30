@@ -37,7 +37,7 @@ icon_guard = HERE.parents[2] / 'tools' / 'ui_guard.py'
 if icon_guard.is_file():
     subprocess.run([sys.executable, str(icon_guard), 'check-icons', str(APP)], check=True)
 
-ROUTES = ['sitter-notifications', 'carpool-notifications', 'carpool-lock-screen', 'assist', 'sports', 'summer-camps', 'summer-camps-not-open', 'summer-camps-robot-check', 'summer-camps-full', 'summer-camps-one-spot', 'summer-camps-site-error', 'own-sitters', 'class-families', 'night-out',
+ROUTES = ['sitter-notifications', 'carpool-notifications', 'carpool-lock-screen', 'assist', 'sports', 'summer-camps', 'summer-camps-wrong-login', 'summer-camps-robot-check', 'summer-camps-full', 'summer-camps-one-spot', 'summer-camps-site-error', 'own-sitters', 'class-families', 'night-out',
           'birthdays', 'birthday-invite', 'create-event', 'create-club', 'accounts-payments',
           'date-night-a', 'date-night-b', 'date-night-c', 'date-night-v2',
           'sitter-v3', 'sitter-v3-class', 'sitter-v3-none', 'sitter-v3-share', 'sitter-v3-share-saved', 'sitter-v3-share-none', 'date-night-v3',
@@ -200,7 +200,7 @@ if (APP / 'sprout-map.html').exists():   # I1 (17 Nov): whole-Sprout map; data i
 (SITE / 'pay').mkdir(exist_ok=True)
 (SITE / 'pay' / 'index.html').write_text((APP / 'sitter-pay.html').read_text())
 # Tony, 16 Dec US: paying the sitter, V1 (sitter's own apps) vs V2 (through Sprout, Stripe), both phones
-(SITE / 'camps-review').mkdir(exist_ok=True)   # 30 Dec (A4): not open yet, robot check, full, one spot, site down
+(SITE / 'camps-review').mkdir(exist_ok=True)   # 30 Dec (A4): account form, robot check, full, one spot, site down
 (SITE / 'camps-review' / 'index.html').write_text((APP / 'camps-review.html').read_text())
 (SITE / 'pay-review').mkdir(exist_ok=True)
 (SITE / 'pay-review' / 'index.html').write_text((APP / 'pay-review.html').read_text())

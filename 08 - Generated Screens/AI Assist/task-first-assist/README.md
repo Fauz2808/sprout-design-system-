@@ -2,12 +2,11 @@
 
 ## 30 Dec · Camps: what can stop a sign-up (A4, MEETING-2026-12-30-tasks.md)
 
-Tony, 30 Dec: "iterate on a v one". `/summer-camps/` keeps his 19 Nov order and is unchanged. The states that were missing
+Tony, 30 Dec: "iterate on a v one". `/summer-camps/` keeps his 19 Nov order; only its account step changed (below). The states that were missing
 each have a route. Compare them at `/camps-review/`, where every phone opens at its own moment.
 
 | Route | What happens |
 |---|---|
-| `/summer-camps-not-open/` | Pinecrest opens Friday 9 AM: get ready now, or only a reminder at 8:45 AM. Lakeside has no date yet: Sprout checks its site every morning. |
 | `/summer-camps-robot-check/` | The camp's site shows "I'm not a robot". The parent taps it in the in-app browser, then Sprout carries on. Closing the page loses nothing. |
 | `/summer-camps-full/` | June 7 fills up while Sprout is sending. The other weeks go through. Then: waitlist, another camp for that week, or leave it open. |
 | `/summer-camps-one-spot/` | One spot, two kids. The parent decides who gets it, or keeps them together. |
@@ -21,8 +20,29 @@ Rules for the build:
 - **Waitlist**: it is not a spot, so the week stays open. Booking that week somewhere else takes the kids off the waitlist.
 - **Stop**: it cancels the approval. Sending later needs a new one.
 
-Review only: `?at=choice|ready|posted|tap|page|full|waitlist|spot|down` jumps to a moment by replaying the real flow (`CAMP_AT` in `flows.js`).
-Dates, spots, waitlists and the camp's pages are samples. Not known yet: real registration dates and what each camp asks for (Tony).
+Review only: `?at=create|login|refused|saved|tap|page|full|waitlist|spot|down` jumps to a moment by replaying the real flow (`CAMP_AT` in `flows.js`).
+Dates, spots, waitlists and the camp's pages are samples. Not known yet: what each camp asks for (Tony).
+
+### The camp needs an account (Ahmad, 30 Dec)
+
+"We need to display a sign in or log in form just like how Muse or Grok bot does", for both a new and an existing account, and "we
+also store user id and password on details info in our Sprout AI Screen". Pattern: Grok Bot's Secure Form
+(https://docs.grok.com/grok-bot/how-grok-bot-works). This replaces the password sheet and every "password manager" line.
+
+- **The form** is a card in the chat: Create account / Log in, email or user ID (filled in), password, Save this login (ticked).
+  `loginCard()` and `providerAccount()` in `app.js`; Camps and Sports use the same one. When it works, the form becomes one status row.
+- **Refused login** (`/summer-camps-wrong-login/`): the form stays, says why, and only the password is cleared.
+- **Robot check** only appears if the camp's site asks, after the form is sent.
+- **Saved login**: Assist home → Accounts and cards → the account. User ID, password hidden, Show and Edit need Face ID.
+  Next time Sprout signs in with it. Not saved: Sprout asks for the password again.
+- **Add an account** asks for the same two fields.
+
+Rules for the build: a typed password never goes into the chat, the AI's context, logs or analytics. Store it encrypted, and have
+the server fill it into the site. **Open for Mohit**: where it is stored, and whether the other parent can see or use it.
+**Not designed**: sites that only allow "Continue with Google", and sites that text a code while creating an account.
+
+Removed 30 Dec (Ahmad): sign-up not open yet, ready and waiting, no date posted. Camps isn't live yet, so version 1 starts when
+sign-up is open. The old version is in git, `a97fe8e`.
 
 ## 28 Dec · Sitters and carpool parents (team request, Ahmad picked Assist)
 
@@ -369,8 +389,8 @@ Register my kids, and Carpool.
 - **N7 Camps** (`app/flows.js`): `campListCard()` uses the shared map (`X.sv.partyResults`, exported from sitter-v3.js)
   with camp cards (price, distance, weeks open, friends). Friends per week (`CAMPS[k].pals`) show on the weeks card, in
   `campWeekSheet()` rows and in Remaining weeks open. Camp websites open `inAppBrowser()` over the chat, X returns.
-  Forms open with the kid's photo + "Maya's registration". New camp accounts ask the password (`campAccount()` →
-  `passwordPick()`). After Approve, `inCard()` says who's in plus one Gmail line; `openWeeksCard()` "Remaining weeks open"
+  Forms open with the kid's photo + "Maya's registration". New camp accounts use the form in the chat (`campAccount()`,
+  30 Dec). After Approve, `inCard()` says who's in plus one Gmail line; `openWeeksCard()` "Remaining weeks open"
   lists only open weeks, preselected, booked weeks on one line.
 - **N8 After school**: programs on the same map (`afterMap()`), each card shows the friends signed up (`AFTER[].pals`).
 
@@ -678,7 +698,7 @@ the badge + peek when replies arrive while Assist is closed).
   card, then the SSC registration/account/approval steps), ask my sitters, class-family sitters, night out,
   plan an event / birthday, start a club.
 - **Saved details**: provider accounts are created or signed into once and reused next time; "I already have one"
-  uses the password sheet (Sprout keeps the sign-in, never the password); cards are picked from the approval card's
+  uses the account form in the chat (30 Dec: Sprout saves the user ID and password); cards are picked from the approval card's
   card row, and new cards are added in a full-screen sheet.
 
 Everything is sample data. Nothing is sent, booked or charged.
@@ -687,7 +707,7 @@ Everything is sample data. Nothing is sent, booked or charged.
 
 | Flow | Source | Notes |
 |---|---|---|
-| Soccer | SSC demo (Tony-approved), copy unchanged | Branches from K12 v2 `15492:51581`: Remind me later (M·1/M·2), Not this season (Q·1–Q·3), password sheet R·1/R·2 |
+| Soccer | SSC demo (Tony-approved), copy unchanged | Branches from K12 v2 `15492:51581`: Remind me later (M·1/M·2), Not this season (Q·1–Q·3), account form in the chat (30 Dec, replaces R·1/R·2) |
 | Summer camps | Tony's order (19 Nov chat, M4) on K10 v3 `15524:43294` parts | Weeks strip P·15 (now step 1) → which kids → camp rows with classmates + details sheet D·1 → one kid → week sheet P·4 → form P·5–P·8 + waiver X·3 → account A·1–A·3 → Approve → emails Sprout watches → open weeks → loop. The Friday sign-up-day hold (P·10–P·12) is gone |
 | Ask my sitters / class families | A8 `16151:356321` (Ahmad chose A with B fallback, 14 Nov) | Rebuilt with SSC parts, not A8's full-width rows; confirm card = SSC approval card without payment |
 | Plan an event | K4 row F `14892:33651` | Birthday F·1–F·11 (J8 tap-through, covers, event card, invite link, class headcount), playdate F·12–F·16 |
@@ -703,6 +723,6 @@ sitter evening are Sat, Aug 1; Pinecrest opens "Friday at 9". School is Lincoln 
 nobody plays two roles (A8's sitter Sam, SSC's Leo).
 
 **Two sheet types, one rule.** Documents (waiver PDF, full details, receipt, history, accounts and cards, add a card)
-use the SSC full-screen sheet. Short choices from the Figma flows (camp details, week picker, password manager, pay
+use the SSC full-screen sheet. Short choices from the Figma flows (camp details, week picker, saved login, pay
 with, invite preview) use the Figma bottom sheet: grabber, tap outside to go back, CTA in the footer. Both keep the
 action at the bottom of the screen.
