@@ -1,0 +1,1 @@
+const WORDS={"phone4": {"field": 0.12, "trip": 0.41, "pajama": 0.71, "day": 1.31, "early": 1.72, "dismissal": 2.17, "today": 3.15, "sprout": 3.82, "turns": 4.19, "school": 4.57, "emails": 4.8, "into": 5.25, "one": 5.55, "simple": 5.93, "list": 6.31, "no1": 7.27, "digging": 7.42, "no2": 8.18, "surprises": 8.33, "school2": 9.54, "emails2": 9.84, "sorted": 10.49, "end": 12.6}};

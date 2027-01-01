@@ -1,7 +1,9 @@
 # Video 38, V4: School emails, sorted
 
 1 Jan 2027. Tony, 31 Dec: one that is almost the same as Fambot's, with the voiceover and nearly the same text, but our own ending.
-Status: approved by Ahmad 1 Jan 2027. Google Doc for Tony: https://docs.google.com/document/d/1QyJhG0S72l59usRsK5ujUiNi151S3FgyScSyITJ6D3I/edit. Tony has not read it yet. Nothing is rendered.
+Status: approved by Ahmad 1 Jan 2027. Google Doc for Tony: https://docs.google.com/document/d/1QyJhG0S72l59usRsK5ujUiNi151S3FgyScSyITJ6D3I/edit. Tony has not read it yet.
+
+**Draft built 1 Jan 2027 for Ahmad's review only:** `film/review/v4-school-emails-draft.mp4`, 12.6 s (0.6 s longer than planned, so the last page can be read). Voice: Eryn from ElevenLabs, the Video 6 narrator, picked by Claude, not by Ahmad or Tony. Source: `film/motion/phone4.js`, voice `film/voice/takes4.py` then `voice4.py v4-Eryn-7 phone4`, render `film/motion/render.py phone4`, mix `film/motion/sound.py phone4`.
 
 12 seconds, 9:16. A woman's voice all the way through. A dad on screen who never talks.
 

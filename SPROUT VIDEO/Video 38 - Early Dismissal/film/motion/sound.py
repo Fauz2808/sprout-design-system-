@@ -33,9 +33,9 @@ HIT.update(down=[('type-click',.05,.13,.9,-14)],up=[('type-click',.05,.13,1.15,-
 HIT.update(msg=[('pop-mouth',0,.2,1,-13)])
 MOVE['paper']=('paper-draw',1,-16);MOVE['print']=('receipt-print',1,-15);HIT['stamp']=[('stamp-rubber',.4,.4,1,-11)]
 HIT['soft']=[('wood-block-soft',0,.25,1,-15)];HIT['touch']=[('wood-blocks-touch',0,.2,1,-15)]
-MUSIC={'behind':('mixkit-1076.mp3',45.332),'phone':('mixkit-1076.mp3',45.332),'phone2':('mixkit-1076.mp3',45.332),'open':('mixkit-1076.mp3',45.332),'full':('mixkit-1076.mp3',45.332),'wis':('mixkit-1076.mp3',45.332),'mon':('mixkit-1076.mp3',45.332),'tue':('mixkit-1072.mp3',23.832),'wed':('mixkit-1076.mp3',45.332),'thu':('mixkit-1076.mp3',45.332),'fri':('mixkit-1072.mp3',23.832)}                        # start points put the strong beats on the 0.6 s grid
-LIFT={'behind':[],'phone':[],'phone2':[],'open':[(5.36,5.62,3)],'full':[(4.6,4.86,6),(12.32,12.72,4),(14.98,15.56,4)],'wis':[(4.6,4.86,6),(12.32,12.72,4),(14.98,15.56,4)],'mon':[(16.3,16.74,5),(18.52,18.9,8)]}                                            # Ryan says "ink" quietly both times
-DIP={'A':(5.5,6.5,-14) if DAY=='behind' else (5.63,6.75,-14) if 'phone' in DAY else (3.62,4.4,-14)}                                                 # the music holds its breath before and under "today?"
+MUSIC={'phone4':('mixkit-1076.mp3',45.332),'behind':('mixkit-1076.mp3',45.332),'phone':('mixkit-1076.mp3',45.332),'phone2':('mixkit-1076.mp3',45.332),'open':('mixkit-1076.mp3',45.332),'full':('mixkit-1076.mp3',45.332),'wis':('mixkit-1076.mp3',45.332),'mon':('mixkit-1076.mp3',45.332),'tue':('mixkit-1072.mp3',23.832),'wed':('mixkit-1076.mp3',45.332),'thu':('mixkit-1076.mp3',45.332),'fri':('mixkit-1072.mp3',23.832)}                        # start points put the strong beats on the 0.6 s grid
+LIFT={'phone4':[],'behind':[],'phone':[],'phone2':[],'open':[(5.36,5.62,3)],'full':[(4.6,4.86,6),(12.32,12.72,4),(14.98,15.56,4)],'wis':[(4.6,4.86,6),(12.32,12.72,4),(14.98,15.56,4)],'mon':[(16.3,16.74,5),(18.52,18.9,8)]}                                            # Ryan says "ink" quietly both times
+DIP={'A':(2.75,3.72,-14) if DAY=='phone4' else (5.5,6.5,-14) if DAY=='behind' else (5.63,6.75,-14) if 'phone' in DAY else (3.62,4.4,-14)}                                                 # the music holds its breath before and under "today?"
 rep={}
 for key,D in json.loads((root/'motion'/f'score-{DAY}.json').read_text()).items():
     if sys.argv[1:] and key not in sys.argv[1:]:continue
@@ -53,7 +53,7 @@ for key,D in json.loads((root/'motion'/f'score-{DAY}.json').read_text()).items()
         ride=np.interp((np.arange(len(y))-pre)/R,np.linspace(0,m['dur'],len(v)),v,right=0);ride=sosfiltfilt(butter(2,20,fs=R,output='sos'),ride).clip(0)**.55
         y*=ride[:,None];y/=env(y,30).max();a,b=m['pan'];place(fx,y,round(m['at']*R)-pre,db(g+m['gain']),np.linspace(a,b,len(y)));log.append(dict(at=round(m['at'],3),recording=n,move=m['kind']))
     fx*=db(-2);fx[-int(.12*R):]*=np.linspace(1,0,int(.12*R))[:,None]
-    talk=D['film'] in ('open','behind','phone','phone2','mon','tue','thu','wis','full');voice=load(root/f"voice/Voice-{D['film']}.wav")[:N] if talk else np.zeros((N,2));voice=np.pad(voice,((0,N-len(voice)),(0,0)))
+    talk=D['film'] in ('open','behind','phone','phone2','phone4','mon','tue','thu','wis','full');voice=load(root/f"voice/Voice-{D['film']}.wav")[:N] if talk else np.zeros((N,2));voice=np.pad(voice,((0,N-len(voice)),(0,0)))
     e=np.convolve(env(voice,20)>db(-38),np.ones(int(.36*R)),'same')>0;act=rms(voice[env(voice,20)>db(-38)]) if talk else -21.;duck=sosfiltfilt(butter(1,2.2,fs=R,output='sos'),e.astype(float)).clip(0,1)
     fx*=db(0 if talk else 5)
     fx*=db(-6*duck)[:,None]                                                              # effects step back 6 dB while Ryan speaks

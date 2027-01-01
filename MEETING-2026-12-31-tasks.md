@@ -46,7 +46,7 @@ Referensi: https://www.instagram.com/p/DhgE69SsW7R/ (casa_hq, 9,6 detik, 4:5, ju
 Dimulai 1 Jan atas permintaan Ahmad.
 
 - [ ] **A1. Versi yang hampir sama dengan Fambot.** Susunan, voiceover dan teks hampir sama, penutupnya diganti Sprout. Tony mau ini dulu. (16:32)
-  - [x] Naskah siap 1 Jan: `SPROUT VIDEO/Video 38 - Early Dismissal/V4-SCRIPT.md`, 12 detik. Disetujui Ahmad 1 Jan. [Google Doc 11](https://docs.google.com/document/d/1QyJhG0S72l59usRsK5ujUiNi151S3FgyScSyITJ6D3I/edit). Ahmad kirim link ke Tony. Belum dirender.
+  - [x] Naskah siap 1 Jan: `SPROUT VIDEO/Video 38 - Early Dismissal/V4-SCRIPT.md`, 12 detik. Disetujui Ahmad 1 Jan. [Google Doc 11](https://docs.google.com/document/d/1QyJhG0S72l59usRsK5ujUiNi151S3FgyScSyITJ6D3I/edit). Ahmad kirim link ke Tony. Draft 12,6 detik jadi 1 Jan: `film/review/v4-school-emails-draft.mp4`, menunggu review Ahmad.
 - [ ] **A2. Beberapa versi pendek lagi**, improvisasi dari A1. Kandidat pertama: ide push pagi (V4). (16:32–17:03)
   - [x] Naskah push pagi siap 1 Jan: `SPROUT VIDEO/Video 38 - Early Dismissal/V5-SCRIPT-morning-push.md`, 12 detik. Disetujui Ahmad 1 Jan. [Google Doc 12](https://docs.google.com/document/d/1yTzpCgfegEyWbIFaa2GufOxtpK2kqYiPBfJzHJqRbc8/edit). Ahmad kirim link ke Tony. Belum dirender.
 
