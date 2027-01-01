@@ -1,0 +1,1 @@
+const WORDS={"open": {"field": 0.36, "trip": 0.52, "thursday": 0.96, "pajama": 1.38, "day": 1.96, "friday": 2.4, "early": 3.06, "dismissal": 3.32, "today": 4.26, "sprout": 5.16, "turns": 5.54, "school": 5.94, "emails": 6.42, "into": 6.8, "one": 7.12, "list": 7.6, "end": 9.9}};
