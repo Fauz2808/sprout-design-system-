@@ -14,6 +14,7 @@ Dari screenshot app live: halaman "School emails" (ringkasan) dan "New to-dos" d
   - Figma, diedit di tempat. Pagi hari, section `14270:21838`: 6·2 `14436:24104`, 6·2a ringkasan terbuka `14438:24067`, 6·2b digulir `14438:215025`, 6·2c kosong `15280:51`, 6·2d baru, tanpa to-do `18058:71730`. Sync pertama, section `13997:20086`: B2·1 `14369:25491`, B2·2 `14370:24265`, B2·3 `14370:214600`.
   - Versi lama disalin ke Archive `18058:70105`.
   - Tag "New" dan "From Tue" dihapus, karena tiap email sekarang menampilkan tanggalnya.
+  - Handoff untuk Syed: `HANDOFF-SYED-2027-01-01-school-emails.md` (1 Jan). Ahmad yang kirim. Tony belum review layarnya.
 - [ ] **T1a. Tanya Mohit:** "Include all points" di app live itu apa, dan masih perlu? Tidak ada di desain baru.
 - [ ] **T1b. Tanya Tony/Mohit:** to-do yang dilewati muncul lagi atau tidak? App live: "won't be suggested again". Figma (5 Nov): tetap ada di bawah Earlier.
 
