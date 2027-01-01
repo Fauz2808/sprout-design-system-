@@ -5,7 +5,7 @@ EASE.io=u=>.5-.5*cos(PI*u);
 const LEN=12,TURN=[2.7,6.3,9.3],TD=.9,GI={it:true,c:G};                 // a turn starts here and lands 0.9 s later: 3.6, 7.2, 10.2
 const io=(a,d)=>EASE.io(clamp((t-a)/d));
 /* layout: icon, headline, phones, button */
-const L=FEED?{icon:[44,50],top:92,sz:38,lh:43,py:240,pz:.60,dx:139,btn:618,fade:534,note:663}:{icon:[122,68],top:192,sz:47,lh:54,py:374,pz:.67,dx:143,btn:782,fade:690,note:826};
+const L=FEED?{icon:[44,50],top:92,sz:38,lh:43,py:240,pz:.60,dx:139,btn:618,fade:534}:{icon:[122,68],top:192,sz:47,lh:54,py:374,pz:.67,dx:143,btn:782,fade:690};
 const PHW=393,PHH=852;
 /* Tony's three lines, then the closing line from the approved Video 37 script */
 const LINES=[
@@ -36,13 +36,12 @@ opening('Three phones','loop',LEN,()=>{
   for(const p of a){const v=clamp((p.d+.5)/1.5),s=mix(.86,1,v)-.08*clamp((-.5-p.d)/.5);phone(p.i,p.x,p.d,s,.34*(1-v))}}
  function ground(){const g=ctx.createLinearGradient(0,0,0,FH);g.addColorStop(0,'#f4f1ea');g.addColorStop(.55,'#eef0e7');g.addColorStop(1,'#dfe9df');ctx.fillStyle=g;ctx.fillRect(0,0,FW,FH)}
  function foot(){const g=ctx.createLinearGradient(0,L.fade,0,L.btn-22);g.addColorStop(0,'rgba(227,235,226,0)');g.addColorStop(.75,'rgba(227,235,226,.94)');g.addColorStop(1,'rgba(226,234,225,1)');ctx.fillStyle=g;ctx.fillRect(0,L.fade,FW,FH-L.fade);
-  ctx.save();ctx.shadowColor='rgba(24,99,56,.28)';ctx.shadowBlur=26;ctx.shadowOffsetY=12;box(270-118,L.btn-29,236,58,29,G);ctx.restore();text('Download Sprout',270,L.btn+8.5,25,'#fff');
-  text('App screens shown for illustration.',270,L.note,FEED?11:12,'#5f6c62',{fam:'Inter',wt:450})}
+  ctx.save();ctx.shadowColor='rgba(24,99,56,.28)';ctx.shadowBlur=26;ctx.shadowOffsetY=12;box(270-118,L.btn-29,236,58,29,G);ctx.restore();text('Download Sprout',270,L.btn+8.5,25,'#fff')}
  /* words rise one after another, the whole line leaves together in 0.3 s */
  function line([at,out_,...rows]){if(t<at-.1||t>out_+.35)return;const q=EASE.in(clamp((t-out_)/.3)),n=3-rows.length;
   rows.forEach((r,j)=>{for(const w of layout(r.map(([s,k,o={}])=>[s,at+k*.065,o]),L.sz)){const u=EASE.out(clamp((t-w.at)/.5)),f=clamp((t-w.at)/.2);if(f<=0||q>=1)continue;
    text(w.s,270+w.x,L.top+L.sz*.8+(j+n/2)*L.lh+(1-u)*L.sz*.5-q*L.sz*.45,L.sz,w.o.c||K,{it:w.o.it,left:true,al:f*(1-q)})}})}
  return ()=>{ground();phones();foot();ctx.save();ctx.shadowColor='rgba(30,62,43,.2)';ctx.shadowBlur=22;ctx.shadowOffsetY=10;const [iy,is]=L.icon;box(270-is/2,iy-is/2,is,is,is*.225,'#fff');ctx.restore();ctx.save();round(270-is/2,iy-is/2,is,is,is*.225);ctx.clip();ctx.drawImage(img.icon,270-is/2,iy-is/2,is,is);ctx.restore();LINES.forEach(line)}},
  TURN.map(a=>[a,a+TD]));
-window.ready=(async()=>{await Promise.all(['500 40px Playfair','italic 500 40px Playfair','450 12px Inter'].map(f=>document.fonts.load(f,'To-dos')));
+window.ready=(async()=>{await Promise.all(['500 40px Playfair','italic 500 40px Playfair'].map(f=>document.fonts.load(f,'To-dos')));
  await Promise.all([['emails','png'],['emails-none','png'],['camp','png'],['directory','png'],['icon','webp']].map(async([k,x])=>{const m=new Image();m.src='../ui/'+k+'.'+x;await m.decode();img[k]=m}));return true})();
